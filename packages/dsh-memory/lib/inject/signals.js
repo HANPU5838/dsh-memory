@@ -1,4 +1,3 @@
-import { noteError } from '../provider/errors.js';
                                                                                                         
                                                                                                                         
                                  
@@ -388,10 +387,13 @@ export function memoryGetResultIds(event         )           {
         seen.add(value);
         ids.push(value);
     };
+    const looksJson = text.trimStart().startsWith('{') || text.trimStart().startsWith('[');
     try {
-        const parsed = JSON.parse(text)     
+        const parsed = (looksJson ? JSON.parse(text) : undefined)     
                               
-         ;
+                     ;
+        if (parsed === undefined)
+            throw new Error('not-json');
         if (Array.isArray(parsed?.records)) {
             for (const record of parsed.records)
                 push((record     
@@ -401,7 +403,7 @@ export function memoryGetResultIds(event         )           {
                 return ids.slice(0, 50);
         }
     }
-    catch (error) { noteError("source/memory-inject/src/signals.ts", error); }
+    catch { /* 纯文本结果走逐行解析，不是错误 */ }
     for (const line of text.split(/\r?\n/)) {
         const match = /^\[([0-9a-f][0-9a-f-]{7,})\]/i.exec(line);
         if (match !== null)

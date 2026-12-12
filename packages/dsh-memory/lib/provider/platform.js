@@ -83,7 +83,10 @@ function readAvailableMemMb(readFile                          , totalMb        )
                 best = Math.round(kb / 1024);
         }
     }
-    catch (error) { noteError("source/memory-local/src/platform.ts", error); }
+    catch (error) {
+        if ((error                         ).code !== 'ENOENT')
+            noteError("source/memory-local/src/platform.ts", error);
+    }
     try {
         const raw = readFile('/sys/fs/cgroup/memory.max').trim();
         if (raw !== '' && raw !== 'max') {

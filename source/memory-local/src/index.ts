@@ -1113,6 +1113,8 @@ export class LocalMemoryService implements MemoryServiceApi {
         if (this.fusionStatsLoaded)
             return;
         this.fusionStatsLoaded = true;
+        if (!existsSync(this.fusionWeightsFile()))
+            return;
         try {
             const raw = JSON.parse(readFileSync(this.fusionWeightsFile(), 'utf8')) as { stats?: Record<FusionChannel, ChannelStats> };
             if (raw.stats !== undefined) {

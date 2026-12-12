@@ -1,4 +1,3 @@
-import { noteError } from '../../memory-local/src/errors.ts';
 export type SignalReason = 'before_high_risk_tool' | 'tool_failure' | 'phase_change' | 'text_tag_match';
 export type ToolErrorClass = 'MISSING_CREDENTIAL' | 'PERMISSION_DENIED' | 'TIMEOUT' | 'ABORTED_UNKNOWN' | 'TOOL_FAILED';
 export interface BehaviorSignal {
@@ -388,10 +387,13 @@ export function memoryGetResultIds(event: unknown): string[] {
         seen.add(value);
         ids.push(value);
     };
+    const looksJson = text.trimStart().startsWith('{') || text.trimStart().startsWith('[');
     try {
-        const parsed = JSON.parse(text) as {
+        const parsed = (looksJson ? JSON.parse(text) : undefined) as {
             records?: unknown;
-        };
+        } | undefined;
+        if (parsed === undefined)
+            throw new Error('not-json');
         if (Array.isArray(parsed?.records)) {
             for (const record of parsed.records)
                 push((record as {
@@ -401,7 +403,7 @@ export function memoryGetResultIds(event: unknown): string[] {
                 return ids.slice(0, 50);
         }
     }
-    catch (error) { noteError("source/memory-inject/src/signals.ts", error); }
+    catch { /* 纯文本结果走逐行解析，不是错误 */ }
     for (const line of text.split(/\r?\n/)) {
         const match = /^\[([0-9a-f][0-9a-f-]{7,})\]/i.exec(line);
         if (match !== null)

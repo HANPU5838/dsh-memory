@@ -75,3 +75,18 @@ test('冲突边不进入图增强（负权被忽略）', async () => {
         rmSync(dir, { recursive: true, force: true });
     }
 });
+test('首次运行没有 fusion-weights.json 时不产生错误统计', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-memory-fusion-empty-'));
+    const svc = new LocalMemoryService({ storeDir: dir, scopes: { global: true, project: true }, retrieval: { vector: { enabled: false } } } as never);
+    try {
+        const weights = svc.fusionWeights();
+        assert.equal(weights.lexical, 1);
+        assert.equal(weights.vector, 1);
+        assert.equal(weights.graph, 1);
+        assert.equal(svc.errorStats().ops.some((entry) => entry.op.includes('fusion-load')), false, '缺文件不是错误');
+    }
+    finally {
+        svc.flushSync();
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

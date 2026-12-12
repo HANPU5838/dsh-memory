@@ -2,6 +2,13 @@
 
 本项目的版本记录。安装 id 与 npm 版本一一对应。
 
+## 1.13.2 — 消除启动期误报（2026-12-12）
+
+- `fusion-weights.json` 不存在时不再记错误（首次运行是正常状态）。
+- `io`：Android/Termux 上没有 `/sys/fs/cgroup/memory.max` 时不再记错误（ENOENT 是正常缺失）。
+- `signals`：`memory_get` 的纯文本渲染结果不再被当作 JSON 解析并记为错误（只在文本看起来像 JSON 时才解析）。
+- 回归：新增 `signals-parse` 与空库融合权重用例；全量 1485 例 / 1484 pass / 1 skip / 0 fail。
+
 ## 1.13.1 — 修复版本链排序（2026-12-12）
 
 - `memory_diff` 在同一毫秒内多次修正时按 `updatedAt` 排序会乱序（CI 上同一毫秒的三条记录版本链顺序错位）。

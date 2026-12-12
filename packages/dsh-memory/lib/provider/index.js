@@ -1113,6 +1113,8 @@ export class LocalMemoryService                             {
         if (this.fusionStatsLoaded)
             return;
         this.fusionStatsLoaded = true;
+        if (!existsSync(this.fusionWeightsFile()))
+            return;
         try {
             const raw = JSON.parse(readFileSync(this.fusionWeightsFile(), 'utf8'))                                                   ;
             if (raw.stats !== undefined) {
