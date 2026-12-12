@@ -781,6 +781,7 @@ async function handle(ctx, routePath, req, res) {
             const sessionId = (url.searchParams.get('session') ?? '').trim();
             if (sessionId === '')
                 throw new ApiError(400, 'SESSION_REQUIRED', 'session 参数不能为空');
+            try { memory.recordPanelAction?.('panel:visibility', { session: sessionId }); } catch (error) { notePanelError('panel', error); }
             writeJson(res, { ok: true, value: visibilityPayload(ctx, memory, sessionId) });
             return;
         }
@@ -854,6 +855,7 @@ async function handle(ctx, routePath, req, res) {
                     throw error;
                 }
             }
+            try { memory.recordPanelAction?.('panel:visibility', { session: sessionId }); } catch (error) { notePanelError('panel', error); }
             writeJson(res, { ok: true, value: visibilityPayload(ctx, memory, sessionId) });
             return;
         }
@@ -1366,7 +1368,9 @@ async function handle(ctx, routePath, req, res) {
                 const id = typeof body.id === 'string' ? body.id : '';
                 if (id === '')
                     throw new ApiError(400, 'HOOK_ID_REQUIRED', 'id 不能为空');
-                writeJson(res, { ok: true, value: { approved: memory.approveHook(id) } });
+                const approved = memory.approveHook(id);
+                try { memory.recordPanelAction?.('panel:hook-approve', { id, approved }); } catch (error) { notePanelError('panel', error); }
+                writeJson(res, { ok: true, value: { approved } });
                 return;
             }
             if (action === 'revoke-approval') {
@@ -1375,7 +1379,9 @@ async function handle(ctx, routePath, req, res) {
                 const id = typeof body.id === 'string' ? body.id : '';
                 if (id === '')
                     throw new ApiError(400, 'HOOK_ID_REQUIRED', 'id 不能为空');
-                writeJson(res, { ok: true, value: { revoked: memory.revokeHookApproval(id) } });
+                const revoked = memory.revokeHookApproval(id);
+                try { memory.recordPanelAction?.('panel:hook-revoke', { id, revoked }); } catch (error) { notePanelError('panel', error); }
+                writeJson(res, { ok: true, value: { revoked } });
                 return;
             }
             if (action === 'delete') {
@@ -1384,7 +1390,9 @@ async function handle(ctx, routePath, req, res) {
                 const id = typeof body.id === 'string' ? body.id : '';
                 if (id === '')
                     throw new ApiError(400, 'HOOK_ID_REQUIRED', 'id 不能为空');
-                writeJson(res, { ok: true, value: { removed: memory.deleteHook(id) ? 1 : 0 } });
+                const removed = memory.deleteHook(id) ? 1 : 0;
+                try { memory.recordPanelAction?.('panel:hook-delete', { id, removed }); } catch (error) { notePanelError('panel', error); }
+                writeJson(res, { ok: true, value: { removed } });
                 return;
             }
             if (action === 'run') {
@@ -1582,6 +1590,7 @@ async function handle(ctx, routePath, req, res) {
             if (String(body.confirm ?? '') !== 'delete')
                 throw new ApiError(400, 'CONFIRM_REQUIRED', '需要 confirm: "delete" 才执行删除');
             const out = memory.wipeAllRecords();
+            try { memory.recordPanelAction?.('panel:wipe', { removed: out.removed, scopes: out.scopes.length }); } catch (error) { notePanelError('panel', error); }
             console.log(`[dsh-memory-panel] 清空记忆数据 -> ${out.removed} 条 / ${out.scopes.length} 个作用域`);
             writeJson(res, { ok: true, value: { ...out, ...(await memory.embedServerStatus()) } });
             return;
@@ -1645,10 +1654,14 @@ async function handle(ctx, routePath, req, res) {
                 const backups = typeof memory.listBackups === 'function' ? memory.listBackups() : [];
                 if (backups.length === 0)
                     throw new ApiError(404, 'BACKUP_NOT_FOUND', '还没有任何本地备份');
-                writeJson(res, { ok: true, value: { ...memory.restoreBackup(backups[0].name), restoredFrom: backups[0].name } });
+                const restored = { ...memory.restoreBackup(backups[0].name), restoredFrom: backups[0].name };
+                try { memory.recordPanelAction?.('panel:restore', { from: restored.restoredFrom }); } catch (error) { notePanelError('panel', error); }
+                writeJson(res, { ok: true, value: restored });
                 return;
             }
-            writeJson(res, { ok: true, value: { ...memory.restoreBackup(name), restoredFrom: name } });
+            const restored = { ...memory.restoreBackup(name), restoredFrom: name };
+            try { memory.recordPanelAction?.('panel:restore', { from: name }); } catch (error) { notePanelError('panel', error); }
+            writeJson(res, { ok: true, value: restored });
             return;
         }
         if (method === 'GET' && path === '/analysis/overview') {

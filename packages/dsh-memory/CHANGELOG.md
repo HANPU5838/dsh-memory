@@ -2,6 +2,13 @@
 
 本项目的版本记录。安装 id 与 npm 版本一一对应。
 
+## 1.13.4 — 长期运行与审计补齐（2026-12-12）
+
+- 注入侧 7 个会话级 Map 加 LRU 上限（500/300/100），长期运行不再无界增长。
+- 会话去重状态：`evict` 现在写 tombstone 行并落盘，重启后已淘汰条目不再复活；`compact` 同步剔除。
+- 面板审计补齐：`data/wipe`、`backups/restore`、`hooks` 的 approve/revoke/delete、`visibility` 写入都进哈希链。
+- 全量 1490 例 / 1489 pass / 1 skip / 0 fail；新增 evict 持久化回归。
+
 ## 1.13.3 — 可见性隔离与注入路径加固（2026-12-12）
 
 **安全**

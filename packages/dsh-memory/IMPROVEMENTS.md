@@ -5,6 +5,10 @@
 > 以下为自维护以来的完整改进清单（每一项都有源码改动 + 回归测试，不是临时补丁），
 > 安装、发布、更新**只以本仓库为准**。
 
+## 1.13.4
+
+- 注入侧会话 Map 加 LRU；会话去重 evict 落盘；面板 wipe/restore/hooks/visibility 进审计链。
+
 ## 1.13.3
 
 - 修可见性隔离绕过（timeline/diff/link/pin）、reflect 作用域错误、工作集注入过期记录、digest 失败永久禁用；16 工具统一 description 校验；面板 body 限制；信号 401/403 误判。

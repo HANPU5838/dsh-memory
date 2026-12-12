@@ -10,6 +10,23 @@ import { renderRules,                  } from './rules.js';
 import { RulesDeltaInjector } from './rules-delta.js';
 import { POLICY_TEXT } from './policy.js';
 import { InjectionState } from './state.js';
+class CappedMap       extends Map       {
+                     maxEntries        ;
+    constructor(maxEntries        ) {
+        super();
+        this.maxEntries = maxEntries;
+    }
+    set(key   , value   )       {
+        super.set(key, value);
+        if (this.size > this.maxEntries) {
+            const oldest = this.keys().next();
+            if (!oldest.done)
+                this.delete(oldest.value);
+        }
+        return this;
+    }
+}
+
 import { createSessionStateStore } from './session-state-store.js';
 import { InjectAuditStore, auditBudget, hashAuditText, sanitizeAuditTags, sanitizeAuditText,                                                     } from './audit.js';
 import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure,                      } from './signals.js';
@@ -227,27 +244,27 @@ export function apply(ctx         , config                     = {}) {
       ();
     const memoryGetCalls = new Map                 ();
     const memorySaveCalls = new Set        ();
-    const sessionScopes = new Map                  ();
-    const sessionAutoScopes = new Map                  ();
-    const signalRecallTurn = new Map          
+    const sessionScopes = new CappedMap                  (500);
+    const sessionAutoScopes = new CappedMap                  (500);
+    const signalRecallTurn = new CappedMap          
                      
                     
                      
                       
-      ();
+      (500);
     const tagCache = new Map          
                    
                        
       ();
     const primedSessions = new Set        ();
-    const rulesCache = new Map          
+    const rulesCache = new CappedMap          
                    
                          
                             
-      ();
-    const procedureQuery = new Map                ();
-    const procedureTools = new Map                  ();
-    const rulesStepStart = new Map                ();
+      (100);
+    const procedureQuery = new CappedMap                (300);
+    const procedureTools = new CappedMap                  (300);
+    const rulesStepStart = new CappedMap                (300);
     let systemPromptReady = false;
     let attachedMemory          = null;
     const stateConfig = config.sessionState ?? {};

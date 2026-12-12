@@ -45,6 +45,7 @@ export function createSessionStateStore(options                          )      
                
                
                     
+                 
  
 function encodeEntry(entry                     )            {
     return [entry.id, STATUS_CODE[entry.status], entry.version, entry.at];
@@ -79,6 +80,7 @@ class JsonlSessionStateStore                                {
                      warn                           ;
                      entries = new Map                             ();
                      pending = new Map                             ();
+                     deleted = new Set        ();
             digestDone = false;
             pendingDigestDone = false;
             lines = 0;
@@ -137,6 +139,12 @@ class JsonlSessionStateStore                                {
                             entries.set(entry.id, entry);
                     }
                 }
+                if (Array.isArray(wire.x)) {
+                    for (const id of wire.x) {
+                        if (typeof id === 'string')
+                            entries.delete(id);
+                    }
+                }
             }
             for (const [id, entry] of entries)
                 this.entries.set(id, entry);
@@ -172,16 +180,23 @@ class JsonlSessionStateStore                                {
         this.schedule();
     }
     evict(ids                   )       {
+        let changed = false;
         for (const id of ids) {
+            if (!this.entries.has(id) && !this.pending.has(id))
+                continue;
             this.entries.delete(id);
             this.pending.delete(id);
+            this.deleted.add(id);
+            changed = true;
         }
+        if (changed && !this.disabled)
+            this.schedule();
     }
     flush()       {
         this.stopTimer();
         if (this.disabled)
             return;
-        if (this.pending.size === 0 && !this.pendingDigestDone)
+        if (this.pending.size === 0 && !this.pendingDigestDone && this.deleted.size === 0)
             return;
         try {
             this.ensureDir();
@@ -192,6 +207,7 @@ class JsonlSessionStateStore                                {
             const line           = {
                 ...(this.pendingDigestDone ? { d: 1 } : {}),
                 ...(this.pending.size > 0 ? { e: [...this.pending.values()].map(encodeEntry) } : {}),
+                ...(this.deleted.size > 0 ? { x: [...this.deleted] } : {}),
             };
             const text = `${JSON.stringify(line)}\n`;
             appendFileSync(this.file, text, 'utf8');
@@ -247,6 +263,7 @@ class JsonlSessionStateStore                                {
             clearPending()       {
         this.pending.clear();
         this.pendingDigestDone = false;
+        this.deleted.clear();
     }
             needCompact()          {
         const lineLimit = Math.max(this.compactMinLines, this.entries.size * 2);

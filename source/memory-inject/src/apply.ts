@@ -10,6 +10,23 @@ import { renderRules, type RulesRender } from './rules.ts';
 import { RulesDeltaInjector } from './rules-delta.ts';
 import { POLICY_TEXT } from './policy.ts';
 import { InjectionState } from './state.ts';
+class CappedMap<K, V> extends Map<K, V> {
+    private readonly maxEntries: number;
+    constructor(maxEntries: number) {
+        super();
+        this.maxEntries = maxEntries;
+    }
+    set(key: K, value: V): this {
+        super.set(key, value);
+        if (this.size > this.maxEntries) {
+            const oldest = this.keys().next();
+            if (!oldest.done)
+                this.delete(oldest.value);
+        }
+        return this;
+    }
+}
+
 import { createSessionStateStore } from './session-state-store.ts';
 import { InjectAuditStore, auditBudget, hashAuditText, sanitizeAuditTags, sanitizeAuditText, type AuditChannel, type AuditDraft, type AuditSink, } from './audit.ts';
 import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure, type BehaviorSignal, } from './signals.ts';
@@ -227,27 +244,27 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
     }>();
     const memoryGetCalls = new Map<string, boolean>();
     const memorySaveCalls = new Set<string>();
-    const sessionScopes = new Map<string, string[]>();
-    const sessionAutoScopes = new Map<string, string[]>();
-    const signalRecallTurn = new Map<string, {
+    const sessionScopes = new CappedMap<string, string[]>(500);
+    const sessionAutoScopes = new CappedMap<string, string[]>(500);
+    const signalRecallTurn = new CappedMap<string, {
         turn: number;
         key: string;
         tag?: string;
         query: string;
-    }>();
+    }>(500);
     const tagCache = new Map<string, {
         at: number;
         tags: string[];
     }>();
     const primedSessions = new Set<string>();
-    const rulesCache = new Map<string, {
+    const rulesCache = new CappedMap<string, {
         at: number;
         scopes: string[];
         render: RulesRender;
-    }>();
-    const procedureQuery = new Map<string, string>();
-    const procedureTools = new Map<string, string[]>();
-    const rulesStepStart = new Map<string, number>();
+    }>(100);
+    const procedureQuery = new CappedMap<string, string>(300);
+    const procedureTools = new CappedMap<string, string[]>(300);
+    const rulesStepStart = new CappedMap<string, number>(300);
     let systemPromptReady = false;
     let attachedMemory: unknown = null;
     const stateConfig = config.sessionState ?? {};

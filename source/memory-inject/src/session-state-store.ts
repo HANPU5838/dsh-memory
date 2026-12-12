@@ -45,6 +45,7 @@ interface WireLine {
     v?: number;
     d?: number;
     e?: WireEntry[];
+    x?: string[];
 }
 function encodeEntry(entry: InjectEntrySnapshot): WireEntry {
     return [entry.id, STATUS_CODE[entry.status], entry.version, entry.at];
@@ -79,6 +80,7 @@ class JsonlSessionStateStore implements InjectionStateStore {
     private readonly warn: (message: string) => void;
     private readonly entries = new Map<string, InjectEntrySnapshot>();
     private readonly pending = new Map<string, InjectEntrySnapshot>();
+    private readonly deleted = new Set<string>();
     private digestDone = false;
     private pendingDigestDone = false;
     private lines = 0;
@@ -137,6 +139,12 @@ class JsonlSessionStateStore implements InjectionStateStore {
                             entries.set(entry.id, entry);
                     }
                 }
+                if (Array.isArray(wire.x)) {
+                    for (const id of wire.x) {
+                        if (typeof id === 'string')
+                            entries.delete(id);
+                    }
+                }
             }
             for (const [id, entry] of entries)
                 this.entries.set(id, entry);
@@ -172,16 +180,23 @@ class JsonlSessionStateStore implements InjectionStateStore {
         this.schedule();
     }
     evict(ids: readonly string[]): void {
+        let changed = false;
         for (const id of ids) {
+            if (!this.entries.has(id) && !this.pending.has(id))
+                continue;
             this.entries.delete(id);
             this.pending.delete(id);
+            this.deleted.add(id);
+            changed = true;
         }
+        if (changed && !this.disabled)
+            this.schedule();
     }
     flush(): void {
         this.stopTimer();
         if (this.disabled)
             return;
-        if (this.pending.size === 0 && !this.pendingDigestDone)
+        if (this.pending.size === 0 && !this.pendingDigestDone && this.deleted.size === 0)
             return;
         try {
             this.ensureDir();
@@ -192,6 +207,7 @@ class JsonlSessionStateStore implements InjectionStateStore {
             const line: WireLine = {
                 ...(this.pendingDigestDone ? { d: 1 } : {}),
                 ...(this.pending.size > 0 ? { e: [...this.pending.values()].map(encodeEntry) } : {}),
+                ...(this.deleted.size > 0 ? { x: [...this.deleted] } : {}),
             };
             const text = `${JSON.stringify(line)}\n`;
             appendFileSync(this.file, text, 'utf8');
@@ -247,6 +263,7 @@ class JsonlSessionStateStore implements InjectionStateStore {
     private clearPending(): void {
         this.pending.clear();
         this.pendingDigestDone = false;
+        this.deleted.clear();
     }
     private needCompact(): boolean {
         const lineLimit = Math.max(this.compactMinLines, this.entries.size * 2);
