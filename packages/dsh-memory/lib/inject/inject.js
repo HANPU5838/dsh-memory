@@ -343,7 +343,13 @@ export class MemoryInjector {
         const expiredExcluded = retrieved.length - hits.length;
         if (this.workingSet !== undefined) {
             try {
-                const pinned = this.workingSet(sessionId) ?? [];
+                const pinned = (this.workingSet(sessionId) ?? []).filter((record) => {
+                    if (record.expiredAt !== undefined && record.expiredAt < now)
+                        return false;
+                    if ((record                             ).tombstonedAt !== undefined)
+                        return false;
+                    return true;
+                });
                 if (pinned.length > 0) {
                     const present = new Set(hits.map((hit) => hit.record.id));
                     const extra = pinned
@@ -437,7 +443,6 @@ export class MemoryDigester {
     async maybeDigest(sessionId                    , scopes                               , render                                            )                              {
         if (sessionId === undefined || this.done.has(sessionId))
             return undefined;
-        this.markDone(sessionId);
         let records                ;
         try {
             records = await this.list(scopes);
@@ -445,7 +450,9 @@ export class MemoryDigester {
         catch {
             return undefined;
         }
-        return render(records) ?? undefined;
+        const value = render(records) ?? undefined;
+        this.markDone(sessionId);
+        return value;
     }
     async maybeDigestDetailed   (sessionId                    , scopes                               , render                                       )                         {
         const outcome = await this.maybeDigestOutcome(sessionId, scopes, render);
@@ -467,7 +474,6 @@ export class MemoryDigester {
             return { status: 'skipped', reasonCode: 'no_session' };
         if (this.done.has(sessionId))
             return { status: 'skipped', reasonCode: 'already_done' };
-        this.markDone(sessionId);
         let records                ;
         try {
             records = await this.list(scopes, agent);
@@ -482,6 +488,7 @@ export class MemoryDigester {
         catch {
             return { status: 'failed', errorCode: 'render_failed' };
         }
+        this.markDone(sessionId);
         return {
             status: 'ok',
             ...(value !== null && value !== undefined ? { value } : {}),

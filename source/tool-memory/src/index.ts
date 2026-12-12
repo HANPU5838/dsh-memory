@@ -203,8 +203,8 @@ export interface MemoryToolService {
     };
     pinRecord?(id: string, pinned?: boolean): { id: string; pinned?: boolean };
     linkMemories?(input: { from: string; to: string; relation: 'related' | 'supports' | 'contradicts' | 'supersedes' | 'caused_by' | 'before' | 'part_of'; note?: string }): { link: { id: string; from: string; to: string; relation: string; note?: string; createdAt: number }; created: boolean };
-    timeline?(input?: { since?: number; until?: number; scopes?: string[]; limit?: number }): Array<{ id: string; scope: string; kind: string; action: string; at: number; summary: string }>;
-    diffRecord?(id: string): { versions: Array<{ id: string; at: number; kind: string; importance: number; tags: string[]; content: string }>; chain: string[] };
+    timeline?(input?: { since?: number; until?: number; scopes?: string[]; limit?: number; agent?: unknown }): Array<{ id: string; scope: string; kind: string; action: string; at: number; summary: string }>;
+    diffRecord?(id: string, agent?: unknown): { versions: Array<{ id: string; at: number; kind: string; importance: number; tags: string[]; content: string }>; chain: string[] };
     repairStore?(options?: { scope?: string; mode?: 'check' | 'fix' }): { mode: string; totalBad: number; fixed: boolean; ledger: { ok: boolean; entries: number; error?: string }; scopes: Array<{ file: string; scope?: string; lines: number; valid: number; bad: Array<{ line: number; reason: string }>; rewritten: boolean; backupFile?: string }> };
     runHousekeeping?(options?: {
         forcePurgeTombstones?: boolean;
@@ -971,7 +971,7 @@ export function memorySaveTool(opts: MemoryToolsOptions): ToolSpec<SaveArgs, Sav
                     id: record.id,
                     scope: record.scope,
                     ...(alias !== undefined ? { scopeName: alias } : {}),
-                    deduped: false,
+                    deduped: (record as { deduped?: boolean }).deduped === true,
                     ...(isSupersedes ? { supersedes: { id: args.supersedes!, ...(oldScope !== undefined ? { scope: oldScope } : {}) } } : {}),
                     ...(hookInfo !== undefined ? { hook: hookInfo } : {}),
                 };
@@ -2427,7 +2427,7 @@ export function memoryMaintainTool(opts: MemoryToolsOptions): ToolSpec<Record<st
         },
     };
 }
-async function resolveRecordId(service: MemoryToolService, raw: unknown): Promise<string> {
+async function resolveRecordId(service: MemoryToolService, raw: unknown, agent?: unknown): Promise<string> {
     const wanted = typeof raw === 'string' ? raw.trim() : '';
     if (wanted === '')
         throw new MemoryToolError('TARGET_REQUIRED', 'provide a memory id');
@@ -2439,7 +2439,19 @@ async function resolveRecordId(service: MemoryToolService, raw: unknown): Promis
         throw new MemoryToolError('RECORD_NOT_FOUND', `id ${wanted} not found`);
     if (candidates.length > 1)
         throw new MemoryToolError('TARGET_AMBIGUOUS', `id ${wanted} 命中 ${candidates.length} 条记忆，请提供更长的 id 前缀`);
-    return candidates[0]!.id;
+    const record = candidates[0]!;
+    if (agent !== undefined) {
+        const policy = visibilityPolicy(service, agent);
+        if (policy !== undefined && policy.level !== 'none') {
+            const decide = decisionMaker(service, agent);
+            if (!recordAllowed(decide, policy, record.scope, record.kind)) {
+                throw new MemoryToolError(policy.level === 'absolute' ? 'VISIBILITY_ABSOLUTE' : 'VISIBILITY_APPROVAL_REQUIRED', policy.level === 'absolute'
+                    ? `记录 ${record.id} 不在本会话的可见范围内（绝对隔离）`
+                    : `记录 ${record.id} 不在本会话的可操作范围内，需要用户确认`);
+            }
+        }
+    }
+    return record.id;
 }
 export function memoryLinkTool(opts: MemoryToolsOptions): ToolSpec<Record<string, unknown>, Record<string, unknown>> {
     return {
@@ -2451,12 +2463,12 @@ export function memoryLinkTool(opts: MemoryToolsOptions): ToolSpec<Record<string
             relation: { type: 'string', enum: ['related', 'supports', 'contradicts', 'supersedes', 'caused_by', 'before', 'part_of'], description: '关系类型；caused_by/before/part_of 是时序-因果边，权重高于普通关联' },
             note: { type: 'string', description: '可选说明' },
         },
-        async execute(args) {
+        async execute(args, exec) {
             const service = svc(opts);
             if (typeof service.linkMemories !== 'function')
                 throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持显式关联（请升级 @hanpu5838/dsh-memory）'));
-            const from = await resolveRecordId(service, args.from);
-            const to = await resolveRecordId(service, args.to);
+            const from = await resolveRecordId(service, args.from, agentOf(exec));
+            const to = await resolveRecordId(service, args.to, agentOf(exec));
             const relation = typeof args.relation === 'string' && ['related', 'supports', 'contradicts', 'supersedes', 'caused_by', 'before', 'part_of'].includes(args.relation)
                 ? args.relation as 'related' | 'supports' | 'contradicts' | 'supersedes' | 'caused_by' | 'before' | 'part_of'
                 : 'related';
@@ -2480,7 +2492,7 @@ export function memoryTimelineTool(opts: MemoryToolsOptions): ToolSpec<Record<st
             scopes: { type: 'array', items: { type: 'string' }, description: '限定作用域列表；省略则全部可见作用域' },
             limit: { type: 'number', description: '最多返回条数（默认 50，上限 500）' },
         },
-        async execute(args) {
+        async execute(args, exec) {
             const service = svc(opts);
             if (typeof service.timeline !== 'function')
                 throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持时间线（请升级 @hanpu5838/dsh-memory）'));
@@ -2489,6 +2501,7 @@ export function memoryTimelineTool(opts: MemoryToolsOptions): ToolSpec<Record<st
                 ...(typeof args.until === 'number' ? { until: args.until } : {}),
                 ...(Array.isArray(args.scopes) ? { scopes: args.scopes.map(String) } : {}),
                 ...(typeof args.limit === 'number' ? { limit: args.limit } : {}),
+                ...(agentOf(exec) !== undefined ? { agent: agentOf(exec) } : {}),
             });
             return { count: events.length, events };
         },
@@ -2502,11 +2515,11 @@ export function memoryPinTool(opts: MemoryToolsOptions): ToolSpec<Record<string,
             id: { type: 'string', description: '记忆 id（完整 id 或 8 位前缀）' },
             pinned: { type: 'boolean', description: 'true=钉住（默认）/ false=取消' },
         },
-        async execute(args) {
+        async execute(args, exec) {
             const service = svc(opts);
             if (typeof service.pinRecord !== 'function')
                 throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持钉住（请升级 @hanpu5838/dsh-memory）'));
-            const id = await resolveRecordId(service, args.id);
+            const id = await resolveRecordId(service, args.id, agentOf(exec));
             const record = service.pinRecord(id, args.pinned !== false);
             return { id: record.id, pinned: (record as { pinned?: boolean }).pinned === true };
         },
@@ -2519,12 +2532,13 @@ export function memoryDiffTool(opts: MemoryToolsOptions): ToolSpec<Record<string
         parameters: {
             id: { type: 'string', description: '记忆 id（完整 id 或 8 位前缀）' },
         },
-        async execute(args) {
+        async execute(args, exec) {
             const service = svc(opts);
             if (typeof service.diffRecord !== 'function')
                 throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持版本对比（请升级 @hanpu5838/dsh-memory）'));
-            const id = await resolveRecordId(service, args.id);
-            const result = service.diffRecord(id);
+            const agent = agentOf(exec);
+            const id = await resolveRecordId(service, args.id, agent);
+            const result = service.diffRecord(id, agent);
             const diffs: Array<{ from: string; to: string; changed: string[] }> = [];
             for (let i = 1; i < result.versions.length; i += 1) {
                 const before = result.versions[i - 1]!;
@@ -2584,7 +2598,7 @@ export function memoryInsightTool(opts: MemoryToolsOptions): ToolSpec<Record<str
             action: { type: 'string', enum: ['report', 'reflect', 'tick', 'associate'], description: 'report（默认，只读）/ reflect（额外写一条反思候选）/ tick（按节律跑自省与目标提案，到点才执行）/ associate（不用查询，按核心块种子自发联想）' },
             scope: { type: 'string', description: 'reflect 时反思候选保存到哪个作用域（默认当前项目）' },
         },
-        async execute(args, _exec) {
+        async execute(args, exec) {
             const service = svc(opts);
             if (typeof service.insightReport !== 'function') {
                 throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持自省报告（请升级 @hanpu5838/dsh-memory）'));
@@ -2624,9 +2638,14 @@ export function memoryInsightTool(opts: MemoryToolsOptions): ToolSpec<Record<str
                 ...active.map((signal) => `- ${signal.label}：${signal.detail}`),
                 ...(report.suggestions.length > 0 ? [`建议：${report.suggestions.join(' ')}`] : []),
             ];
-            const scope = typeof args.scope === 'string' && args.scope.trim() !== '' ? args.scope.trim() : 'project';
+            const wanted = typeof args.scope === 'string' && args.scope.trim() !== '' ? args.scope.trim() : 'project';
+            const resolvedWrite = resolveScope(opts, service, exec, wanted, 'write').scope;
+            if (resolvedWrite === undefined)
+                throw new MemoryToolError('SCOPE_INVALID', '反思候选没有可写入的作用域');
+            const scope = resolvedWrite;
             const saved = await service.save({
                 scope,
+                ...(agentOf(exec) !== undefined ? { agent: agentOf(exec) } : {}),
                 kind: 'reflection',
                 content: lines.join('\n'),
                 importance: 0.5,
@@ -2644,7 +2663,7 @@ export function memoryInsightTool(opts: MemoryToolsOptions): ToolSpec<Record<str
     };
 }
 export function memoryTools(opts: MemoryToolsOptions) {
-    return {
+    const built = {
         memory_save: memorySaveTool(opts),
         memory_core: memoryCoreTool(opts),
         memory_insight: memoryInsightTool(opts),
@@ -2662,4 +2681,16 @@ export function memoryTools(opts: MemoryToolsOptions) {
         memory_block: memoryBlockTool(opts),
         memory_hooks: memoryHooksTool(opts),
     };
+    const wrapped = {} as typeof built;
+    for (const name of Object.keys(built) as Array<keyof typeof built>) {
+        const tool = built[name];
+        (wrapped as Record<string, unknown>)[name] = {
+            ...tool,
+            async execute(args: Record<string, unknown>, exec: unknown) {
+                requireDescription(svc(opts), agentOf(exec), args?.description);
+                return (tool as ToolSpec<Record<string, unknown>, Record<string, unknown>>).execute(args, exec);
+            },
+        };
+    }
+    return wrapped;
 }

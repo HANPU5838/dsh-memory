@@ -87,7 +87,7 @@ test('MemoryDigester injects once per session and never retries', async () => {
     const failing = new MemoryDigester(async () => { calls++; throw new Error('down'); });
     assert.equal(await failing.maybeDigest('s2', undefined, render), undefined);
     assert.equal(await failing.maybeDigest('s2', undefined, render), undefined);
-    assert.equal(calls, 4);
+    assert.equal(calls, 5, '数据加载失败不标记完成，下次仍会重试');
     const brokenRender = new MemoryDigester(async () => [rec('项目里已有的结论')]);
     const outcome = await brokenRender.maybeDigestOutcome('s3', undefined, () => { throw new Error('bad record'); });
     assert.deepEqual(outcome, { status: 'failed', errorCode: 'render_failed' });

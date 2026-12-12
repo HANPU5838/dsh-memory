@@ -158,7 +158,11 @@ export const defaultEmbedServerDeps: EmbedServerDeps = {
     probe: defaultProbe,
     kill: defaultKill,
     log: (message) => console.log(`[dsh-memory-local] ${message}`),
-    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    sleep: (ms) => new Promise((r) => {
+        const timer = setTimeout(r, ms);
+        if (typeof timer.unref === 'function')
+            timer.unref();
+    }),
     fileExists: defaultFileExists,
     readElfInterp: readElfInterpFromFile,
     portInUse: defaultPortInUse,

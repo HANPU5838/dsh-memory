@@ -103,12 +103,25 @@ function writeRefusal(res, status) {
         },
     }, status);
 }
+const MAX_JSON_BODY_BYTES = 2 * 1024 * 1024;
 async function readJsonBody(req) {
     const chunks = [];
-    for await (const chunk of req)
+    let size = 0;
+    for await (const chunk of req) {
+        size += chunk.length;
+        if (size > MAX_JSON_BODY_BYTES)
+            throw new ApiError(413, 'BODY_TOO_LARGE', `请求体超过 ${MAX_JSON_BODY_BYTES} 字节上限`);
         chunks.push(chunk);
+    }
     const raw = Buffer.concat(chunks).toString('utf8');
-    return raw.length > 0 ? JSON.parse(raw) : {};
+    if (raw.length === 0)
+        return {};
+    try {
+        return JSON.parse(raw);
+    }
+    catch {
+        throw new ApiError(400, 'BODY_INVALID', '请求体不是合法 JSON');
+    }
 }
 function fallbackScopeLabel(scope) {
     return scopeDisplayName(scope);
@@ -1939,6 +1952,7 @@ async function handle(ctx, routePath, req, res) {
                         break;
                     }
                 }
+                try { memory.recordPanelAction?.('panel:update', { scope: record.scope, id: record.id, superseded }); } catch (error) { notePanelError('panel', error); }
                 console.log(`[dsh-memory-panel] 修正记忆 ${superseded} -> ${record.id}`);
                 writeJson(res, { ok: true, value: { record: wireRecord(record, scopeStore, supersededBy), superseded } });
                 return;

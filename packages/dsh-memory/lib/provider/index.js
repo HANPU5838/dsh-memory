@@ -1026,8 +1026,9 @@ export class LocalMemoryService                             {
     linksOf(id        )                        {
         return this.links.of(id);
     }
-    timeline(input                                                                        = {})                                                                                                                                           {
+    timeline(input                                                                                         = {})                                                                                                                                           {
         this.discoverScopes();
+        const visibleFilter = input.agent !== undefined ? this.visibilityFilterFor(input.agent) : undefined;
         const since = input.since;
         const until = input.until;
         const limit = Math.min(Math.max(input.limit ?? 50, 1), 500);
@@ -1037,6 +1038,8 @@ export class LocalMemoryService                             {
             if (wanted !== undefined && !wanted.has(store.scope))
                 continue;
             for (const record of store.records.values()) {
+                if (visibleFilter !== undefined && !visibleFilter(record.scope, record.kind))
+                    continue;
                 const at = record.updatedAt ?? record.createdAt ?? 0;
                 if (since !== undefined && at < since)
                     continue;
@@ -1058,8 +1061,13 @@ export class LocalMemoryService                             {
         out.sort((a, b) => b.at - a.at || a.id.localeCompare(b.id));
         return out.slice(0, limit);
     }
-    diffRecord(id        )                                                                                                                                      {
+    diffRecord(id        , agent          )                                                                                                                                      {
         this.discoverScopes();
+        const visibleFilter = agent !== undefined ? this.visibilityFilterFor(agent) : undefined;
+        const visible = (record              )          => visibleFilter === undefined || visibleFilter(record.scope, record.kind);
+        const first = this.findById(id);
+        if (first !== undefined && !visible(first))
+            throw memoryError('VISIBILITY_ABSOLUTE', `记录 ${id} 不在本会话的可见范围内`);
         const versions                                                                                                       = [];
         const chain           = [];
         const seen = new Set        ();
@@ -1076,7 +1084,8 @@ export class LocalMemoryService                             {
                 content: current.content,
             });
             const previousId = current.supersedes;
-            current = previousId === undefined ? undefined : this.findById(previousId);
+            const previous = previousId === undefined ? undefined : this.findById(previousId);
+            current = previous !== undefined && visible(previous) ? previous : undefined;
         }
         chain.reverse();
         versions.reverse();
@@ -4530,6 +4539,7 @@ export class LocalMemoryService                             {
             }, { importance: input.source?.origin === 'auto' ? 0.4 : 0.8, source: { origin: 'explicit' } });
             record = saved.record;
             deduped = saved.deduped;
+            Object.defineProperty(record, 'deduped', { value: saved.deduped, enumerable: false, configurable: true });
             this.ledger.append('save', record.id, record.scope);
             if (initialized && ruleText !== '') {
                 const ruleSaved = this.store.save({ ...saveInput, scope, kind: 'rule', content: ruleText, tags: ['scope-init'], initial: true }, { importance: 0.8, source: { origin: 'explicit' } });
@@ -4906,8 +4916,9 @@ export class LocalMemoryService                             {
             this.queryEmbedChain = next.then(() => undefined, () => undefined);
             return next;
         };
+        const firstQueryTimeout = warmElapsed < 30_000 ? Math.max(this.queryTimeoutMs, 4000) : this.queryTimeoutMs;
         if (allowVector && !vectorWarming && qvec === null) {
-            qvec = await embedQuerySerially(this.queryTimeoutMs);
+            qvec = await embedQuerySerially(firstQueryTimeout);
         }
         if (allowVector && !vectorWarming && qvec === null) {
             const bumped = Math.min(8000, Math.max(1500, this.queryTimeoutMs * 4));

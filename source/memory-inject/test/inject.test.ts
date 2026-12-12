@@ -214,3 +214,16 @@ test('工作集中的记忆会排在召回结果之前注入', async () => {
     const normalIndex = text!.indexOf('普通召回内容');
     assert.ok(pinIndex < normalIndex, '工作集记忆必须排在前面');
 });
+test('工作集里已过期的记录不会被注入', async () => {
+    const search = async () => [hit('普通召回内容', 0.9, 'normal-1')];
+    const expired = {
+        id: 'enx-1', scope: 'global', kind: 'fact', content: '已过期的旧结论：用旧部署脚本',
+        tags: [], createdAt: 1, updatedAt: 1, importance: 0.8, expiredAt: Date.now() - 1000,
+    } as never;
+    const injector = new MemoryInjector(search, { ...defaultInjectConfig, tokenBudget: 5000, topK: 10 }, defaultInjectConfig, new InjectionState(), () => [expired]);
+    const input = { messages: [msg('user', '部署脚本在哪')] };
+    const text = await injector.maybeInject(input, input);
+    assert.ok(text !== undefined);
+    assert.equal(text!.includes('已过期的旧结论'), false, '过期记录不能进上下文');
+    assert.ok(text!.includes('普通召回内容'));
+});

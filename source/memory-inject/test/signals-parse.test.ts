@@ -26,3 +26,20 @@ test('工具参数解析：坏 JSON 静默返回 undefined / false', () => {
     assert.equal(memoryGetRequestsContent('[oops'), false);
     assert.equal(memoryGetRequestsContent('{"fields":["content"]}'), true);
 });
+import { failureSignal, textTagSignal } from '../src/signals.ts';
+test('401/403 只有在真正的 HTTP 状态语义下才分类', () => {
+    const port = failureSignal('bash', 'E_BAD', 'listen tcp 127.0.0.1:4010: bind: address already in use');
+    assert.equal(port?.errorClass, 'TOOL_FAILED', '端口 4010 不能当成凭据错误');
+    const id = failureSignal('bash', 'E_BAD', 'records 14031 not found');
+    assert.equal(id?.errorClass, 'TOOL_FAILED', '14031 不能当成权限错误');
+    const real = failureSignal('bash', 'E_401', 'HTTP 401 Unauthorized: invalid token');
+    assert.equal(real?.errorClass, 'MISSING_CREDENTIAL');
+    const forbidden = failureSignal('bash', 'E_403', 'HTTP 403 Forbidden for user');
+    assert.equal(forbidden?.errorClass, 'PERMISSION_DENIED');
+});
+test('中文别名命中时用命中片段而不是头部', () => {
+    const filler = `背景铺垫。${'与主题无关的铺垫文字。'.repeat(10)}`;
+    const signal = textTagSignal(`${filler}我们这次发布走的是 npm publish。`, { tags: ['release'] });
+    assert.ok(signal !== undefined);
+    assert.ok(signal!.query.includes('发布'), `查询应包含命中的「发布」：${signal!.query.slice(0, 60)}`);
+});

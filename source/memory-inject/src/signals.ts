@@ -93,6 +93,22 @@ export function textHasTag(text: string, tag: string): boolean {
     }
     return false;
 }
+export function matchedTag(text: string, tag: string): string | undefined {
+    const haystack = text.toLowerCase();
+    for (const needle of aliasesFor(tag)) {
+        if (needle === '')
+            continue;
+        if (/^[a-z0-9][a-z0-9_-]*$/.test(needle)) {
+            const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            if (new RegExp(`(^|[^a-z0-9_])${escaped}s?(?=$|[^a-z0-9_])`).test(haystack))
+                return needle;
+        }
+        else if (haystack.includes(needle)) {
+            return needle;
+        }
+    }
+    return undefined;
+}
 export function toolCallDescription(argumentsText: unknown): string | undefined {
     let value: unknown = argumentsText;
     if (typeof argumentsText === 'string') {
@@ -186,12 +202,13 @@ export function textTagSignal(text: string, options: ToolSignalOptions & {
         .map((tag, index) => ({ tag, index, priority: tagPriority(tag) }))
         .sort((a, b) => b.priority - a.priority || a.index - b.index);
     for (const { tag } of ordered) {
-        if (!textHasTag(body, tag))
+        const hit = matchedTag(body, tag);
+        if (hit === undefined)
             continue;
         const lower = body.toLowerCase();
-        const at = lower.indexOf(tag.toLowerCase());
+        const at = lower.indexOf(hit);
         const start = Math.max(0, at - 80);
-        const snippet = body.slice(start, Math.min(body.length, at + tag.length + 120));
+        const snippet = body.slice(start, Math.min(body.length, at + hit.length + 120));
         const source = options.source ?? 'text';
         return {
             key: `text-tag:${source}:${tag.toLowerCase()}`,
@@ -272,12 +289,12 @@ export function failureSignal(tool: string | undefined, code: string | undefined
     let errorClass: ToolErrorClass = 'TOOL_FAILED';
     let fallbackQuery = `failure diagnostics ${tool ?? 'tool'}`;
     let phase = 'unknown';
-    if (/credential|missing.*token|no.*token|unauthori[sz]ed|e401|401|auth(?:entication)?\s+required/.test(haystack)) {
+    if (/credential|missing.*token|no.*token|unauthori[sz]ed|\be401\b|\bhttp\s*401\b|\b401\s+(?:unauthorized|unauthorised)\b|auth(?:entication)?\s+required/.test(haystack)) {
         errorClass = 'MISSING_CREDENTIAL';
         fallbackQuery = 'credentials npm publish devcred token missing';
         phase = 'release';
     }
-    else if (/permission|denied|forbidden|e403|403|eacces|eperm/.test(haystack)) {
+    else if (/permission|denied|forbidden|\be403\b|\bhttp\s*403\b|\b403\s+forbidden\b|eacces|eperm/.test(haystack)) {
         errorClass = 'PERMISSION_DENIED';
         fallbackQuery = 'permission denied sandbox approval credentials';
     }

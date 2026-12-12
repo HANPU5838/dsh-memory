@@ -28,12 +28,6 @@ function compareConflict(a                , b                )         {
 export function resolveInjectionConflicts(hits                      )                     {
     if (!Array.isArray(hits) || hits.length < 2)
         return { kept: [...(hits ?? [])], dropped: [] };
-    const byId = new Map                   ();
-    for (const hit of hits) {
-        const id = hit?.record?.id;
-        if (typeof id === 'string' && id !== '')
-            byId.set(id, hit);
-    }
     const dropped = new Set        ();
     const records                   = [];
     for (const hit of hits) {
