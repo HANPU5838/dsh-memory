@@ -101,6 +101,42 @@ for (const path of [...referencedTools].sort()) {
   else fail('文档工具路径', `${path} 不存在（文档引用已失效）`)
 }
 
+// ⑦ 英文 README 版本与工具数量必须同步
+const readmeEn = read('README.en.md')
+const badgeEn = readmeEn.match(/badge\/version-(v[\d.]+)-/)
+if (badgeEn !== null && badgeEn[1] === tag) ok('README.en badge', tag)
+else fail('README.en badge', `badge 是 ${badgeEn?.[1] ?? '(缺失)'}，package.json 是 ${tag}`)
+const currentEn = readmeEn.split('\n').find((line) => line.includes('Current version')) ?? ''
+if (currentEn.includes(tag)) ok('README.en 当前版本', tag)
+else fail('README.en 当前版本', currentEn.trim() || '(缺失)')
+const enTools = readmeEn.match(/^\| `memory_[a-z_]+` \|/gm)?.length ?? 0
+if (enTools === 16) ok('README.en 工具数量', '16')
+else fail('README.en 工具数量', `表格里是 ${enTools} 个工具，期望 16`)
+
+// ⑧ 官网与对比文档必须与版本/能力同步
+const site = read('docs/index.html')
+if (site.includes(`v${version}`)) ok('官网版本', tag)
+else fail('官网版本', `docs/index.html 未出现 ${tag}`)
+if (!/11 个工具|十一个工具/.test(site)) ok('官网工具数量', '不含旧的 11 工具口径')
+else fail('官网工具数量', '仍写着 11 个工具')
+if (site.includes('class="matrix"')) ok('官网对比表', 'skills matrix')
+else fail('官网对比表', '缺少带勾选的能力矩阵（table.matrix）')
+const comparison = read('docs/comparison.md')
+if (comparison.includes(version)) ok('comparison 版本', version)
+else fail('comparison 版本', `docs/comparison.md 未出现 ${version}`)
+if (comparison.includes('十六个模型工具')) ok('comparison 工具数量', '十六个')
+else fail('comparison 工具数量', '仍写八个模型工具')
+
+// ⑨ 源码里的工具/技能数量必须与文档一致
+const toolIndex = read('source/tool-memory/src/index.ts')
+const toolDefs = toolIndex.match(/name: 'memory_[a-z_]+'/g)?.length ?? 0
+if (toolDefs === 16) ok('源码工具数量', '16')
+else fail('源码工具数量', `source/tool-memory/src/index.ts 定义了 ${toolDefs} 个工具，期望 16`)
+const skillDirs = readdirSync('source/memory-plugin/skills', { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && existsSync(`source/memory-plugin/skills/${entry.name}/SKILL.md`))
+if (skillDirs.length === 4) ok('随包技能数量', '4')
+else fail('随包技能数量', `source/memory-plugin/skills 下有 ${skillDirs.length} 个技能，期望 4`)
+
 const fails = checks.filter((check) => check.level === 'fail')
 const icon = { ok: '✓', fail: '✗' }
 console.log('\n文档一致性检查\n')

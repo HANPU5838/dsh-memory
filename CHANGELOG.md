@@ -2,6 +2,50 @@
 
 本项目的版本记录。安装 id 与 npm 版本一一对应。
 
+## 1.13.0 — 军用级完善：16 工具、真实回放、审计链与静态加密（2026-12-12）
+
+**新增工具（11 → 16）**：`memory_repair`（坏行隔离 + 账本校验）、`memory_link`（显式关联，含 `caused_by` / `before` / `part_of` 时序-因果边，参与图增强）、`memory_timeline`（变更时间线）、`memory_diff`（沿 supersedes 的版本链）、`memory_pin`（免淘汰、免休眠）。随包技能 1 → 4：`memory-curator` / `memory-audit` / `memory-migrate`。
+
+**P0 正确性**
+- 类型检查从 0 基建立（`tsc --noEmit`、0 错误），并修出真 bug：`reindexAll()` 重复定义、`existingArchiveUsable` 复用检查恒假、14 处类型再导出断裂、`releasesCache` 形状错误。
+- 错误可观测：215 个静默 `catch` 全部改为 `noteError()`（按操作计数，首次告警），新增 `errorStats()`。
+- 跨作用域去重：global 已有同内容时，写入 project 直接 NOOP 返回 global 记录（`crossScope` 事件 + `duplicateOf` 标记）。
+- 注入去重改为内容哈希：换模板/改字数不再重复注入。
+- 冷启动显式化：`retrievalDiagnostics()`（mode / 启用 / 配置 / 健康 / warming），`recalled` 事件带 `mode`。
+- 规则矩阵：7 条不变量回归（空内容、超长、作用域缺用途、凭据、未知 supersedes、退役不召回、归档不检索）。
+- 坏行恢复与 `SIGKILL` 崩溃恢复测试。
+
+**P2 容量与一致性**
+- 全局容量 `limits.maxRecordsTotal` + `pinned` 不计入淘汰名额；跨 scope 淘汰最弱未钉住记录。
+- 面板审计改为 sha256 哈希链（`panel-audit.jsonl`，加锁追加、逐行校验、旧格式自动轮转 `.legacy`），doctor 增加审计检查。
+- ANN 持久化（`HnswLiteIndex.toJSON/fromJSON` + `<scope>.ann.json`）与增量插入（不再全量重建）。
+- ledger 并发安全：锁内 `refreshHead`、原子追加；新增两真实进程并发写测试。
+
+**P3 检索质量**
+- 查询理解：意图四分类 + 实体抽取（路径/文件/版本/UUID/型号/IP/kebab），实体命中可越过词法地板；kind 偏好加权。
+- 在线学习融合：按通道 hits/pulls 的拉普拉斯后验权重，`trackUse` 回灌并落盘 `fusion-weights.json`（默认中性）。
+- 真实回放评估：`npm run eval:real`（Recall@1/@5/MRR，基线写入 `tools/eval/real-baseline.json`），真机库 33 样本 Recall@5 100%。
+
+**P4/P5 认知与工程**
+- 时序-因果边、抽象巩固（主语/属性/值抽取，`abstracted` 标签 + `part_of` 边，幂等）、睡眠重放（24h 节流）。
+- 工作集（按 session 持久化，注入置顶）、元记忆覆盖度（低覆盖时明确说“可能没记过”）。
+- 静态加密：AES-256-GCM，`secret` 标签记录落盘密文、读取透明解密，缺密钥降级且**不覆盖原密文**。
+
+**口径与质量修正**
+- 健康度：被 supersedes 取代与 `validUntil` 到期的记录计为「历史版本」而非「失效」；重复率只统计可合并对，细节冲突对单列不扣分（真机健康分 80 → 100）。
+- 冲突失效策略可配置：`cognitive.conflict.invalidation = aggressive | balanced | conservative`。
+- `memory_repair` 隔离文件保留原始坏行（含行号与原因），不再只写注释。
+- 稳定性：EVAL 沙箱测试超时误报修复；`verify:all` 连跑通过。
+
+**面板**
+- 关系网络重做为「核心 + 类型分组 + 二级胶囊」的结构化视图：设备优先为核、按类型分组、二级关系小胶囊可点击、拖动平移/滚轮缩放、类型下拉、只看已确认。
+
+**验收**
+- `typecheck` 0 错误；`npm test` 1476 例 / 1475 pass / 0 fail / 1 skip；`npm run build` OK（115 文件）；
+- `npm run verify:all` PASS（测试/构建/打包安装/面板 16 接口/向量实测）；
+- `npm run check:docs` PASS（34+ 项）；真机 `doctor` PASS（12 ok / 0 warn / 0 fail）；
+- `npm run eval:real` 基线不退化（Recall@1/@5 100%，MRR 1.000）。
+
 ## 1.12.3 — 独立包名（2026-11-24）
 
 - 包名从 `@restregular/dsh-memory` 改为 `@hanpu5838/dsh-memory`：与上游 `@restregular/dsh-memory`

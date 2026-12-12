@@ -22,6 +22,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { LocalMemoryService } from '../source/memory-local/src/index.ts'
 import { verifyLedger } from '../source/memory-local/src/ledger.ts'
+import { PanelAuditLog } from '../source/memory-local/src/panel-audit.ts'
 
 const args = process.argv.slice(2)
 const storeIndex = args.indexOf('--store')
@@ -93,6 +94,15 @@ if (!existsSync(storeDir)) {
     else add('warn', '写入账本', `哈希链不完整：${ledger.error}`, '记忆文件可能在外部被改动过；如确认无误可删除 ledger.jsonl 重新开始。')
   } catch (error) {
     add('warn', '写入账本', `无法校验：${error instanceof Error ? error.message : String(error)}`)
+  }
+  try {
+    const audit = new PanelAuditLog(storeDir).verify()
+    if (audit === undefined) add('ok', '面板审计', '当前 provider 未提供审计链接口')
+    else if (audit.entries === 0) add('ok', '面板审计', '尚无可校验条目')
+    else if (audit.ok) add('ok', '面板审计', `${audit.entries} 条，哈希链完整${audit.legacy > 0 ? `（另有 ${audit.legacy} 条旧格式）` : ''}`)
+    else add('fail', '面板审计', `哈希链不完整：${audit.error}`, '面板写操作可能被外部改动过，请保留证据并人工核查。')
+  } catch (error) {
+    add('warn', '面板审计', `无法校验：${error instanceof Error ? error.message : String(error)}`)
   }
 
   const approvalsLog = join(storeDir, 'approvals.jsonl')

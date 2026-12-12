@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSH Memory · 给 DeepSeek Harness 的本地长期记忆</title>
-<meta name="description" content="给 DeepSeek Harness 的本地长期记忆：11 个工具、4 路召回、FSRS 衰减与巩固、核心块与自省、7 页面板。JSONL 存储，数据不出版机，零配置可用。">
+<meta name="description" content="给 DeepSeek Harness 的本地长期记忆：16 个工具、4 路召回、FSRS 衰减与巩固、显式关系图、审计链与静态加密、7 页面板。JSONL 存储，数据不出版机，零配置可用。">
 <meta property="og:title" content="DSH Memory · 本地长期记忆">
-<meta property="og:description" content="11 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出版机">
+<meta property="og:description" content="16 个工具 · 4 路召回 · 会衰减会巩固 · 审计链与静态加密 · 数据不出版机">
 <meta property="og:image" content="https://raw.githubusercontent.com/HANPU5838/dsh-memory/main/preview/memory-records.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="https://raw.githubusercontent.com/HANPU5838/dsh-memory/main/icon.png">
@@ -105,6 +105,7 @@
     <nav class="links">
       <a href="#features">能力</a>
       <a href="#screens">界面</a>
+      <a href="#compare">对比</a>
       <a href="#quickstart">安装</a>
       <a href="https://github.com/HANPU5838/dsh-memory/blob/main/docs/comparison.md">对比</a>
       <a href="https://github.com/HANPU5838/dsh-memory">GitHub</a>
@@ -117,15 +118,16 @@
   <div class="wrap hero">
     <h1>给 Agent 一个不会忘的本地记忆库</h1>
     <p class="lead">
-      DeepSeek Harness 插件：11 个模型工具、4 路召回、记忆会衰减也会巩固。
-      数据全部留在本机，零配置即可用。
+      DeepSeek Harness 插件 <b>v1.13.0</b>：16 个模型工具、4 路召回、显式关系图、审计链与静态加密。
+      记忆会衰减也会巩固，数据全部留在本机，零配置即可用。
     </p>
     <div class="pills">
-      <span class="pill">11 个工具</span>
+      <span class="pill">16 个工具</span>
+      <span class="pill">4 个随包技能</span>
       <span class="pill">4 路召回 + RRF</span>
-      <span class="pill">FSRS 衰减</span>
-      <span class="pill">语义合并 / 冲突裁决</span>
-      <span class="pill">7 页面板</span>
+      <span class="pill">显式关系图</span>
+      <span class="pill">审计链 + 静态加密</span>
+      <span class="pill">真实回放评估</span>
       <span class="pill">离线可用</span>
       <span class="pill">MIT</span>
     </div>
@@ -143,13 +145,57 @@
   <section id="stats">
     <div class="wrap">
       <div class="stats">
-        <div class="stat"><b>11</b><span>模型工具</span></div>
+        <div class="stat"><b>16</b><span>模型工具</span></div>
         <div class="stat"><b>4</b><span>路召回通道</span></div>
-        <div class="stat"><b>1413</b><span>例测试 0 失败</span></div>
-        <div class="stat"><b>0</b><span>网络请求（不配向量后端时）</span></div>
-        <div class="stat"><b>9</b><span>种记忆类型</span></div>
-        <div class="stat"><b>7</b><span>个面板页</span></div>
+        <div class="stat"><b>1476</b><span>例测试 0 失败</span></div>
+        <div class="stat"><b>12</b><span>项 doctor 体检全绿</span></div>
+        <div class="stat"><b>5</b><span>层 verify:all 验收</span></div>
+        <div class="stat"><b>0</b><span>运行时依赖</span></div>
       </div>
+    </div>
+  </section>
+
+  <section id="new">
+    <div class="wrap">
+      <h2>1.13.0 新增了什么</h2>
+      <p class="sub">每一条都有源码改动 + 回归测试；完整清单见 <a href="https://github.com/HANPU5838/dsh-memory/blob/main/CHANGELOG.md">CHANGELOG</a>。</p>
+      <div class="grid">
+        <div class="card"><h3>五个新工具</h3><p><code>memory_repair</code> 坏行隔离 + 账本校验；<code>memory_link</code> 显式关联（含 caused_by / before / part_of 时序-因果边，参与图召回）；<code>memory_timeline</code> 变更时间线；<code>memory_diff</code> 版本链对比；<code>memory_pin</code> 钉住免淘汰。</p></div>
+        <div class="card"><h3>三个新随包技能</h3><p><code>memory-curator</code>（整理去重）、<code>memory-audit</code>（排查没召回/写不进）、<code>memory-migrate</code>（换模型/换设备）。</p></div>
+        <div class="card"><h3>审计链与静态加密</h3><p>面板写操作落 sha256 哈希链，doctor 逐行校验；<code>secret</code> 标签记录 AES-256-GCM 落盘加密，读取透明解密，缺密钥降级且不覆盖原密文。</p></div>
+        <div class="card"><h3>并发与持久化加固</h3><p>ledger 加锁 + 锁内重读 head（两进程并发写不冲突）；ANN 索引落盘并支持增量插入，不再每次启动全量重建。</p></div>
+        <div class="card"><h3>查询理解与在线融合</h3><p>意图四分类 + 路径/版本/型号等实体抽取，实体命中可越过词法地板；按通道命中率学习融合权重（默认中性）。</p></div>
+        <div class="card"><h3>认知层</h3><p>抽象巩固（主语/属性/值 → 语义记录 + part_of 证据边）、24h 睡眠重放、跨轮工作集（provider API，注入置顶）、元记忆覆盖度（低覆盖时明确说「可能没记过」）。</p></div>
+        <div class="card"><h3>真实回放评估</h3><p><code>npm run eval:real</code>：用真实库记录正文当前缀查询，度量 Recall@1/@5 与 MRR，基线进回归；真机 33 样本 Recall@5 100%。</p></div>
+        <div class="card"><h3>关系网络重做</h3><p>面板「记忆图 → 关系网络」改为「核心 + 类型分组 + 二级胶囊」：设备优先为核，点卡片换核，支持拖拽平移与滚轮缩放。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <h2>与市面记忆系统对照</h2>
+      <p class="sub">口径：公开 README / 文档，2026-12-12。✅ 原生支持，⚠️ 部分或需自行实现，❌ 不支持。完整对照见 <a href="https://github.com/HANPU5838/dsh-memory/blob/main/docs/comparison.md">comparison.md</a>。</p>
+      <table class="matrix">
+        <thead>
+          <tr><th>能力</th><th>本项目</th><th>Mem0</th><th>Zep/Graphiti</th><th>Letta</th><th>Hindsight</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>完全离线（含向量）</td><td>✅ 本地 llama.cpp</td><td>⚠️ 需自配</td><td>⚠️ 需图库</td><td>⚠️ 需 LLM</td><td>✅ 支持本地</td></tr>
+          <tr><td>零运行时依赖</td><td>✅ 单包</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
+          <tr><td>DSH 原生自动注入</td><td>✅ 每轮召回</td><td>❌</td><td>❌</td><td>✅ 记忆块</td><td>❌</td></tr>
+          <tr><td>显式关系边</td><td>✅ 7 种关系</td><td>❌</td><td>✅ 核心</td><td>⚠️ agent 自写</td><td>⚠️ 自动抽取</td></tr>
+          <tr><td>版本链对比</td><td>✅ memory_diff</td><td>⚠️ 历史记录</td><td>✅ 双时态</td><td>❌</td><td>⚠️</td></tr>
+          <tr><td>容量保护 / 钉住</td><td>✅ 全局容量 + pin</td><td>⚠️ 过期字段</td><td>⚠️ 图库容量</td><td>⚠️</td><td>⚠️</td></tr>
+          <tr><td>库文件自修复</td><td>✅ memory_repair</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
+          <tr><td>写入审计哈希链</td><td>✅ ledger + 面板审计</td><td>⚠️ 平台审计</td><td>⚠️</td><td>⚠️</td><td>⚠️</td></tr>
+          <tr><td>静态加密（记录级）</td><td>✅ AES-256-GCM</td><td>❌</td><td>❌</td><td>❌</td><td>⚠️ 取决于 PG</td></tr>
+          <tr><td>工作集（跨轮）</td><td>✅ 按 session 持久化</td><td>⚠️ 应用重放</td><td>❌</td><td>✅ 记忆块</td><td>⚠️</td></tr>
+          <tr><td>元记忆（知道自己没记过）</td><td>✅ 覆盖度提示</td><td>❌</td><td>❌</td><td>⚠️ agent 自觉</td><td>❌</td></tr>
+          <tr><td>真实回放评估</td><td>✅ eval:real 基线</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
+        </tbody>
+      </table>
+      <p class="sub">短板同样明确：没有 LLM 抽取管线、没有 Graphiti 式的 episode 全量溯源与分布式；规模上限是单进程。</p>
     </div>
   </section>
 
@@ -171,15 +217,15 @@
   <section id="screens">
     <div class="wrap">
       <h2>七个面板页，全部本地</h2>
-      <p class="sub">服务 / 记录 / 知识树 / 关系分析 / 规则代码 / 设置 / 审计。</p>
+      <p class="sub">服务 / 记录 / 记忆图 / 关系分析 / 规则代码 / 设置 / 审计。</p>
       <div class="shots">
         <figure>
           <img src="https://raw.githubusercontent.com/HANPU5838/dsh-memory/main/preview/memory-records.png" alt="记忆记录页">
           <figcaption>记录页：浏览、检索、编辑、导入导出</figcaption>
         </figure>
         <figure>
-          <img src="https://raw.githubusercontent.com/HANPU5838/dsh-memory/main/preview/memory-tree.png" alt="记忆知识树">
-          <figcaption>知识树：作用域 → 类型 → 记录，含修正关系</figcaption>
+          <img src="https://raw.githubusercontent.com/HANPU5838/dsh-memory/main/preview/memory-tree.png" alt="记忆图">
+          <figcaption>记忆图：作用域 → 类型 → 记录，含修正关系；关系网络支持换核展开</figcaption>
         </figure>
         <figure>
           <img src="https://raw.githubusercontent.com/HANPU5838/dsh-memory/main/preview/memory-settings.png" alt="记忆设置页">
@@ -193,13 +239,13 @@
     <div class="wrap">
       <h2>四层结构</h2>
       <p class="sub">每一层都能单独关掉或调参，面板与配置文件同一套开关。</p>
-<pre class="flow">写入层   scope / kind / importance / tags / TTL / 密钥脱敏
+<pre class="flow">写入层   scope / kind / importance / tags / TTL / 密钥脱敏 / 静态加密
    ↓
-检索层   BM25 + bge-m3 向量 + PPR 图增强 + PRF → RRF 融合 → cross-encoder 重排
+检索层   BM25 + bge-m3 向量 + PPR 图增强（含显式边） + PRF → RRF 融合 → cross-encoder 重排
    ↓
-上下文层 动态 token 预算 → TextRank 摘要 → 冲突消解 → 注入
+上下文层 动态 token 预算 → TextRank 摘要 → 冲突消解 → 工作集置顶 → 注入
    ↓
-生命周期 FSRS 强度 → 语义合并 → 冲突裁决 → 周期巩固 → 休眠 / 软删</pre>
+生命周期 FSRS 强度 → 语义合并 → 冲突裁决 → 周期巩固 / 睡眠重放 → 休眠 / 软删</pre>
     </div>
   </section>
 
@@ -217,6 +263,7 @@
           <tr><td>开语义检索</td><td>面板「服务 → 向量服务」一键安装（Termux：<code>pkg install llama-cpp</code> + 自动下载 bge-m3）</td></tr>
           <tr><td>只想用词法</td><td>不装后端即可；检索仍走 BM25 + PRF + 图增强</td></tr>
           <tr><td>换机器 / 备份</td><td>复制整个 <code>~/.dsh-memory</code>，或在面板导出</td></tr>
+          <tr><td>验收 / 回归</td><td><code>npm run verify:all</code>（五层）、<code>npm run doctor</code>、<code>npm run eval:real</code></td></tr>
         </tbody>
       </table>
     </div>
@@ -227,7 +274,7 @@
       <h2>继续阅读</h2>
       <div class="grid">
         <div class="card"><h3><a href="https://github.com/HANPU5838/dsh-memory/blob/main/docs/architecture.md">架构说明</a></h3><p>存储、检索、注入、认知层怎么划分，以及为什么这样切。</p></div>
-        <div class="card"><h3><a href="https://github.com/HANPU5838/dsh-memory/blob/main/docs/benchmark.md">检索基准</a></h3><p>94 条合成记忆 / 48 条查询上，各开关对 recall 与 nDCG 的实际影响。</p></div>
+        <div class="card"><h3><a href="https://github.com/HANPU5838/dsh-memory/blob/main/docs/verification.md">验收与自检</a></h3><p>五层 verify:all、真实回放基线、真机功能清单与排障手册。</p></div>
         <div class="card"><h3><a href="https://github.com/HANPU5838/dsh-memory/blob/main/docs/comparison.md">横向对比</a></h3><p>与 Mem0 / Zep / Letta / Hindsight 等逐项对照，也写明本项目的短板。</p></div>
         <div class="card"><h3><a href="https://github.com/HANPU5838/dsh-memory/blob/main/CONTRIBUTING.md">参与贡献</a></h3><p>目录结构、提交前自检、发版流程；英文文档翻译长期欢迎。</p></div>
       </div>

@@ -1,7 +1,3 @@
-/**
- * 「记忆使用策略」常驻段:告诉模型什么时候查、查到怎么用、查不到怎么办。
- * 只写操作口径,不写具体记忆内容 —— 内容由摘要 / 召回 / 规则段负责。
- */
 export const POLICY_TEXT = `## 记忆系统
 
 本会话挂着一个本地记忆库，工具：memory_search / memory_list / memory_get / memory_save / memory_forget / memory_scopes / memory_block / memory_hooks / memory_core / memory_insight / memory_maintain（可按会话、项目、全局等作用域读写）。
@@ -42,4 +38,4 @@ memory_list 默认不返回时间戳；要完整时间（精确到秒）就传 f
 - 低风险、可回退的：按仓库现有风格推断着做，明确标出你的假设；
 - 影响面大、不可逆、涉及外部系统 / 凭据 / 发布：先问用户，给出 2~3 个具体选项和你的推荐，不要只问「怎么办」。
 
-本轮产生了可复用的结论（决策、踩坑、流程、口径）时，用 memory_save 记一条；写之前先 memory_search 去重。不要编造记忆，也不要把一次性细节记进去。`
+本轮产生了可复用的结论（决策、踩坑、流程、口径）时，用 memory_save 记一条；写之前先 memory_search 去重。不要编造记忆，也不要把一次性细节记进去。`;

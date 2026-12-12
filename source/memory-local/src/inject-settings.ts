@@ -1,271 +1,213 @@
-/**
- * 注入相关的运行时设置 —— 面板「记忆 → 设置」里能开关的那些东西。
- *
- * 为什么放在 provider 侧:设置要落盘(进程重启后还在)、要能通过面板 HTTP
- * 接口读写,而注入半边只是一组纯函数 + 一个 pre-step 监听器。所以 provider
- * 负责存与发事件,注入半边只负责"每步读一次"。
- */
 export interface RecallSettings {
-  enabled: boolean
-  topK: number
-  tokenBudget: number
+    enabled: boolean;
+    topK: number;
+    tokenBudget: number;
 }
-
 export interface DigestSettings {
-  enabled: boolean
-  /** 摘要最多列几条。 */
-  topK: number
-  tokenBudget: number
-  /** 被截断记忆的标签索引预算（与正文预算分开计）。 */
-  hintBudget: number
-  /** 标签索引最多列几条。 */
-  hintMaxItems: number
+    enabled: boolean;
+    topK: number;
+    tokenBudget: number;
+    hintBudget: number;
+    hintMaxItems: number;
 }
-
 export interface ImpressionSettings {
-  /** 每轮召回的"印象"形态:每条只给开头这么多字,细节让模型再 memory_search。 */
-  enabled: boolean
-  chars: number
-  /**
-   * 0.70.0：按相对相关度动态分配每条字数（0.55×–1.30×，下限 48 字）。
-   * 关掉回到固定 `chars` 字 —— 面板「设置 → 印象形态」可切换。
-   */
-  dynamic: boolean
+    enabled: boolean;
+    chars: number;
+    dynamic: boolean;
 }
-
 export interface PolicySettings {
-  /** 系统提示里的「记忆使用策略」常驻段。 */
-  enabled: boolean
+    enabled: boolean;
 }
-
-/** 状态型记忆(kind=state)的默认有效期。过期后默认隐藏,但 memory_get 仍可取。 */
 export interface StateSettings {
-  /** 默认 TTL(毫秒);也接受旧配置里的顶层 `stateTtlMs`。 */
-  ttlMs: number
+    ttlMs: number;
 }
-
-/** 流程索引:系统提示里按当前工作区/触发词列出的 procedure 目录。 */
 export interface ProceduresSettings {
-  enabled: boolean
-  maxItems: number
-  tokenBudget: number
+    enabled: boolean;
+    maxItems: number;
+    tokenBudget: number;
 }
-
 export interface RulesSettings {
-  /** 系统提示里的「硬性规则」段(来自 kind:'rule' 的记忆)。 */
-  enabled: boolean
-  maxItems: number
-  tokenBudget: number
-  /**
-   * 规则变更提醒:旧会话在下一轮第一步补一条「新增/变更的规则」消息。
-   * 系统提示段每步都会刷新,但那条更新不产生对话消息,模型未必会重读;
-   * 规则段又有预算上限,新规则可能被旧规则挤掉 —— 所以补这一条。
-   */
-  delta: boolean
+    enabled: boolean;
+    maxItems: number;
+    tokenBudget: number;
+    delta: boolean;
 }
-
-/**
- * 自动召回的“模式”就是一组**标签**。工具调用的 name / description / 参数
- * 命中任一标签时触发一次定向召回;失败调用则始终用 description 触发。
- * 标签来自用户的记忆数据(如 release / database / credentials),可在设置里增删,
- * 不需要写正则,也不只服务发布部署。
- */
 export interface AutoRecallSettings {
-  enabled: boolean
-  /** 失败工具调用优先用它的 description 作为检索查询。 */
-  useToolDescription: boolean
-  /** 查询最大字符数,防止把整段命令/描述塞进 embedding。 */
-  maxQueryChars: number
-  /** 额外触发标签;还会自动并入当前记忆库里已有的标签。 */
-  tags: string[]
-  /** 是否自动使用记忆库里的标签作为触发词。 */
-  useMemoryTags: boolean
+    enabled: boolean;
+    useToolDescription: boolean;
+    maxQueryChars: number;
+    tags: string[];
+    useMemoryTags: boolean;
 }
-
-/** 默认触发标签:覆盖发布、部署、数据库、凭据、破坏性操作、依赖、远程等域。 */
 export const DEFAULT_AUTO_RECALL_TAGS: string[] = [
-  'release', 'publish', 'deploy', 'deployment', 'rollback', 'restore', 'backup',
-  'database', 'migration', 'migrate', 'schema', 'credentials', 'credential', 'auth', 'token',
-  'secret', 'login', 'permission', 'security', 'destructive', 'delete', 'drop', 'truncate',
-  'install', 'upgrade', 'network', 'ssh', 'server', 'git', 'push', 'github', 'npm',
-  'devcred', 'docker', 'kubectl', 'terraform', 'production', 'prod',
-  '发布', '推送', '部署', '回滚', '恢复', '备份', '数据库', '迁移', '凭据', '认证',
-  '权限', '安全', '删除', '清空', '安装', '升级', '网络', '服务器', '生产',
-]
-
-
-
+    'release', 'publish', 'deploy', 'deployment', 'rollback', 'restore', 'backup',
+    'database', 'migration', 'migrate', 'schema', 'credentials', 'credential', 'auth', 'token',
+    'secret', 'login', 'permission', 'security', 'destructive', 'delete', 'drop', 'truncate',
+    'install', 'upgrade', 'network', 'ssh', 'server', 'git', 'push', 'github', 'npm',
+    'devcred', 'docker', 'kubectl', 'terraform', 'production', 'prod',
+    '发布', '推送', '部署', '回滚', '恢复', '备份', '数据库', '迁移', '凭据', '认证',
+    '权限', '安全', '删除', '清空', '安装', '升级', '网络', '服务器', '生产',
+];
 export interface TurnEndSettings {
-  /** 轮末提醒:下一轮开头提示"上一轮若有可复用结论就记一条"。默认关闭。 */
-  enabled: boolean
+    enabled: boolean;
 }
-
-/** 界面:是否在左侧栏「插件」下方显示记忆入口(点击在主界面打开面板)。 */
 export interface SidebarSettings {
-  enabled: boolean
+    enabled: boolean;
 }
-
-/**
- * 检索侧「图增强」的运行时开关（0.72.0）。
- *
- * 注意语义分层：provider 配置 `retrieval.graphExpansion` 是**底座**（离线/用户配置），
- * 面板改的是运行中的覆盖值（存 settings.json）。底座关掉时面板也打不开（enabled 取与）。
- */
 export interface GraphSettings {
-  enabled: boolean
-  /** 图通道在 RRF 融合里的权重（0.2–1.5，默认 0.8）。 */
-  weight: number
+    enabled: boolean;
+    weight: number;
 }
-
 export interface InjectSettings {
-  recall: RecallSettings
-  digest: DigestSettings
-  impression: ImpressionSettings
-  policy: PolicySettings
-  state: StateSettings
-  procedures: ProceduresSettings
-  rules: RulesSettings
-  autoRecall: AutoRecallSettings
-  turnEnd: TurnEndSettings
-  sidebar: SidebarSettings
-  graph: GraphSettings
+    recall: RecallSettings;
+    digest: DigestSettings;
+    impression: ImpressionSettings;
+    policy: PolicySettings;
+    state: StateSettings;
+    procedures: ProceduresSettings;
+    rules: RulesSettings;
+    autoRecall: AutoRecallSettings;
+    turnEnd: TurnEndSettings;
+    sidebar: SidebarSettings;
+    graph: GraphSettings;
 }
-
-export const DEFAULT_STATE_TTL_MS = 7 * 86_400_000
-
+export const DEFAULT_STATE_TTL_MS = 7 * 86400000;
 export const defaultInjectSettings: InjectSettings = {
-  graph: { enabled: true, weight: 0.8 },
-  recall: { enabled: true, topK: 5, tokenBudget: 500 },
-  digest: { enabled: true, topK: 8, tokenBudget: 800, hintBudget: 160, hintMaxItems: 6 },
-  impression: { enabled: true, chars: 120, dynamic: true },
-  policy: { enabled: true },
-  state: { ttlMs: DEFAULT_STATE_TTL_MS },
-  procedures: { enabled: true, maxItems: 10, tokenBudget: 500 },
-  rules: { enabled: true, maxItems: 10, tokenBudget: 300, delta: true },
-  autoRecall: {
-    enabled: true,
-    useToolDescription: true,
-    maxQueryChars: 240,
-    tags: DEFAULT_AUTO_RECALL_TAGS,
-    useMemoryTags: true,
-  },
-  turnEnd: { enabled: true },
-  sidebar: { enabled: true },
-}
-
-const clampInt = (value: unknown, min: number, max: number, fallback: number): number => {
-  const n = typeof value === 'number' ? value : Number(value)
-  if (!Number.isFinite(n)) return fallback
-  return Math.min(max, Math.max(min, Math.round(n)))
-}
-
-const bool = (value: unknown, fallback: boolean): boolean =>
-  typeof value === 'boolean' ? value : fallback
-
-/** 容错读取:未知字段忽略、越界值夹紧,配置/面板发来脏数据也不该把注入搞崩。 */
-export function normalizeInjectSettings(raw: unknown, base: InjectSettings = defaultInjectSettings): InjectSettings {
-  let r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  // 0.5.x 的 inject 小节只有 enabled / topK / tokenBudget(召回),继续认它们。
-  const legacy = r as { enabled?: unknown; topK?: unknown; tokenBudget?: unknown }
-  if (legacy.enabled !== undefined || legacy.topK !== undefined || legacy.tokenBudget !== undefined) {
-    r = {
-      ...r,
-      recall: {
-        ...(legacy.enabled !== undefined ? { enabled: legacy.enabled } : {}),
-        ...(legacy.topK !== undefined ? { topK: legacy.topK } : {}),
-        ...(legacy.tokenBudget !== undefined ? { tokenBudget: legacy.tokenBudget } : {}),
-        ...((r.recall && typeof r.recall === 'object' ? r.recall : {}) as Record<string, unknown>),
-      },
-    }
-  }
-  const clampNumber = (value: unknown, min: number, max: number, fallback: number): number => {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
-    return Math.min(max, Math.max(min, value))
-  }
-  const section = (key: keyof InjectSettings): Record<string, unknown> => {
-    const value = r[key]
-    return (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
-  }
-  const recall = section('recall')
-  const digest = section('digest')
-  const impression = section('impression')
-  const policy = section('policy')
-  const state = section('state')
-  const procedures = section('procedures')
-  const rules = section('rules')
-  const autoRecall = section('autoRecall')
-  const turnEnd = section('turnEnd')
-  const sidebar = section('sidebar')
-  // 兼容方案里的 `inject.stateTtlMs` 写法;新配置统一放到 state.ttlMs。
-  const legacyStateTtl = (r as { stateTtlMs?: unknown }).stateTtlMs
-  const stateTtlInput = state.ttlMs ?? legacyStateTtl
-  const rawTags = Array.isArray(autoRecall.tags) ? autoRecall.tags : base.autoRecall.tags
-  const normalizedTags: string[] = []
-  const seenTags = new Set<string>()
-  for (const raw of rawTags.slice(0, 60)) {
-    if (typeof raw !== 'string') continue
-    const tag = raw.trim()
-    if (tag === '') continue
-    const key = tag.toLowerCase()
-    if (seenTags.has(key)) continue
-    seenTags.add(key)
-    normalizedTags.push(tag)
-  }
-  return {
-    recall: {
-      enabled: bool(recall.enabled, base.recall.enabled),
-      topK: clampInt(recall.topK, 1, 20, base.recall.topK),
-      tokenBudget: clampInt(recall.tokenBudget, 50, 4000, base.recall.tokenBudget),
-    },
-    digest: {
-      enabled: bool(digest.enabled, base.digest.enabled),
-      topK: clampInt(digest.topK, 1, 30, base.digest.topK),
-      tokenBudget: clampInt(digest.tokenBudget, 50, 4000, base.digest.tokenBudget),
-      hintBudget: clampInt(digest.hintBudget, 30, 1000, base.digest.hintBudget),
-      hintMaxItems: clampInt(digest.hintMaxItems, 1, 30, base.digest.hintMaxItems),
-    },
-    impression: {
-      enabled: bool(impression.enabled, base.impression.enabled),
-      chars: clampInt(impression.chars, 40, 800, base.impression.chars),
-      dynamic: bool(impression.dynamic, base.impression.dynamic),
-    },
-    policy: { enabled: bool(policy.enabled, base.policy.enabled) },
-    state: {
-      ttlMs: clampInt(stateTtlInput, 60_000, 365 * 86_400_000, base.state.ttlMs),
-    },
-    procedures: {
-      enabled: bool(procedures.enabled, base.procedures.enabled),
-      maxItems: clampInt(procedures.maxItems, 1, 30, base.procedures.maxItems),
-      tokenBudget: clampInt(procedures.tokenBudget, 50, 4000, base.procedures.tokenBudget),
-    },
-    rules: {
-      enabled: bool(rules.enabled, base.rules.enabled),
-      maxItems: clampInt(rules.maxItems, 1, 40, base.rules.maxItems),
-      tokenBudget: clampInt(rules.tokenBudget, 50, 4000, base.rules.tokenBudget),
-      delta: bool(rules.delta, base.rules.delta),
-    },
+    graph: { enabled: true, weight: 0.8 },
+    recall: { enabled: true, topK: 5, tokenBudget: 500 },
+    digest: { enabled: true, topK: 8, tokenBudget: 800, hintBudget: 160, hintMaxItems: 6 },
+    impression: { enabled: true, chars: 120, dynamic: true },
+    policy: { enabled: true },
+    state: { ttlMs: DEFAULT_STATE_TTL_MS },
+    procedures: { enabled: true, maxItems: 10, tokenBudget: 500 },
+    rules: { enabled: true, maxItems: 10, tokenBudget: 300, delta: true },
     autoRecall: {
-      enabled: bool(autoRecall.enabled, base.autoRecall.enabled),
-      useToolDescription: bool(autoRecall.useToolDescription, base.autoRecall.useToolDescription),
-      maxQueryChars: clampInt(autoRecall.maxQueryChars, 40, 500, base.autoRecall.maxQueryChars),
-      tags: normalizedTags,
-      useMemoryTags: bool(autoRecall.useMemoryTags, base.autoRecall.useMemoryTags),
+        enabled: true,
+        useToolDescription: true,
+        maxQueryChars: 240,
+        tags: DEFAULT_AUTO_RECALL_TAGS,
+        useMemoryTags: true,
     },
-    turnEnd: { enabled: bool(turnEnd.enabled, base.turnEnd.enabled) },
-    graph: {
-      enabled: bool(section('graph').enabled, base.graph.enabled),
-      weight: clampNumber(section('graph').weight, 0.2, 1.5, base.graph.weight),
-    },
-    sidebar: { enabled: bool(sidebar.enabled, base.sidebar.enabled) },
-  }
+    turnEnd: { enabled: true },
+    sidebar: { enabled: true },
+};
+const clampInt = (value: unknown, min: number, max: number, fallback: number): number => {
+    const n = typeof value === 'number' ? value : Number(value);
+    if (!Number.isFinite(n))
+        return fallback;
+    return Math.min(max, Math.max(min, Math.round(n)));
+};
+const bool = (value: unknown, fallback: boolean): boolean => typeof value === 'boolean' ? value : fallback;
+export function normalizeInjectSettings(raw: unknown, base: InjectSettings = defaultInjectSettings): InjectSettings {
+    let r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const legacy = r as {
+        enabled?: unknown;
+        topK?: unknown;
+        tokenBudget?: unknown;
+    };
+    if (legacy.enabled !== undefined || legacy.topK !== undefined || legacy.tokenBudget !== undefined) {
+        r = {
+            ...r,
+            recall: {
+                ...(legacy.enabled !== undefined ? { enabled: legacy.enabled } : {}),
+                ...(legacy.topK !== undefined ? { topK: legacy.topK } : {}),
+                ...(legacy.tokenBudget !== undefined ? { tokenBudget: legacy.tokenBudget } : {}),
+                ...((r.recall && typeof r.recall === 'object' ? r.recall : {}) as Record<string, unknown>),
+            },
+        };
+    }
+    const clampNumber = (value: unknown, min: number, max: number, fallback: number): number => {
+        if (typeof value !== 'number' || !Number.isFinite(value))
+            return fallback;
+        return Math.min(max, Math.max(min, value));
+    };
+    const section = (key: keyof InjectSettings): Record<string, unknown> => {
+        const value = r[key];
+        return (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+    };
+    const recall = section('recall');
+    const digest = section('digest');
+    const impression = section('impression');
+    const policy = section('policy');
+    const state = section('state');
+    const procedures = section('procedures');
+    const rules = section('rules');
+    const autoRecall = section('autoRecall');
+    const turnEnd = section('turnEnd');
+    const sidebar = section('sidebar');
+    const legacyStateTtl = (r as {
+        stateTtlMs?: unknown;
+    }).stateTtlMs;
+    const stateTtlInput = state.ttlMs ?? legacyStateTtl;
+    const rawTags = Array.isArray(autoRecall.tags) ? autoRecall.tags : base.autoRecall.tags;
+    const normalizedTags: string[] = [];
+    const seenTags = new Set<string>();
+    for (const raw of rawTags.slice(0, 60)) {
+        if (typeof raw !== 'string')
+            continue;
+        const tag = raw.trim();
+        if (tag === '')
+            continue;
+        const key = tag.toLowerCase();
+        if (seenTags.has(key))
+            continue;
+        seenTags.add(key);
+        normalizedTags.push(tag);
+    }
+    return {
+        recall: {
+            enabled: bool(recall.enabled, base.recall.enabled),
+            topK: clampInt(recall.topK, 1, 20, base.recall.topK),
+            tokenBudget: clampInt(recall.tokenBudget, 50, 4000, base.recall.tokenBudget),
+        },
+        digest: {
+            enabled: bool(digest.enabled, base.digest.enabled),
+            topK: clampInt(digest.topK, 1, 30, base.digest.topK),
+            tokenBudget: clampInt(digest.tokenBudget, 50, 4000, base.digest.tokenBudget),
+            hintBudget: clampInt(digest.hintBudget, 30, 1000, base.digest.hintBudget),
+            hintMaxItems: clampInt(digest.hintMaxItems, 1, 30, base.digest.hintMaxItems),
+        },
+        impression: {
+            enabled: bool(impression.enabled, base.impression.enabled),
+            chars: clampInt(impression.chars, 40, 800, base.impression.chars),
+            dynamic: bool(impression.dynamic, base.impression.dynamic),
+        },
+        policy: { enabled: bool(policy.enabled, base.policy.enabled) },
+        state: {
+            ttlMs: clampInt(stateTtlInput, 60000, 365 * 86400000, base.state.ttlMs),
+        },
+        procedures: {
+            enabled: bool(procedures.enabled, base.procedures.enabled),
+            maxItems: clampInt(procedures.maxItems, 1, 30, base.procedures.maxItems),
+            tokenBudget: clampInt(procedures.tokenBudget, 50, 4000, base.procedures.tokenBudget),
+        },
+        rules: {
+            enabled: bool(rules.enabled, base.rules.enabled),
+            maxItems: clampInt(rules.maxItems, 1, 40, base.rules.maxItems),
+            tokenBudget: clampInt(rules.tokenBudget, 50, 4000, base.rules.tokenBudget),
+            delta: bool(rules.delta, base.rules.delta),
+        },
+        autoRecall: {
+            enabled: bool(autoRecall.enabled, base.autoRecall.enabled),
+            useToolDescription: bool(autoRecall.useToolDescription, base.autoRecall.useToolDescription),
+            maxQueryChars: clampInt(autoRecall.maxQueryChars, 40, 500, base.autoRecall.maxQueryChars),
+            tags: normalizedTags,
+            useMemoryTags: bool(autoRecall.useMemoryTags, base.autoRecall.useMemoryTags),
+        },
+        turnEnd: { enabled: bool(turnEnd.enabled, base.turnEnd.enabled) },
+        graph: {
+            enabled: bool(section('graph').enabled, base.graph.enabled),
+            weight: clampNumber(section('graph').weight, 0.2, 1.5, base.graph.weight),
+        },
+        sidebar: { enabled: bool(sidebar.enabled, base.sidebar.enabled) },
+    };
 }
-
-/** 把面板发来的补丁合并进当前设置(只认已知字段,其余忽略)。 */
 export function mergeInjectSettings(current: InjectSettings, patch: unknown): InjectSettings {
-  const p = (patch && typeof patch === 'object' ? patch : {}) as Record<string, unknown>
-  const merged: Record<string, unknown> = { ...current }
-  for (const key of Object.keys(defaultInjectSettings) as Array<keyof InjectSettings>) {
-    if (p[key] && typeof p[key] === 'object') merged[key] = { ...current[key], ...(p[key] as Record<string, unknown>) }
-  }
-  return normalizeInjectSettings(merged, current)
+    const p = (patch && typeof patch === 'object' ? patch : {}) as Record<string, unknown>;
+    const merged: Record<string, unknown> = { ...current };
+    for (const key of Object.keys(defaultInjectSettings) as Array<keyof InjectSettings>) {
+        if (p[key] && typeof p[key] === 'object')
+            merged[key] = { ...current[key], ...(p[key] as Record<string, unknown>) };
+    }
+    return normalizeInjectSettings(merged, current);
 }

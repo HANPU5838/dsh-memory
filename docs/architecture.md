@@ -1,4 +1,4 @@
-# 架构说明（本仓库独立维护版 1.12.3）
+# 架构说明（本仓库独立维护版 1.13.0）
 
 > 本文说明这套记忆插件「为什么是插件」：哪些属于宿主、哪些属于插件、平台差异放在哪里。
 > 本仓库 **[HANPU5838/dsh-memory](https://github.com/HANPU5838/dsh-memory)** 是 DSH 记忆系统的独立维护版
@@ -13,7 +13,8 @@
 ┌──────────────────────────────────────────────────────────────┐
 │  宿主桥接层（host bridge）—— 只用 DSH 官方扩展点              │
 │  · Cordis service：ctx.memory                                │
-│  · 工具：save / search / list / get / forget / scopes / block / hooks │
+│  · 工具：save/search/list/get/forget/scopes/block/hooks/core/   │
+│          insight/maintain/repair/link/timeline/diff/pin（共 16）│
 │  · 面板：client slot + 服务端路由 /memory/api/*               │
 │  · 生命周期：ctx.inject / ctx.on('session/created') / ctx.effect │
 │  · 事件出口：ctx.emit('memory/record-saved' …)                │
@@ -198,6 +199,9 @@ Personalized PageRank（带重启随机游走，alpha=0.85，最多 24 次幂迭
   （重要度→更新时间→id 确定性），败者保留不删、审计 reason=conflict。
 - **图边权与社区（0.82.0）**：边权乘实体类型因子（具体对象 > 泛标签）；`detectCommunities()`
   标签传播划分主题社区，补充候选按社区限流（`maxPerCommunity`，默认 3）。
+- **1.13.0 正式版**：16 工具的宿主桥接；显式时序-因果边参与图增强；抽象巩固与睡眠重放；
+  工作集与元记忆覆盖度；静态加密（AES-256-GCM）与面板审计哈希链；ledger 并发锁；
+  ANN 持久化与增量插入；真实回放评估（`npm run eval:real`）纳入回归。
 - **1.0.0 正式版**：功能收口（审计修复/多进程一致性/模板转义/账本/双时态/自举测试），
   1327 例测试与全链路验收全绿；已知边界见 README「已知限制」。
 - **双时态检索（0.111.0）**：`memory_search` 的 `asOf` 按历史时间点回答「当时的事实」，

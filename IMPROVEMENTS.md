@@ -5,6 +5,23 @@
 > 以下为自维护以来的完整改进清单（每一项都有源码改动 + 回归测试，不是临时补丁），
 > 安装、发布、更新**只以本仓库为准**。
 
+## 1.13.0
+
+- 工具 11 → 16：新增 `memory_repair` / `memory_link` / `memory_timeline` / `memory_diff` / `memory_pin`；
+  随包技能 1 → 4（`memory-curator` / `memory-audit` / `memory-migrate`）。
+- 正确性：类型检查 0 基建立并修出真 bug；215 个静默 catch 全部可观测；跨作用域去重；注入内容哈希去重；
+  冷启动 `retrievalDiagnostics()`；7 条规则矩阵；坏行隔离（保留原始坏行）与 SIGKILL 恢复测试。
+- 一致性：ledger 并发加锁 + 重读 head；面板审计 sha256 哈希链 + doctor 检查；ANN 持久化与增量插入；
+  全局容量 + pin 不计入淘汰；两真实进程并发写测试。
+- 检索：查询理解（意图/实体，实体可越过词法地板）；在线融合权重（通道 hits/pulls 后验，默认中性）；
+  真实回放评估 `npm run eval:real`（真机 33 样本 Recall@5 100% / MRR 1.000）。
+- 认知：时序-因果边（caused_by/before/part_of）；抽象巩固（主语/属性/值，幂等）；睡眠重放（24h 节流）；
+  工作集（按 session 持久化，注入置顶）；元记忆覆盖度；静态加密（AES-256-GCM，缺密钥不覆盖原密文）。
+- 口径修正：健康度把退役/validUntil 记录算「历史版本」、重复率只算可合并对；冲突失效策略可配置；
+  真机健康分 80 → 100、重复率 45.3% → 0%。
+- 面板：关系网络重做为「核心 + 类型分组 + 二级胶囊」，设备优先为核，支持平移/缩放/类型筛选。
+- 验收：1476 例测试 0 失败；`verify:all` PASS；`check:docs` PASS；真机 doctor 12 ok / 0 warn / 0 fail。
+
 ## 1.12.3
 
 - 包名改为 `@hanpu5838/dsh-memory`，与上游条目区分，满足插件市场独立包名要求；功能与 1.12.2 一致。

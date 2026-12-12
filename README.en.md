@@ -2,20 +2,20 @@
 
 # DSH Memory
 
-**Local long-term memory for DeepSeek Harness: 11 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
+**Local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
-[![version](https://img.shields.io/badge/version-v1.12.3-4B9CD3.svg)](https://github.com/HANPU5838/dsh-memory/releases)
+[![version](https://img.shields.io/badge/version-v1.13.0-4B9CD3.svg)](https://github.com/HANPU5838/dsh-memory/releases)
 [![ci](https://github.com/HANPU5838/dsh-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/dsh-memory/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/HANPU5838/dsh-memory?style=flat&color=DAA520)](https://github.com/HANPU5838/dsh-memory/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
 
-**[Install](#install-in-30-seconds) · [Features](#why-it-is-a-real-memory-system) · [Configuration](#configuration) · [Tools](#the-eleven-tools) · [Comparison](docs/comparison.md) · [Changelog](CHANGELOG.md)**
+**[Install](#install-in-30-seconds) · [Features](#why-it-is-a-real-memory-system) · [Configuration](#configuration) · [Tools](#the-sixteen-tools) · [Comparison](docs/comparison.md) · [Changelog](CHANGELOG.md)**
 
 [中文](README.md) · **English** · [Website](https://hanpu5838.github.io/dsh-memory/)
 
 </div>
 
-**Current version: v1.12.3** · [Release](https://github.com/HANPU5838/dsh-memory/releases) · [Changelog](CHANGELOG.md)
+**Current version: v1.13.0** · [Release](https://github.com/HANPU5838/dsh-memory/releases) · [Changelog](CHANGELOG.md)
 
 > This is the independently maintained edition of DSH Memory — the only source for code, releases,
 > issues, installs and updates. The package name `@hanpu5838/dsh-memory` exists to give this fork its own identity apart from the upstream `@restregular/dsh-memory`; it also satisfies the
@@ -39,18 +39,18 @@ then the bge-m3 model is downloaded automatically).
 **A memory store for your agent that does not forget, keeps itself organized, and checks its own health —
 with all data staying on your machine.**
 
-The agent reads and writes memories through 11 tools. On every turn the plugin retrieves the relevant
+The agent reads and writes memories through 16 tools. On every turn the plugin retrieves the relevant
 ones, compresses them, and injects them into context. Memories have strength, decay, merge and settle
 conflicts — it is not an append-only pile of text.
 
 | Fact | Number |
 | --- | --- |
-| Model tools | **11**: save / search / list / get / forget / scopes / block / hooks / core / insight / maintain |
+| Model tools | **16**: save / search / list / get / forget / scopes / block / hooks / core / insight / maintain / repair / link / timeline / diff / pin |
 | Retrieval channels | **4**: BM25 lexical + bge-m3 vectors + PPR graph expansion + PRF query expansion, fused with RRF, optional cross-encoder rerank |
 | Memory kinds | **9**: fact / decision / preference / procedure / note / rule / state / profile / reflection |
 | Scopes | global / project / session / custom, with per-scope grants and user approval |
-| Panel | **7 pages**: Service / Records / Knowledge tree / Relations / Rule code / Settings / Audit |
-| Verification | **1413 tests, 0 failures** (1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 11-item doctor |
+| Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
+| Verification | **1476 tests, 0 failures** (1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 
@@ -78,7 +78,7 @@ Lifecycle FSRS strength → semantic merge → conflict arbitration → consolid
 | Memories get junk or secrets written in | Three-phase rule hooks (before-save can reject) + credential detection rejects on match |
 | No idea whether the system is healthy | `memory_insight` with seven signal classes + health score; `memory_maintain` for one-shot maintenance |
 
-## The eleven tools
+## The sixteen tools
 
 | Tool | Purpose |
 | --- | --- |
@@ -93,6 +93,11 @@ Lifecycle FSRS strength → semantic merge → conflict arbitration → consolid
 | `memory_core` | Core blocks: `get` / `set` / `history` / `restore` for identity / profile / goal, always in system prompt |
 | `memory_insight` | Metacognition: `report` (read-only) / `reflect` (candidate) / `tick` (rhythm) / `associate` (query-free recall) |
 | `memory_maintain` | Run maintenance now: expiry, capacity, dormancy, consolidation, empty-scope cleanup, health score |
+| `memory_repair` | Check / fix JSONL files: quarantine bad lines to `.bad-<ts>`, verify the ledger hash chain |
+| `memory_link` | Explicit relations (related / supports / contradicts / supersedes / caused_by / before / part_of), used by graph recall |
+| `memory_timeline` | Browse create / update / correct / delete events by time range |
+| `memory_diff` | Follow the supersedes chain and show what each revision changed |
+| `memory_pin` | Pin a memory: exempt from capacity eviction and dormancy |
 
 ## Scopes and permissions
 
@@ -164,15 +169,3 @@ reports use [SECURITY.md](SECURITY.md). Translation help for this English README
 
 MIT License © RestRegular (original copyright) and HANPU5838 (this repository)
 
-## Distribution
-
-DSH ships no built-in index source: the market is made of community indexes you add by URL. Current listing status (2026-11-24):
-
-| Channel | Status | Notes |
-| --- | --- | --- |
-| GitHub (source of truth) | ✅ Available | `dsh plugin --profile web add "github:HANPU5838/dsh-memory#main"` |
-| [DSH Plugin Hub](https://dsh-plugin-hub-zeta.vercel.app) | ✅ Listed | Auto-synced every 6 hours from the `dsh-plugin` topic |
-| [GGigHub/dsh-plugin-index](https://github.com/GGigHub/dsh-plugin-index) | ✅ Covered | Live GitHub search on `topic:dsh-plugin` |
-| [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) | ⏳ In review · [PR #18415](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/18415) | Once merged, flows into awesome-dsh-plugin.com, `dshmarket` and the AAAMECHANIC mirror |
-| [dshopen.org](https://dshopen.org/zh/) | ⏳ In review · [issue #764](https://github.com/polang233/dsh-plugin-index/issues/764) | Searchable on the site once accepted |
-| npm registry | ❌ Not published | GitHub install only; the package name remains the upstream `@hanpu5838/dsh-memory` |

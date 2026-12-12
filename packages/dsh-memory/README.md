@@ -2,9 +2,9 @@
 
 # DSH 记忆系统
 
-**给 DeepSeek Harness 的本地长期记忆：11 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出版机**
+**给 DeepSeek Harness 的本地长期记忆：16 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出版机**
 
-[![version](https://img.shields.io/badge/version-v1.12.3-4B9CD3.svg)](https://github.com/HANPU5838/dsh-memory/releases)
+[![version](https://img.shields.io/badge/version-v1.13.0-4B9CD3.svg)](https://github.com/HANPU5838/dsh-memory/releases)
 [![ci](https://github.com/HANPU5838/dsh-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/dsh-memory/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/HANPU5838/dsh-memory?style=flat&color=DAA520)](https://github.com/HANPU5838/dsh-memory/stargazers)
 [![issues](https://img.shields.io/github/issues/HANPU5838/dsh-memory)](https://github.com/HANPU5838/dsh-memory/issues)
@@ -17,7 +17,7 @@
 
 </div>
 
-**当前版本：v1.12.3（正式版）** · [Release](https://github.com/HANPU5838/dsh-memory/releases) · [更新日志](CHANGELOG.md)
+**当前版本：v1.13.0（正式版）** · [Release](https://github.com/HANPU5838/dsh-memory/releases) · [更新日志](CHANGELOG.md)
 
 ## 30 秒安装
 
@@ -49,17 +49,17 @@ dsh plugin --profile web add "github:HANPU5838/dsh-memory#main"
 
 **给 Agent 装一个不会忘、会整理、会自我检查的长期记忆库，数据只存在你本机。**
 
-Agent 用 11 个工具读写记忆；插件每一轮把相关记忆检索出来、压缩成上下文注入；记忆有强度、会衰减、
+Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来、压缩成上下文注入；记忆有强度、会衰减、
 会合并、会裁决冲突——不是只进不出的文本堆。
 
 | 事实 | 具体数字 |
 | --- | --- |
-| 模型工具 | **11 个**：save / search / list / get / forget / scopes / block / hooks / core / insight / maintain |
+| 模型工具 | **16 个**：save / search / list / get / forget / scopes / block / hooks / core / insight / maintain / repair / link / timeline / diff / pin |
 | 检索通道 | **4 路**：BM25 词法 + bge-m3 向量 + PPR 图增强多跳 + PRF 查询扩展，RRF 融合，可选 cross-encoder 重排 |
 | 记忆类型 | **9 种**：fact / decision / preference / procedure / note / rule / state / profile / reflection |
 | 作用域 | global / project / session / 自定义，按作用域授权与审批 |
-| 面板 | **7 页**：服务 / 记录 / 知识树 / 关系分析 / 规则代码 / 设置 / 审计 |
-| 自动化验收 | **1413 例测试 0 失败**（1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、doctor 11 项体检 |
+| 面板 | **7 页**：服务 / 记录 / 记忆图 / 关系分析 / 规则代码 / 设置 / 审计 |
+| 自动化验收 | **1476 例测试 0 失败**（1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | **零依赖**：不装向量后端就退化为纯词法，不发一个请求 |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 
@@ -161,7 +161,7 @@ Agent 用 11 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 规则代码钩子 | `kind=rule` 的记忆可附带脚本（保存前校验 / 保存后观察 / 注入前解析），代码在面板逐行审查后才能启用 |
 | 事件 | 写入/召回/删除/巩固四类旁路事件（只带元数据，绝不含正文），其他插件可订阅 |
 
-## 十一个工具
+## 十六个工具
 
 | 工具 | 用途 |
 | --- | --- |
@@ -176,6 +176,11 @@ Agent 用 11 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | `memory_core` | 核心记忆块：`get` / `set` / `history` / `restore`（identity / profile / goal 三个常驻槽位，版本链可回滚） |
 | `memory_insight` | 元认知：`report`（只读自省）/ `reflect`（写反思候选）/ `tick`（按节律自省与目标提案）/ `associate`（不用查询的自发联想） |
 | `memory_maintain` | 立即维护：过期清理 / 容量回收 / 休眠标记 / 巩固 / 空作用域回收，返回健康分；`purgeTombstones` 可物理清除软删记录 |
+| `memory_repair` | 巡检 / 修复 JSONL：坏行隔离到 `.bad-时间戳` 并重写文件，同时校验 ledger 哈希链 |
+| `memory_link` | 建立显式关联（related / supports / contradicts / supersedes），参与图增强召回 |
+| `memory_timeline` | 按时间线浏览创建 / 更新 / 修正 / 删除事件 |
+| `memory_diff` | 沿 supersedes 追版本链，看每次修正改了什么 |
+| `memory_pin` | 钉住记录：免容量淘汰、免休眠 |
 
 ## 面板
 
@@ -430,8 +435,9 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 | `npm run eval:graph` | 图增强多跳：合成「实体桥接」语料对比开关 | 桥接召回 **0% → 100%**，平均无关记录 0.00 |
 | `npm run eval:tune` | 参数扫描：图权重/种子数/门槛/语义层 boost/PRF，单因子扫描；含 18 条小库场景 + **设置开关对比** | 默认值区间内桥接/精确/巩固/PRF 均 100%，无关命中率 42.9%；小库图关 0%→开 100%；设置：图增强关闭桥接 100%→0%，动态预算最高行 156 字 vs 固定 130 |
 | `npm run eval:summarize` | 召回摘要：关键结论都在正文后半段，对比前缀截断 vs TextRank | 关键结论保留 **0% → 100%**，平均输出字数 80 → 67.5 |
+| `npm run eval:real` | 真实回放：用真实库记录正文当前缀查询，度量自命中 Recall@1/@5 与 MRR；`--write` 存基线、`--baseline` 比对退化 | 真机库 33 样本 Recall@5 **100%** / MRR 1.000（`tools/eval/real-baseline.json`） |
 
-三个脚本都是纯本地、确定性、秒级、退出码恒 0（用于观察与回归），CI 每次 push 都会跑。
+四个脚本都是纯本地、确定性、秒级、退出码恒 0（用于观察与回归）；CI 每次 push 跑前三个，`eval:real` 需真实库，手动运行。
 更详细的方法与口径见 [docs/verification.md](docs/verification.md)。
 
 ## 架构与文档
@@ -439,11 +445,11 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 | 文档 | 内容 |
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | 模块划分、数据布局、检索/注入/认知层管线 |
-| [docs/verification.md](docs/verification.md) | 三层验收：自动验收、真机功能清单、排障手册 |
+| [docs/verification.md](docs/verification.md) | 五层验收（测试/构建/安装/面板/向量）+ 真实回放 + 排障手册 |
 | [docs/analysis.md](docs/analysis.md) | 关系分析（关系发现/冲突/聚类/时间线）设计与证据口径 |
 | [docs/comparison.md](docs/comparison.md) | 与 Mem0 / Zep / Letta / Cognee 等记忆系统的对照 |
-| [docs/benchmark.md](docs/benchmark.md) | 性能基准方法（存储、检索、嵌入吞吐） |
-| [docs/audit-0.108.md](docs/audit-0.108.md) | 0.108.0 全面审计结论（已修 + 待办 backlog） |
+| [docs/benchmark.md](docs/benchmark.md) | 检索质量基准（合成语料上的 recall/nDCG 对比）；吞吐压测见 `tools/bench/` |
+| [docs/audit-0.108.md](docs/audit-0.108.md) | 0.108.0 历史审计快照（当前状态以 CHANGELOG 为准） |
 | [CHANGELOG.md](CHANGELOG.md) | 逐版本变更记录 |
 
 实现上是一个包 + 一条 Loader entry，四个半边（provider / tools / inject / panel）组合在
@@ -484,7 +490,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 
 本仓库用 **tag + GitHub Release** 发布（不向 npm 发布）：推送 `v*` tag 后
 `.github/workflows/release.yml` 自动从 [CHANGELOG.md](CHANGELOG.md) 提取对应版本段落创建 Release。
-当前最新：**v1.12.3**（正式版）—— 修复联想空态提示不触发（coreBlocks 固定三键的误判）；v1.12.1 联想空态可操作提示、README 补齐核心记忆块/用户画像/自发联想；v1.12.0 cross-encoder 本地重排（llama.cpp `--rerank` / Cohere / Jina 兼容）、重排通道二选一（cross-encoder 优先、LLM 兜底）、打包清单补 `skills/`；v1.0.0
+当前最新：**v1.13.0**（正式版）—— 新增 memory_repair / link / timeline / diff / pin 五个工具与三个新随包技能（共 4 个）、跨作用域去重、注入内容哈希去重、冷启动诊断、面板审计哈希链、静态加密、工作集、元记忆覆盖度、真实回放评估、ANN 增量与账本并发加固；v1.12.3 独立包名；v1.12.0 cross-encoder 本地重排；v1.0.0
 v0.82.0 图增强（类型边权 + 社区限流）；v0.81.0 召回 TextRank 摘要；v0.80.0 词法 PRF；
 v0.79.0 记录卡长作用域 UI 修复。
 

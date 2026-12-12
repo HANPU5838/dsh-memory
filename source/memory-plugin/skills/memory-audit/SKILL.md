@@ -1,0 +1,37 @@
+---
+description: 排查记忆系统为什么没召回、为什么注入了某条、为什么写入被拒。适用于"为什么它没想起来""这条为什么进了上下文""保存失败"这类问题。
+---
+
+# 记忆排查
+
+## 1. 没召回
+
+依次检查，不要跳步：
+
+- 作用域：目标记录是否在本次检索的 scope 里（`memory_scopes` list 看目录）。
+- 可见性：是否被 `memory_block` 屏蔽、是否属于已归档 session、是否已过期。
+- 退役：是否被新版本 `supersedes`（用 `memory_diff` 看链）。
+- 检索模式：调用 `memory_search` 后看返回是否只有关键词命中；如果语义通道没参与，通常是向量服务未就绪。
+- 词法：中文单字、功能词查询会被词法通道拒掉，换实义词再试。
+
+## 2. 为什么注入了这条
+
+- 注入块头部有 8 位 id；用 `memory_get` 取全文确认是否真的相关。
+- 带「（联想）」标记的是图增强补召回，不是直接命中。
+- 面板「审计」页能看到每轮的候选、过滤、省略原因（top_k / budget / conflict / hook）。
+
+## 3. 写入被拒
+
+按错误码处理：
+
+| 错误码 | 处理 |
+|---|---|
+| SCOPE_DESCRIPTION_REQUIRED | 新建自定义作用域时补 `scopeDescription` |
+| SCOPE_BLOCKED | 该作用域被屏蔽，先 `memory_block` unblock |
+| SECRET_DETECTED | 内容命中凭据规则，删掉密钥再写 |
+| HOOK_REJECTED | 规则钩子否决，按提示改内容；用 `memory_get` 取关联规则全文 |
+| SUPERSEDES_UNKNOWN | 旧 id 不存在，先用 `memory_get` 确认完整 id |
+
+## 4. 结构问题
+
+`memory_repair` mode=check 巡检；发现坏行再 mode=fix（会隔离到 `.bad-时间戳`）。

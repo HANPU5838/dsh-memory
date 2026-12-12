@@ -1,0 +1,129 @@
+import { appendFileSync, existsSync, readFileSync, renameSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join } from 'node:path';
+import { noteError } from './errors.js';
+import { withFileLock } from './file-lock.js';
+const GENESIS = '0'.repeat(64);
+const FILE_NAME = 'panel-audit.jsonl';
+                                  
+                
+               
+                  
+                   
+                                    
+                 
+                 
+ 
+function entryHash(entry                               )         {
+    return createHash('sha256')
+        .update(`${entry.prev}\n${entry.seq}\n${entry.at}\n${entry.actor}\n${entry.action}\n${JSON.stringify(entry.detail)}`)
+        .digest('hex');
+}
+export class PanelAuditLog {
+                     file        ;
+                     legacyFile        ;
+    constructor(root        ) {
+        this.file = join(root, FILE_NAME);
+        this.legacyFile = join(root, `${FILE_NAME}.legacy`);
+    }
+            read()                    {
+        if (!existsSync(this.file))
+            return [];
+        const out                    = [];
+        try {
+            for (const line of readFileSync(this.file, 'utf8').split('\n')) {
+                const trimmed = line.trim();
+                if (trimmed === '')
+                    continue;
+                try {
+                    const parsed = JSON.parse(trimmed)                   ;
+                    if (typeof parsed.seq === 'number' && typeof parsed.hash === 'string')
+                        out.push(parsed);
+                }
+                catch (error) { noteError('source/memory-local/src/panel-audit.ts:parse', error); }
+            }
+        }
+        catch (error) { noteError('source/memory-local/src/panel-audit.ts:read', error); }
+        return out;
+    }
+            rotateLegacyIfNeeded()       {
+        if (!existsSync(this.file))
+            return;
+        let hasLegacy = false;
+        try {
+            for (const line of readFileSync(this.file, 'utf8').split('\n')) {
+                const trimmed = line.trim();
+                if (trimmed === '')
+                    continue;
+                try {
+                    const parsed = JSON.parse(trimmed)                      ;
+                    if (typeof parsed.hash !== 'string')
+                        hasLegacy = true;
+                }
+                catch { hasLegacy = true; }
+                if (hasLegacy)
+                    break;
+            }
+            if (hasLegacy) {
+                renameSync(this.file, this.legacyFile);
+            }
+        }
+        catch (error) { noteError('source/memory-local/src/panel-audit.ts:rotate', error); }
+    }
+    append(action        , detail                          = {}, actor = 'panel')       {
+        try {
+            this.rotateLegacyIfNeeded();
+            withFileLock(`${this.file}.lock`, () => {
+                const entries = this.read();
+                const prev = entries.length > 0 ? entries[entries.length - 1] .hash : GENESIS;
+                const seq = entries.length + 1;
+                const entry                                = { seq, at: Date.now(), actor, action, detail, prev };
+                appendFileSync(this.file, `${JSON.stringify({ ...entry, hash: entryHash(entry) })}\n`, 'utf8');
+            });
+        }
+        catch (error) { noteError('source/memory-local/src/panel-audit.ts:append', error); }
+    }
+    list(limit = 50)                    {
+        return this.read().slice(-limit);
+    }
+    verify()                                                                   {
+        if (!existsSync(this.file))
+            return { ok: true, entries: 0, legacy: 0 };
+        const lines = readFileSync(this.file, 'utf8').split('\n').filter((line) => line.trim() !== '');
+        let prev = GENESIS;
+        let expected = 1;
+        let legacy = 0;
+        for (const [index, line] of lines.entries()) {
+            let entry                 ;
+            try {
+                entry = JSON.parse(line)                   ;
+            }
+            catch {
+                return { ok: false, entries: lines.length, legacy, error: `第 ${index + 1} 行不是合法 JSON` };
+            }
+            if (typeof entry.hash !== 'string' || typeof entry.seq !== 'number') {
+                legacy += 1;
+                continue;
+            }
+            if (entry.seq !== expected)
+                return { ok: false, entries: lines.length, legacy, error: `第 ${index + 1} 行 seq=${entry.seq}，期望 ${expected}` };
+            if (entry.prev !== prev)
+                return { ok: false, entries: lines.length, legacy, error: `第 ${index + 1} 行 prev 不衔接` };
+            const expectedHash = entryHash({ seq: entry.seq, at: entry.at, actor: entry.actor, action: entry.action, detail: entry.detail ?? {}, prev: entry.prev });
+            if (entry.hash !== expectedHash)
+                return { ok: false, entries: lines.length, legacy, error: `第 ${index + 1} 行 hash 不匹配` };
+            prev = entry.hash;
+            expected += 1;
+        }
+        return { ok: true, entries: lines.length, legacy };
+    }
+    path()         {
+        return this.file;
+    }
+    legacyPath()         {
+        return this.legacyFile;
+    }
+}
+
+
+//# sourceURL=source/memory-local/src/panel-audit.ts
