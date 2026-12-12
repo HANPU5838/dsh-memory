@@ -4,7 +4,7 @@
 
 **Local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
-[![version](https://img.shields.io/badge/version-v1.13.0-4B9CD3.svg)](https://github.com/HANPU5838/dsh-memory/releases)
+[![version](https://img.shields.io/badge/version-v1.13.1-4B9CD3.svg)](https://github.com/HANPU5838/dsh-memory/releases)
 [![ci](https://github.com/HANPU5838/dsh-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/dsh-memory/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/HANPU5838/dsh-memory?style=flat&color=DAA520)](https://github.com/HANPU5838/dsh-memory/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
@@ -15,7 +15,7 @@
 
 </div>
 
-**Current version: v1.13.0** · [Release](https://github.com/HANPU5838/dsh-memory/releases) · [Changelog](CHANGELOG.md)
+**Current version: v1.13.1** · [Release](https://github.com/HANPU5838/dsh-memory/releases) · [Changelog](CHANGELOG.md)
 
 > This is the independently maintained edition of DSH Memory — the only source for code, releases,
 > issues, installs and updates. The package name `@hanpu5838/dsh-memory` exists to give this fork its own identity apart from the upstream `@restregular/dsh-memory`; it also satisfies the

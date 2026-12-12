@@ -5,6 +5,10 @@
 > 以下为自维护以来的完整改进清单（每一项都有源码改动 + 回归测试，不是临时补丁），
 > 安装、发布、更新**只以本仓库为准**。
 
+## 1.13.1
+
+- 修复 `memory_diff` 同毫秒版本链乱序：按 supersedes 链顺序返回，不依赖时间戳排序。
+
 ## 1.13.0
 
 - 工具 11 → 16：新增 `memory_repair` / `memory_link` / `memory_timeline` / `memory_diff` / `memory_pin`；

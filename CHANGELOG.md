@@ -2,6 +2,12 @@
 
 本项目的版本记录。安装 id 与 npm 版本一一对应。
 
+## 1.13.1 — 修复版本链排序（2026-12-12）
+
+- `memory_diff` 在同一毫秒内多次修正时按 `updatedAt` 排序会乱序（CI 上同一毫秒的三条记录版本链顺序错位）。
+  改为严格按 `supersedes` 链顺序返回，时间戳只作展示，不再参与排序。
+- 回归：`link-timeline-diff` 连跑稳定；全量 1481 例 0 失败；`verify:all` PASS；CI 转绿。
+
 ## 1.13.0 — 军用级完善：16 工具、真实回放、审计链与静态加密（2026-12-12）
 
 **新增工具（11 → 16）**：`memory_repair`（坏行隔离 + 账本校验）、`memory_link`（显式关联，含 `caused_by` / `before` / `part_of` 时序-因果边，参与图增强）、`memory_timeline`（变更时间线）、`memory_diff`（沿 supersedes 的版本链）、`memory_pin`（免淘汰、免休眠）。随包技能 1 → 4：`memory-curator` / `memory-audit` / `memory-migrate`。

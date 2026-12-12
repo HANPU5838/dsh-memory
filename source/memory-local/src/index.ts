@@ -1078,8 +1078,8 @@ export class LocalMemoryService implements MemoryServiceApi {
             const previousId = current.supersedes;
             current = previousId === undefined ? undefined : this.findById(previousId);
         }
-        versions.sort((a, b) => a.at - b.at);
         chain.reverse();
+        versions.reverse();
         return { versions, chain };
     }
     recordPanelAction(action: string, detail: Record<string, unknown> = {}): void {
