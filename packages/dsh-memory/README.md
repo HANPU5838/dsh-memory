@@ -59,7 +59,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 记忆类型 | **9 种**：fact / decision / preference / procedure / note / rule / state / profile / reflection |
 | 作用域 | global / project / session / 自定义，按作用域授权与审批 |
 | 面板 | **7 页**：服务 / 记录 / 记忆图 / 关系分析 / 规则代码 / 设置 / 审计 |
-| 自动化验收 | **1476 例测试 0 失败**（1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 自动化验收 | **1481 例测试 0 失败**（1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | **零依赖**：不装向量后端就退化为纯词法，不发一个请求 |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 

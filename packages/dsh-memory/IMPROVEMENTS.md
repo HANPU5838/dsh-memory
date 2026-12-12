@@ -24,7 +24,7 @@
 - 口径修正：健康度把退役/validUntil 记录算「历史版本」、重复率只算可合并对；冲突失效策略可配置；
   真机健康分 80 → 100、重复率 45.3% → 0%。
 - 面板：关系网络重做为「核心 + 类型分组 + 二级胶囊」，设备优先为核，支持平移/缩放/类型筛选。
-- 验收：1476 例测试 0 失败；`verify:all` PASS；`check:docs` PASS；真机 doctor 12 ok / 0 warn / 0 fail。
+- 验收：1481 例测试 0 失败；`verify:all` PASS；`check:docs` PASS；真机 doctor 12 ok / 0 warn / 0 fail。
 
 ## 1.12.3
 

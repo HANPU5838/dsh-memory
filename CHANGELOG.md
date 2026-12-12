@@ -47,7 +47,7 @@
 - 关系网络重做为「核心 + 类型分组 + 二级胶囊」的结构化视图：设备优先为核、按类型分组、二级关系小胶囊可点击、拖动平移/滚轮缩放、类型下拉、只看已确认。
 
 **验收**
-- `typecheck` 0 错误；`npm test` 1476 例 / 1475 pass / 0 fail / 1 skip；`npm run build` OK（115 文件）；
+- `typecheck` 0 错误；`npm test` 1481 例 / 1480 pass / 0 fail / 1 skip；`npm run build` OK（115 文件）；
 - `npm run verify:all` PASS（测试/构建/打包安装/面板 16 接口/向量实测）；
 - `npm run check:docs` PASS（34+ 项）；真机 `doctor` PASS（12 ok / 0 warn / 0 fail）；
 - `npm run eval:real` 基线不退化（Recall@1/@5 100%，MRR 1.000）。
