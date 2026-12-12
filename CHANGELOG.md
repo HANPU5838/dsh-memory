@@ -2,6 +2,13 @@
 
 本项目的版本记录。安装 id 与 npm 版本一一对应。
 
+## 1.13.5 — 平台探测不再把 ENOENT 记为错误（2026-12-12）
+
+- `platform.ts` 里所有探测性读取（`/proc/meminfo`、`/sys/fs/cgroup/memory.max` 等）统一走 `noteFsError`：
+  文件不存在（ENOENT）是 Android/Termux 的正常状态，不再出现在启动日志里；真实 IO 错误仍会记录。
+- 新增回归：模拟缺少 cgroup 文件时 `detectPlatform` 不产生错误统计。
+- 全量 1491 例 / 1490 pass / 1 skip / 0 fail。
+
 ## 1.13.4 — 长期运行与审计补齐（2026-12-12）
 
 - 注入侧 7 个会话级 Map 加 LRU 上限（500/300/100），长期运行不再无界增长。

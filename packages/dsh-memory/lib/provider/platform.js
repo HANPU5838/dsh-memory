@@ -1,4 +1,10 @@
 import { noteError } from './errors.js';
+function noteFsError(error         , context        )       {
+    if ((error                                     )?.code === 'ENOENT')
+        return;
+    noteError(context, error);
+}
+
 import { closeSync, existsSync, openSync, readFileSync, readSync, statfsSync, statSync } from 'node:fs';
 import { arch as osArch, availableParallelism, cpus, platform as osPlatform, tmpdir, totalmem } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -84,8 +90,7 @@ function readAvailableMemMb(readFile                          , totalMb        )
         }
     }
     catch (error) {
-        if ((error                         ).code !== 'ENOENT')
-            noteError("source/memory-local/src/platform.ts", error);
+        noteFsError(error, "source/memory-local/src/platform.ts");
     }
     try {
         const raw = readFile('/sys/fs/cgroup/memory.max').trim();
@@ -97,7 +102,7 @@ function readAvailableMemMb(readFile                          , totalMb        )
             }
         }
     }
-    catch (error) { noteError("source/memory-local/src/platform.ts", error); }
+    catch (error) { noteFsError(error, "source/memory-local/src/platform.ts"); }
     if (best !== null && totalMb > 0)
         best = Math.min(best, totalMb);
     return best;
@@ -146,7 +151,7 @@ export function readElfInterpFromFile(exePath        )                {
             try {
                 closeSync(fd);
             }
-            catch (error) { noteError("source/memory-local/src/platform.ts", error); }
+            catch (error) { noteFsError(error, "source/memory-local/src/platform.ts"); }
         }
     }
 }
@@ -291,7 +296,7 @@ function findInPath(env                   , platform                 , name     
             if (existsSync(candidate))
                 return candidate;
         }
-        catch (error) { noteError("source/memory-local/src/platform.ts", error); }
+        catch (error) { noteFsError(error, "source/memory-local/src/platform.ts"); }
     }
     return null;
 }
@@ -311,7 +316,7 @@ export function detectRuntimeEnvironment(deps                 = {})             
             if (id !== '')
                 distro = id;
         }
-        catch (error) { noteError("source/memory-local/src/platform.ts", error); }
+        catch (error) { noteFsError(error, "source/memory-local/src/platform.ts"); }
     }
     const home = (deps.home ?? env.HOME ?? env.USERPROFILE ?? '').trim();
     const candidates         
