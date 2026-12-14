@@ -320,7 +320,7 @@ function stampOf(file        )         {
         return 'missing';
     }
 }
-function readRecords(file        , scope             , onWarn                      , decryptKey         , strict = false)                            {
+function readRecords(file        , scope             , onWarn                      , decryptKey         , strict = false, stats                    )                            {
     const out = new Map                      ();
     let text        ;
     try {
@@ -336,11 +336,13 @@ function readRecords(file        , scope             , onWarn                   
         return out;
     }
     let lineNo = 0;
+    let dataLines = 0;
     for (const line of text.split('\n')) {
         lineNo++;
         const trimmed = line.trim();
         if (!trimmed)
             continue;
+        dataLines += 1;
         try {
             const rec = JSON.parse(trimmed)                                          ;
             if (typeof rec.contentEnc === 'string' && rec.contentEnc !== '') {
@@ -360,6 +362,8 @@ function readRecords(file        , scope             , onWarn                   
             onWarn?.(`store: skipping malformed ${file}:${lineNo}`);
         }
     }
+    if (stats !== undefined)
+        stats.lines = dataLines;
     return out;
 }
 const LEX_SNAPSHOT_MIN = 500;
@@ -458,15 +462,18 @@ export class ScopeStore {
                      fresh = new Set        ();
                      hashIndex = new Map                ();
             appendsSinceCompact = 0;
+    lineCount = 0;
 
-    noteAppend()       {
+    noteAppend(appended        )       {
         this.fresh.clear();
         this.appendsSinceCompact += 1;
+        this.lineCount += appended;
     }
 
-    noteRewrite()       {
+    noteRewrite(liveRecords        )       {
         this.fresh.clear();
         this.appendsSinceCompact = 0;
+        this.lineCount = liveRecords;
     }
 
     findByContentHash(hash        )                           {
@@ -475,14 +482,13 @@ export class ScopeStore {
     }
 
     canAppend()          {
+        if (!this.upserts.size)
+            return false;
         if (this.appendsSinceCompact >= 512)
             return false;
-        if (!this.upserts.size || this.fresh.size !== this.upserts.size)
+        // 垃圾行超过活记录一倍时整写压实；否则追加（last-wins 读取）。
+        if (this.lineCount >= Math.max(8, this.records.size * 2))
             return false;
-        for (const id of this.upserts.keys()) {
-            if (!this.fresh.has(id))
-                return false;
-        }
         try {
             return existsSync(this.file);
         }
@@ -894,7 +900,9 @@ export class MemoryStore {
         const loadedStamp = stampOf(file);
         store.stamp = loadedStamp;
         store.restoreLexSnapshot();
-        store.replaceRecords(readRecords(file, scope, (m) => this.events.onWarn?.(m), this.events.encryptKey));
+        const stats = { lines: 0 };
+        store.replaceRecords(readRecords(file, scope, (m) => this.events.onWarn?.(m), this.events.encryptKey, false, stats));
+        store.lineCount = stats.lines;
         store.loadVectors();
         for (const id of store.records.keys()) {
             if (!store.vectors.has(id))
@@ -918,7 +926,9 @@ export class MemoryStore {
             return;
         s.stamp = stamp;
         s.restoreLexSnapshot();
-        s.replaceRecords(stamp === 'missing' ? new Map() : readRecords(file, s.scope, (m) => this.events.onWarn?.(m), this.events.encryptKey));
+        const stats = { lines: 0 };
+        s.replaceRecords(stamp === 'missing' ? new Map() : readRecords(file, s.scope, (m) => this.events.onWarn?.(m), this.events.encryptKey, false, stats));
+        s.lineCount = stats.lines;
     }
     scope(scope             )             {
         let s = this.scopes.get(scope);
@@ -1137,7 +1147,7 @@ export class MemoryStore {
                     appendFileSync(file, `${lines.join('\n')}\n`, 'utf8');
                     for (const id of s.upserts.keys())
                         s.upserts.delete(id);
-                    s.noteAppend();
+                    s.noteAppend(lines.length);
                     s.stamp = stampOf(file);
                     s.checkedAt = Date.now();
                     return;
@@ -1149,9 +1159,12 @@ export class MemoryStore {
             let merged                           ;
             try {
                 const currentStamp = fileExists(file) ? stampOf(file) : 'missing';
+                const stats = { lines: 0 };
                 merged = currentStamp === s.stamp && s.stamp !== 'missing' && s.stamp !== ''
                     ? new Map(s.records)
-                    : (fileExists(file) ? readRecords(file, s.scope, (m) => this.events.onWarn?.(m), this.events.encryptKey, true) : new Map                      ());
+                    : (fileExists(file) ? readRecords(file, s.scope, (m) => this.events.onWarn?.(m), this.events.encryptKey, true, stats) : new Map                      ());
+                if (stats.lines > 0)
+                    s.lineCount = stats.lines;
             }
             catch (error) {
                 this.events.onWarn?.(`flush 中止：${file} 读取失败，避免覆盖已有记录（${(error         ).message}）`);
@@ -1166,13 +1179,14 @@ export class MemoryStore {
                 s.vectors.clear();
                 s.embedPending.clear();
                 s.vectorsDirty = false;
+                s.lineCount = 0;
             }
             else {
                 writeJsonlAtomic(file, merged, this.events.encryptKey, this.events.encryptTags);
                 this.rememberScopeFile(s.scope);
             }
             s.replaceRecords(merged);
-            s.noteRewrite();
+            s.noteRewrite(merged.size);
             for (const id of upserts.keys())
                 s.upserts.delete(id);
             for (const id of deletes)
