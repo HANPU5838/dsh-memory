@@ -2,6 +2,15 @@
 
 本项目的版本记录。安装 id 与 npm 版本一一对应。
 
+## 3.2.0 — 使用反馈闭环：注入 → 实用 → 排序（2026-12-14）
+
+- 注入侧记录本会话注入过的 id（recall / digest / rules / rules_delta，上限 500 会话）；
+- `memory_get` 取到「已注入过的内容」时，才以 `trackUse` 回写；纯工具读取不重复计；
+- 新增审计事件 `lifecycle/usage_recorded`（`injected_then_used`），面板可回答“注入 N 条实际用了几条”；
+- `getByIds` 的 `trackUse` 支持 `quality`（1–5，默认 3），`updateAfterUse` 按质量更新 stability/utility；
+- 新增回归：注入后取用触发 trackUse + usage_recorded；未注入的读取不触发；
+- 验收：1507 例 / 1506 pass / 1 skip / 0 fail。
+
 ## 3.1.0 — 实体/数值归一 + 冲突证据闭环（2026-12-14）
 
 - 新增 `entity-normalize.ts`：标识符归一唯一来源（aarch64→arm64、x64→x86_64、Node_JS→node 等），entities 与 conflict 共用，消除双表；

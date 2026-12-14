@@ -35,7 +35,7 @@ export interface InjectMemoryService {
         }>;
     } | undefined;
     supersededIds?(scopes?: string[]): string[];
-    getByIds?(ids: string[]): Array<{
+    getByIds?(ids: string[], opts?: { trackUse?: boolean; quality?: number }): Array<{
         id: string;
         updatedAt: number;
     }>;

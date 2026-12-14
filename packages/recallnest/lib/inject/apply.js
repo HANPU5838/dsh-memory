@@ -243,6 +243,18 @@ export function apply(ctx         , config                     = {}) {
                              
       ();
     const memoryGetCalls = new Map                 ();
+    const injectedBySession = new CappedMap                     (500);
+    const noteInjected = (sessionId        , ids                   )       => {
+        if (ids.length === 0)
+            return;
+        let set = injectedBySession.get(sessionId);
+        if (set === undefined) {
+            set = new Set();
+            injectedBySession.set(sessionId, set);
+        }
+        for (const id of ids)
+            set.add(id);
+    };
     const memorySaveCalls = new Set        ();
     const sessionScopes = new CappedMap                  (500);
     const sessionAutoScopes = new CappedMap                  (500);
@@ -442,6 +454,16 @@ export function apply(ctx         , config                     = {}) {
             if (found.length === 0)
                 return;
             injectionState.markContent(sessionId, found.map((record) => ({ id: record.id, updatedAt: record.updatedAt })));
+            const injected = injectedBySession.get(sessionId);
+            const used = found.map((record) => record.id).filter((id) => injected?.has(id) === true);
+            if (used.length > 0) {
+                memory.getByIds (used, { trackUse: true });
+                recordAudit({
+                    kind: 'lifecycle', channel: 'lifecycle', stage: 'usage_recorded', outcome: 'success',
+                    reasonCode: 'injected_then_used', sessionId,
+                    selected: { contentIds: used, hintIds: [], count: used.length },
+                });
+            }
         }
         catch (error) { noteError("source/memory-inject/src/apply.ts", error); }
     };
@@ -1128,6 +1150,8 @@ export function apply(ctx         , config                     = {}) {
                 if (delta.text !== undefined) {
                     parts.push(delta.text);
                     messageChannels.add('rules_delta');
+                    if (sessionId !== undefined && delta.injectedEntries !== undefined)
+                        noteInjected(sessionId, delta.injectedEntries.map((entry) => entry.id));
                     if (sessionId !== undefined && delta.injectedEntries !== undefined) {
                         injectionState.markContent(sessionId, delta.injectedEntries);
                     }
@@ -1194,6 +1218,7 @@ export function apply(ctx         , config                     = {}) {
                 if (sessionId !== undefined) {
                     injectionState.markContent(sessionId, digestStats.bodyEntries);
                     injectionState.markHint(sessionId, digestStats.hintEntries);
+                    noteInjected(sessionId, [...digestStats.bodyEntries, ...digestStats.hintEntries].map((entry) => entry.id));
                 }
                 parts.push(outcome.value.text);
                 messageChannels.add('digest');
@@ -1275,6 +1300,7 @@ export function apply(ctx         , config                     = {}) {
                         rulesCache.set(sessionId, { at: Date.now(), scopes: promptScopes, render: rendered.render });
                     if (sessionId !== undefined && rendered.render.stats.injectedEntries.length > 0) {
                         injectionState.markContent(sessionId, rendered.render.stats.injectedEntries);
+                        noteInjected(sessionId, rendered.render.stats.injectedEntries.map((entry) => entry.id));
                     }
                     const rulesStats = rendered.render.stats;
                     const rulesOutcome = rulesStats.candidates === 0 ? 'skipped' : rulesStats.injected === 0 ? 'partial' : 'success';
@@ -1363,6 +1389,8 @@ export function apply(ctx         , config                     = {}) {
             if (recall?.text) {
                 parts.push(recall.text);
                 messageChannels.add('recall');
+                if (sessionId !== undefined)
+                    noteInjected(sessionId, recall.ids);
             }
             if (recall !== undefined) {
                 const queryField = sanitizeAuditText(recall.query);

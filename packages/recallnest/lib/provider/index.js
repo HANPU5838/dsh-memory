@@ -6701,7 +6701,9 @@ export class LocalMemoryService                             {
         const isTrackUseOpts = agentOrOpts !== null && typeof agentOrOpts === 'object' && 'trackUse' in (agentOrOpts                           );
         const opts = (isTrackUseOpts ? agentOrOpts : {})     
                                
+                             
          ;
+        const quality = Math.min(5, Math.max(1, typeof opts.quality === 'number' && Number.isFinite(opts.quality) ? opts.quality : 3));
         const agent = isTrackUseOpts ? undefined : agentOrOpts;
         this.discoverScopes();
         const scopes = this.store.allScopes();
@@ -6753,7 +6755,7 @@ export class LocalMemoryService                             {
                         lastUsedAt: (rec     
                                                 
                          ).lastUsedAt,
-                    }, 3, now);
+                    }, quality, now);
                     this.store.updateMetrics(rec.id, next);
                 }
                 catch (error) { noteError("source/memory-local/src/index.ts", error); }
