@@ -75,8 +75,8 @@ export class PanelAuditLog {
     }
     append(action        , detail                          = {}, actor = 'panel')       {
         try {
-            this.rotateLegacyIfNeeded();
             withFileLock(`${this.file}.lock`, () => {
+                this.rotateLegacyIfNeeded();
                 const entries = this.read();
                 const prev = entries.length > 0 ? entries[entries.length - 1] .hash : GENESIS;
                 const seq = entries.length + 1;

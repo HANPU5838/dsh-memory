@@ -96,7 +96,13 @@ if (!existsSync(storeDir)) {
     add('warn', '写入账本', `无法校验：${error instanceof Error ? error.message : String(error)}`)
   }
   try {
-    const audit = new PanelAuditLog(storeDir).verify()
+    const auditLog = new PanelAuditLog(storeDir)
+    const audit = auditLog.verify()
+    const anchor = auditLog.verifyAnchor()
+    if (audit !== undefined && audit.ok && !anchor.ok)
+        audit.ok = false
+    if (audit !== undefined && anchor.error !== undefined)
+        audit.error = anchor.error
     if (audit === undefined) add('ok', '面板审计', '当前 provider 未提供审计链接口')
     else if (audit.entries === 0) add('ok', '面板审计', '尚无可校验条目')
     else if (audit.ok) add('ok', '面板审计', `${audit.entries} 条，哈希链完整${audit.legacy > 0 ? `（另有 ${audit.legacy} 条旧格式）` : ''}`)
