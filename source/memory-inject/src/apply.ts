@@ -621,18 +621,29 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
             signal: { key: callId, reason: 'memory_tool', tool, source: 'tool', callId },
         });
     };
+    const RECALL_DEADLINE_MS = 300;
     const injector = new MemoryInjector(async (query, signal, scopes, kinds, sessionId) => {
         const memory = ctx.get('memory') as MemoryWithInject | undefined;
         if (!memory?.search)
             return [];
-        return memory.search({
-            text: query,
-            signal,
-            topK: recallCfg().topK,
-            ...(scopes !== undefined ? { scopes: [...scopes] } : {}),
-            ...(kinds !== undefined ? { kinds } : {}),
-            ...(sessionId !== undefined ? { sessionId } : {}),
-        });
+        // 检索是每一轮的前置路径：超过预算就返回空，绝不拖住模型调用。
+        const deadline = AbortSignal.timeout(RECALL_DEADLINE_MS);
+        const bounded = signal === undefined ? deadline : AbortSignal.any([signal, deadline]);
+        try {
+            return await memory.search({
+                text: query,
+                signal: bounded,
+                topK: recallCfg().topK,
+                ...(scopes !== undefined ? { scopes: [...scopes] } : {}),
+                ...(kinds !== undefined ? { kinds } : {}),
+                ...(sessionId !== undefined ? { sessionId } : {}),
+            });
+        }
+        catch (error) {
+            if ((error as { name?: string })?.name === 'AbortError' || (error as { name?: string })?.name === 'TimeoutError')
+                return [];
+            throw error;
+        }
     }, recallCfg, impressionCfg, injectionState, (sessionId) => {
         const memory = ctx.get('memory') as (MemoryWithInject & {
             workingSetRecords?: (sessionId?: string) => MemoryRecord[];

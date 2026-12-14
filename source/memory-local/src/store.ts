@@ -1,4 +1,5 @@
 import { noteError } from './errors.ts';
+import { LexicalIndex } from './retrieval/lexical-index.ts';
 import { appendFileSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { decryptContent, encryptContent } from './security.ts';
@@ -363,10 +364,12 @@ function readRecords(file: string, scope: MemoryScope, onWarn?: (m: string) => v
 export class ScopeStore {
     readonly scope: MemoryScope;
     readonly records = new Map<string, MemoryRecord>();
+    readonly lex = new LexicalIndex();
     readonly vectors = new Map<string, Float32Array>();
     readonly embedPending = new Set<string>();
     readonly upserts = new Map<string, MemoryRecord>();
     readonly deletes = new Set<string>();
+    version = 0;
     vectorsDirty = false;
     readonly file: string;
     stamp = '';
@@ -413,11 +416,16 @@ export class ScopeStore {
     }
     insert(record: MemoryRecord): void {
         this.records.set(record.id, record);
+        this.version += 1;
+        this.lex.upsert(record);
         this.upserts.set(record.id, record);
         this.deletes.delete(record.id);
     }
     remove(id: string): boolean {
+        this.lex.remove(id);
         const had = this.records.delete(id);
+        if (had)
+            this.version += 1;
         if (had) {
             this.vectors.delete(id);
             this.embedPending.delete(id);
@@ -428,9 +436,21 @@ export class ScopeStore {
         return had;
     }
     replaceRecords(next: Map<string, MemoryRecord>): void {
+        let same = next.size === this.records.size;
+        if (same) {
+            for (const [id, rec] of next) {
+                if (this.records.get(id) !== rec) {
+                    same = false;
+                    break;
+                }
+            }
+        }
         this.records.clear();
         for (const [id, rec] of next)
             this.records.set(id, rec);
+        this.lex.reconcile(next.values());
+        if (!same)
+            this.version += 1;
     }
     removeFiles(): boolean {
         let removed = false;

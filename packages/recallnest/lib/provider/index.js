@@ -21,7 +21,7 @@ import { DEFAULT_HOOK_SETTINGS, HookStore, hashHookCode, hookNeedsApproval, runH
 import { authorize as authorizeAccess,                                                              } from './authorize.js';
 import { MAX_SCOPE_DESCRIPTION_CHARS, ScopeMetaStore, pruneEmptySessionScopes,                                   } from './scope-meta.js';
 import { mergeInjectSettings, normalizeInjectSettings,                     } from './inject-settings.js';
-import { buildStats, lexicalScore, recordScore, tokenize, cosine, normalizeInPlace, isGenericOnlyQuery, hasContentHit, semanticDedupe, mmrSelect } from './scoring.js';
+import { recordScore, tokenize, cosine, normalizeInPlace, isGenericOnlyQuery, semanticDedupe, mmrSelect } from './scoring.js';
 import { adaptiveScopeThreshold, calibrateScore } from './retrieval/adapt.js';
 import { blendHybrid, expandQuery, expandQueries, hybridWeights, prfTokens, queryProfile } from './retrieval/expand.js';
 import { buildBm25Docs, bm25Score, rankByBm25 } from './retrieval/bm25.js';
@@ -727,8 +727,8 @@ export function resolveConfig(config                    = {})                 {
             cacheDir: v.cacheDir ?? join(storeDir, 'embed-cache'),
             keepAlive: v.keepAlive ?? true,
             ann: {
-                enabled: v.ann?.enabled ?? false,
-                minSize: v.ann?.minSize ?? 2000,
+                enabled: v.ann?.enabled ?? true,
+                minSize: v.ann?.minSize ?? 500,
                 prefer: v.ann?.prefer ?? 'auto',
                 ...(v.ann?.M !== undefined ? { M: v.ann.M } : {}),
                 ...(v.ann?.efConstruction !== undefined ? { efConstruction: v.ann.efConstruction } : {}),
@@ -1304,12 +1304,7 @@ export class LocalMemoryService                             {
             names            ;
                      meta                ;
             inject                ;
-                     tokenCache = new Map          
-                      
-                          
-                       
-                         
-      ();
+                     entityIndexCache = new Map                                                         ();
                      entityCache = new Map          
                       
                            
@@ -4865,11 +4860,11 @@ export class LocalMemoryService                             {
           
         const candidates = new Map              ();
         for (const { store, isGlobal } of stores) {
-            const all = [...store.records.values()];
-            const tokenSets = all.map((r) => new Set(this.tokensFor(r).joined));
-            const stats = buildStats(tokenSets);
-            for (let i = 0; i < all.length; i++) {
-                const rec = all[i] ;
+            const lexHits = store.lex.search(queryTokens, Math.max(recallN * 6, 200));
+            for (const lexHit of lexHits) {
+                const rec = store.records.get(lexHit.id);
+                if (rec === undefined)
+                    continue;
                 if (!includeExpired && rec.expiredAt && rec.expiredAt < now)
                     continue;
                 if (!includeSuperseded && retired.has(rec.id))
@@ -4880,14 +4875,14 @@ export class LocalMemoryService                             {
                     continue;
                 if (blockedFilter !== undefined && blockedFilter({ id: rec.id, scope: rec.scope }))
                     continue;
-                const lex = lexicalScore(queryTokens, tokenSets[i] , stats);
+                const lex = store.lex.lexicalRatio(rec.id, queryTokens);
                 if (lex <= 0)
                     continue;
                 const floor = adaptiveScopeThreshold(query.text, rec.scope, {
                     globalThreshold: this.cfg.globalThreshold,
                     projectThreshold: this.cfg.projectThreshold,
                 });
-                if (!hasContentHit(queryTokens, tokenSets[i] ))
+                if (!store.lex.hasContentHit(rec.id, queryTokens))
                     continue;
                 const queryLength = Math.max(1, queryTokens.length);
                 const lengthScale = Math.min(1, Math.max(0.5, Math.sqrt(8 / queryLength)));
@@ -5031,6 +5026,106 @@ export class LocalMemoryService                             {
         let graphWeight = graphSettings.weight;
         if (this.cfg.graphExpansion.enabled && graphSettings.enabled) {
             graphWeight = graphSettings.weight * graphWeightFactor(queryProfile(query.text));
+            // 图扩展只看「命中候选 + 显式关联邻居 + 标签邻居」，避免每次查询都全量建图。
+            const graphSeeds = new Set        (candidates.keys());
+            const linkNeighbors = new Map                     ();
+            for (const [from, to] of this.links.edges()) {
+                if (graphSeeds.has(from)) {
+                    let set = linkNeighbors.get(from);
+                    if (set === undefined) { set = new Set(); linkNeighbors.set(from, set); }
+                    set.add(to);
+                }
+                if (graphSeeds.has(to)) {
+                    let set = linkNeighbors.get(to);
+                    if (set === undefined) { set = new Set(); linkNeighbors.set(to, set); }
+                    set.add(from);
+                }
+            }
+            const pickedIds = new Set        (graphSeeds);
+            for (const neighbors of linkNeighbors.values())
+                for (const id of neighbors)
+                    pickedIds.add(id);
+            const seedTags = new Set        ();
+            for (const id of graphSeeds) {
+                const rec = this.findById(id);
+                for (const tag of rec?.tags ?? [])
+                    seedTags.add(String(tag).toLowerCase());
+            }
+            if (seedTags.size > 0) {
+                let added = 0;
+                const cap = Math.max(200, this.cfg.graphExpansion.limit * 20);
+                for (const { store } of stores) {
+                    for (const rec of store.records.values()) {
+                        if (added >= cap)
+                            break;
+                        if (pickedIds.has(rec.id))
+                            continue;
+                        if (!(rec.tags ?? []).some((tag) => seedTags.has(String(tag).toLowerCase())))
+                            continue;
+                        pickedIds.add(rec.id);
+                        added += 1;
+                    }
+                }
+            }
+            // 实体桥接：用实体倒排找与 seed 共享实体的记录，只把这批邻域放进图，
+            // 既保留多跳补召回，又不至于每次查询都为全库两两建边。
+            const entityToIds = new Map                  ();
+            for (const { store } of stores) {
+                const cached = this.entityIndexCache.get(store.scope);
+                if (cached !== undefined && cached.version === store.version) {
+                    for (const [key, ids] of cached.map) {
+                        let list = entityToIds.get(key);
+                        if (list === undefined) {
+                            list = [];
+                            entityToIds.set(key, list);
+                        }
+                        list.push(...ids);
+                    }
+                    continue;
+                }
+                const built = new Map                  ();
+                for (const rec of store.records.values()) {
+                    for (const entity of this.graphEntitiesFor(rec)) {
+                        const key = entityNodeId(entity.type, entity.normalized);
+                        const list = built.get(key);
+                        if (list === undefined)
+                            built.set(key, [rec.id]);
+                        else
+                            list.push(rec.id);
+                    }
+                }
+                this.entityIndexCache.set(store.scope, { version: store.version, map: built });
+                for (const [key, ids] of built) {
+                    let list = entityToIds.get(key);
+                    if (list === undefined) {
+                        list = [];
+                        entityToIds.set(key, list);
+                    }
+                    list.push(...ids);
+                }
+            }
+            {
+                const seedEntities = new Set        ();
+                for (const id of graphSeeds) {
+                    const rec = this.findById(id);
+                    if (rec === undefined)
+                        continue;
+                    for (const entity of this.graphEntitiesFor(rec))
+                        seedEntities.add(entityNodeId(entity.type, entity.normalized));
+                }
+                let added = 0;
+                const cap = Math.max(200, this.cfg.graphExpansion.limit * 20);
+                for (const key of seedEntities) {
+                    for (const id of entityToIds.get(key) ?? []) {
+                        if (added >= cap)
+                            break;
+                        if (pickedIds.has(id))
+                            continue;
+                        pickedIds.add(id);
+                        added += 1;
+                    }
+                }
+            }
             const eligible         
                            
                                 
@@ -5040,6 +5135,8 @@ export class LocalMemoryService                             {
                = [];
             for (const { store } of stores) {
                 for (const rec of store.records.values()) {
+                    if (!pickedIds.has(rec.id))
+                        continue;
                     if (!includeSuperseded && retired.has(rec.id))
                         continue;
                     if (!isRecordVisible(rec, { includeDormant, includeTombstoned, includeExpired, now }))
@@ -5141,10 +5238,7 @@ export class LocalMemoryService                             {
                 });
                 if (visible.length === 0)
                     continue;
-                const index = buildBm25Docs(visible.map((rec) => {
-                    const tokens = this.tokensFor(rec);
-                    return { id: rec.id, content: tokens.content, tags: tokens.tags };
-                }), { k1: this.cfg.bm25.k1, b: this.cfg.bm25.b, tagsWeight: this.cfg.bm25.tagsWeight });
+                const index = store.lex.subset(visible.map((rec) => rec.id));
                 perScope.push({ scope, store, index, docsById: new Map(visible.map((r) => [r.id, r])) });
             }
             const byLexical = [...candidates.values()]
@@ -5298,11 +5392,10 @@ export class LocalMemoryService                             {
                 let bestLex = 0;
                 let bestRec                          ;
                 for (const { store } of stores) {
-                    const all = [...store.records.values()];
-                    const tokenSets = all.map((r) => new Set(tokenize(`${r.content} ${(r.tags ?? []).join(' ')}`)));
-                    const stats = buildStats(tokenSets);
-                    for (let i = 0; i < all.length; i++) {
-                        const rec = all[i] ;
+                    for (const hit of store.lex.search(queryTokens, 20)) {
+                        const rec = store.records.get(hit.id);
+                        if (rec === undefined)
+                            continue;
                         if (!includeSuperseded && retired.has(rec.id))
                             continue;
                         if (!isRecordVisible(rec, { includeDormant, includeTombstoned, includeExpired, now }))
@@ -5311,9 +5404,9 @@ export class LocalMemoryService                             {
                             continue;
                         if (blockedFilter !== undefined && blockedFilter({ id: rec.id, scope: rec.scope }))
                             continue;
-                        if (!hasContentHit(queryTokens, tokenSets[i] ))
+                        if (!store.lex.hasContentHit(rec.id, queryTokens))
                             continue;
-                        const lex = lexicalScore(queryTokens, tokenSets[i] , stats);
+                        const lex = store.lex.lexicalRatio(rec.id, queryTokens);
                         if (lex > bestLex) {
                             bestLex = lex;
                             bestRec = rec;
@@ -6964,40 +7057,23 @@ export class LocalMemoryService                             {
     scopeKeyForName(name        )                          {
         return this.names.scopeOf(name)                           ;
     }
-            tokensFor(record              )   
-                          
-                       
-                         
-      {
-        const tags = (record.tags ?? []).join('\u0000');
-        const stamp = `${record.updatedAt}|${record.content.length}|${tags}`;
-        const cached = this.tokenCache.get(record.id);
-        if (cached !== undefined && cached.stamp === stamp)
-            return cached;
-        if (this.tokenCache.size > 20000)
-            this.tokenCache.clear();
-        const content = tokenize(record.content);
-        const tagTokens = (record.tags ?? []).length > 0 ? tokenize((record.tags ?? []).join(' ')) : [];
-        const joined = [...content, ...tagTokens];
-        const entry = { stamp, content, tags: tagTokens, joined };
-        this.tokenCache.set(record.id, entry);
-        return entry;
-    }
             graphEntitiesFor(record   
-                   
-                        
+                    
+                         
                                  
                            
      )           {
+        const recordId = record.id ?? '';
+        const recordContent = record.content ?? '';
         const tags = (record.tags ?? []).join('\u0000');
-        const stamp = `${record.updatedAt ?? 0}|${record.content.length}|${tags}`;
-        const cached = this.entityCache.get(record.id);
+        const stamp = `${record.updatedAt ?? 0}|${recordContent.length}|${tags}`;
+        const cached = this.entityCache.get(recordId);
         if (cached !== undefined && cached.stamp === stamp)
             return cached.entities;
         if (this.entityCache.size > 20000)
             this.entityCache.clear();
-        const entities = extractEntities(record.content, { ...(record.tags !== undefined ? { tags: [...record.tags] } : {}) });
-        this.entityCache.set(record.id, { stamp, entities });
+        const entities = extractEntities(recordContent, { ...(record.tags !== undefined ? { tags: [...record.tags] } : {}) });
+        this.entityCache.set(recordId, { stamp, entities });
         return entities;
     }
             canonicalScope(scope             )              {
