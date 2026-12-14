@@ -239,7 +239,7 @@ if (existsSync(skillsDir)) cpSync(skillsDir, join(OUT, 'skills'), { recursive: t
 writeJson(join(OUT, 'package.json'), {
   name: NAME,
   version: VERSION,
-  description: 'DeepSeek Harness 记忆系统（单包单入口）：16 个工具 + 4 个随包技能，JSONL 存储 + 本地向量检索（BGE-M3）+ 显式关系图 + 审计链与静态加密 + 自动召回注入 + 管理面板。',
+  description: 'DeepSeek Harness 记忆系统（单包单入口）：16 个工具 + 4 个随包技能，JSONL + 本地 bge-m3 向量 + 显式关系图 + 审计链与静态加密；100k 稳态 2–36ms、1M p95 101ms；Android/Termux、Linux、macOS、Windows。',
   icon: './icon.png',
   type: 'module',
   exports: {

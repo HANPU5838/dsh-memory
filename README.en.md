@@ -111,6 +111,20 @@ Lifecycle FSRS strength → semantic merge → conflict arbitration → consolid
 Out-of-scope access shows only the scope catalog (name, count, purpose) — never content. The agent cannot
 grant itself access; approval always comes from the user.
 
+## Platforms & devices
+
+| Platform | Arch | Local embedding (llama-server) | Status |
+|---|---|---|---|
+| Android / Termux | arm64 / x86_64 | auto-install (glibc loader wrapper) or system llama-server | ✅ tested |
+| Linux | x64 / arm64 | auto-install / system discovery | ✅ |
+| macOS | arm64 / x64 | auto-install (Metal / CPU) | ✅ |
+| Windows | x64 / arm64 | auto-install (CPU / Vulkan / CUDA) | ✅ |
+
+- Node **≥ 22.13**, DSH **Web profile**, single local process, no external database.
+- Acceleration: CPU / CUDA 12.x–13.x / Vulkan / Metal with CPU fallback; lexical-only fallback if embeddings are unavailable.
+- Measured: 100k steady 2–36 ms; **1M steady p50 59.6 ms / p95 101 ms** (cold build ~74 s, snapshots reused afterwards).
+- Full matrix and tested device: [docs/platforms.md](docs/platforms.md).
+
 ## Configuration
 
 | Key | Default | Meaning |

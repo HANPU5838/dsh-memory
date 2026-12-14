@@ -122,6 +122,8 @@ retrieval.vector.provider
 | 本机端点发现 | ✅ | ✅ | ✅ | ✅ |
 | 端口冲突回退 | ✅ | ✅ | ✅ | ✅ |
 
+> 托管运行时资产矩阵（CPU/CUDA/Vulkan/Metal）与 1M 实测见 [`docs/platforms.md`](platforms.md)。
+
 ## 6. 对外事件（可组合点）
 
 ```

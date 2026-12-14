@@ -276,6 +276,20 @@ config:
   secrets: { enabled: true, mode: refuse }   # refuse | redact
 ```
 
+## 平台与设备支持
+
+| 平台 | 架构 | 本机嵌入（llama-server） | 状态 |
+|---|---|---|---|
+| Android / Termux | arm64 / x86_64 | 自动安装（glibc loader 包装）或系统 llama-server | ✅ 实测 |
+| Linux | x64 / arm64 | 自动安装 / 系统发现 | ✅ |
+| macOS | arm64 / x64 | 自动安装（Metal / CPU） | ✅ |
+| Windows | x64 / arm64 | 自动安装（CPU / Vulkan / CUDA） | ✅ |
+
+- Node **≥ 22.13**；DSH **Web profile**；单进程本地服务、无需外部数据库；
+- 加速：CPU / CUDA 12.x–13.x / Vulkan / Metal，失败自动回退 CPU；嵌入不可用时降级为词法召回；
+- 规模实测：100k 稳态 2–36 ms；**1M 稳态 p50 59.6 ms / p95 101 ms**（冷构建 ~74 s，之后快照复用）；
+- 完整矩阵与实测设备见 [docs/platforms.md](docs/platforms.md)。
+
 ## 配置参考（常用项）
 
 | 键 | 默认 | 说明 |

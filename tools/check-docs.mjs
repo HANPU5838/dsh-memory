@@ -137,6 +137,22 @@ const skillDirs = readdirSync('source/memory-plugin/skills', { withFileTypes: tr
 if (skillDirs.length === 4) ok('随包技能数量', '4')
 else fail('随包技能数量', `source/memory-plugin/skills 下有 ${skillDirs.length} 个技能，期望 4`)
 
+// ⑩ 平台矩阵文档必须存在且覆盖四个平台
+try {
+  const platforms = read('docs/platforms.md')
+  const covered = ['Android', 'Linux', 'macOS', 'Windows'].every((name) => platforms.includes(name))
+  if (covered) ok('平台矩阵文档', '四平台齐全')
+  else fail('平台矩阵文档', '缺少 Android/Linux/macOS/Windows 之一')
+  if (platforms.includes(`v${version}`)) ok('平台矩阵版本', tag)
+  else fail('平台矩阵版本', `docs/platforms.md 未出现 ${tag}`)
+  if (readme.includes('## 平台与设备支持')) ok('README 平台章节', '存在')
+  else fail('README 平台章节', '缺少「平台与设备支持」')
+  if (readmeEn.includes('## Platforms & devices')) ok('README.en 平台章节', '存在')
+  else fail('README.en 平台章节', '缺少「Platforms & devices」')
+} catch {
+  fail('平台矩阵文档', 'docs/platforms.md 不存在')
+}
+
 const fails = checks.filter((check) => check.level === 'fail')
 const icon = { ok: '✓', fail: '✗' }
 console.log('\n文档一致性检查\n')

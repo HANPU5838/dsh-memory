@@ -177,3 +177,10 @@ npm run release:check -- --offline # 跳过远端 tag / Release
 ```
 
 CI 里第 4 层会 `SKIP`（没有本机 llama-server），前 3 层是硬门槛。真机层（第 2 节）建议在每次发版前手工过一遍，尤其换设备 / 换平台时。
+
+## 平台与规模补充（3.7.0）
+
+- 平台矩阵、加速后端与已验证设备：[`docs/platforms.md`](platforms.md)；
+- 1M 实测（高多样性合成语料、仅词法、向量关闭）：稳态 p50 59.6 ms / p95 101 ms；首次建库 ~74 s、首查 ~21 s，之后快照复用；
+- CI 性能门禁：`npm run bench:gate`（默认 n=2000、p95 阈值 5000ms，可用 `BENCH_*` 环境变量覆盖）；
+- 日常回归基准：`npm run bench:retrieval -- --n 10000 --queries 20`。
