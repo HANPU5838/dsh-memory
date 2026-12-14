@@ -1609,10 +1609,10 @@ export function memoryScopesTool(opts: MemoryToolsOptions): ToolSpec<ScopesArgs,
                     throw new MemoryToolError('EDIT_NOTHING_TO_UPDATE', 'action="edit" 至少要给 scopeDescription 或 scopeName 之一（想清空用途传空串，想移除别名传空串）');
                 }
                 if (typeof service.describeScope !== 'function' && wantDescription) {
-                    throw new MemoryToolError('SCOPES_UNAVAILABLE', '当前 provider 不支持编辑作用域用途（请升级 @hanpu5838/dsh-memory）');
+                    throw new MemoryToolError('SCOPES_UNAVAILABLE', '当前 provider 不支持编辑作用域用途（请升级 @hanpu5838/recallnest）');
                 }
                 if (typeof service.renameScope !== 'function' && wantName) {
-                    throw new MemoryToolError('SCOPES_UNAVAILABLE', '当前 provider 不支持编辑作用域别名（请升级 @hanpu5838/dsh-memory）');
+                    throw new MemoryToolError('SCOPES_UNAVAILABLE', '当前 provider 不支持编辑作用域别名（请升级 @hanpu5838/recallnest）');
                 }
                 const resolved = resolveScope(opts, service, exec, rawScope, 'write');
                 if (resolved.all === true) {
@@ -1654,7 +1654,7 @@ export function memoryScopesTool(opts: MemoryToolsOptions): ToolSpec<ScopesArgs,
             }
             if (args.action === 'request') {
                 if (typeof service.requestScopeGrants !== 'function') {
-                    throw new MemoryToolError('SCOPES_UNAVAILABLE', '当前 provider 不支持作用域权限申请（请升级 @hanpu5838/dsh-memory）');
+                    throw new MemoryToolError('SCOPES_UNAVAILABLE', '当前 provider 不支持作用域权限申请（请升级 @hanpu5838/recallnest）');
                 }
                 const rawScopes = Array.isArray(args.scopes)
                     ? args.scopes.map((scope) => String(scope).trim()).filter((scope) => scope !== '')
@@ -1708,7 +1708,7 @@ export function memoryScopesTool(opts: MemoryToolsOptions): ToolSpec<ScopesArgs,
                 }
             }
             if (typeof service.scopeCatalog !== 'function') {
-                throw new MemoryToolError('SCOPES_UNAVAILABLE', '当前 provider 不支持作用域目录（请升级 @hanpu5838/dsh-memory）');
+                throw new MemoryToolError('SCOPES_UNAVAILABLE', '当前 provider 不支持作用域目录（请升级 @hanpu5838/recallnest）');
             }
             let all: ScopeCatalogEntryView[];
             try {
@@ -1864,7 +1864,7 @@ export function memoryGetTool(opts: MemoryToolsOptions): ToolSpec<GetArgs, GetRe
             if (ids.length === 0)
                 throw toolError(new Error('ids 不能为空'));
             if (typeof service.getByIds !== 'function') {
-                throw toolError(new Error('当前 provider 不支持 memory_get（请升级 @hanpu5838/dsh-memory）'));
+                throw toolError(new Error('当前 provider 不支持 memory_get（请升级 @hanpu5838/recallnest）'));
             }
             const fields = resolveGetFields(args.fields);
             const chars = resolveSummaryChars(args.summaryChars);
@@ -1973,7 +1973,7 @@ export function memoryBlockTool(opts: MemoryToolsOptions): ToolSpec<BlockArgs, B
                 return { action, outcome: 'listed', blocks };
             }
             if (typeof service.requestBlock !== 'function') {
-                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持屏蔽（请升级 @hanpu5838/dsh-memory 到 0.32.0+）'));
+                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持屏蔽（请升级 @hanpu5838/recallnest 到 0.32.0+）'));
             }
             const level: 'session' | 'workspace' = args.level === 'workspace' ? 'workspace' : 'session';
             const scope = typeof args.scope === 'string' ? args.scope.trim() : '';
@@ -1983,7 +1983,7 @@ export function memoryBlockTool(opts: MemoryToolsOptions): ToolSpec<BlockArgs, B
                     throw toolError(new MemoryToolError('TARGET_REQUIRED', 'unblock 需要 scope 或 id'));
                 }
                 if (typeof service.unblock !== 'function') {
-                    throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持解除屏蔽（请升级 @hanpu5838/dsh-memory 到 0.32.0+）'));
+                    throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持解除屏蔽（请升级 @hanpu5838/recallnest 到 0.32.0+）'));
                 }
                 const results = service.unblock(agent, {
                     ...(args.level !== undefined ? { level } : {}),
@@ -2082,7 +2082,7 @@ function findHook(service: MemoryToolService, raw: string): HookRecordView {
     if (needle === '')
         throw new MemoryToolError('HOOK_ID_REQUIRED', '需要 id：先用 action="list" 看现有钩子');
     if (typeof service.listHooks !== 'function') {
-        throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持记忆钩子（请升级 @hanpu5838/dsh-memory）');
+        throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持记忆钩子（请升级 @hanpu5838/recallnest）');
     }
     const all = service.listHooks();
     const exact = all.find((hook) => hook.id === needle);
@@ -2135,7 +2135,7 @@ export function memoryHooksTool(opts: MemoryToolsOptions): ToolSpec<HooksArgs, H
             const agent = agentOf(exec);
             requireDescription(service, agent, args.description);
             if (typeof service.listHooks !== 'function') {
-                throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持记忆钩子（请升级 @hanpu5838/dsh-memory）');
+                throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持记忆钩子（请升级 @hanpu5838/recallnest）');
             }
             const action = args.action;
             const settings = typeof service.hookSettings === 'function' ? service.hookSettings() : undefined;
@@ -2158,7 +2158,7 @@ export function memoryHooksTool(opts: MemoryToolsOptions): ToolSpec<HooksArgs, H
                 if (code.trim() === '')
                     throw new MemoryToolError('HOOK_CODE_REQUIRED', 'save 需要 code（脚本源码）');
                 if (typeof service.saveHook !== 'function') {
-                    throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持记忆钩子（请升级 @hanpu5838/dsh-memory）');
+                    throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持记忆钩子（请升级 @hanpu5838/recallnest）');
                 }
                 const existing = args.id !== undefined && args.id !== '' ? findHook(service, args.id) : undefined;
                 const phase = args.phase ?? existing?.phase ?? 'before-save';
@@ -2261,7 +2261,7 @@ export function memoryHooksTool(opts: MemoryToolsOptions): ToolSpec<HooksArgs, H
             if (action === 'revoke-approval') {
                 const hook = findHook(service, args.id ?? '');
                 if (typeof service.revokeHookApproval !== 'function') {
-                    throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持撤销批准（请升级 @hanpu5838/dsh-memory）');
+                    throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持撤销批准（请升级 @hanpu5838/recallnest）');
                 }
                 const revoked = service.revokeHookApproval(hook.id);
                 const fresh = typeof service.getHook === 'function' ? service.getHook(hook.id) : undefined;
@@ -2277,7 +2277,7 @@ export function memoryHooksTool(opts: MemoryToolsOptions): ToolSpec<HooksArgs, H
                 const hook = findHook(service, args.id ?? '');
                 if (action === 'disable') {
                     if (typeof service.revokeHookApproval !== 'function') {
-                        throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持撤销批准（请升级 @hanpu5838/dsh-memory）');
+                        throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持撤销批准（请升级 @hanpu5838/recallnest）');
                     }
                     const revoked = service.revokeHookApproval(hook.id);
                     const fresh = typeof service.getHook === 'function' ? service.getHook(hook.id) : undefined;
@@ -2300,7 +2300,7 @@ export function memoryHooksTool(opts: MemoryToolsOptions): ToolSpec<HooksArgs, H
             }
             const hook = findHook(service, args.id ?? '');
             if (typeof service.runHookTrial !== 'function') {
-                throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持记忆钩子试跑（请升级 @hanpu5838/dsh-memory）');
+                throw new MemoryToolError('HOOKS_UNSUPPORTED', '当前 memory provider 不支持记忆钩子试跑（请升级 @hanpu5838/recallnest）');
             }
             const content = typeof args.content === 'string' && args.content.trim() !== ''
                 ? args.content
@@ -2365,7 +2365,7 @@ export function memoryCoreTool(opts: MemoryToolsOptions): ToolSpec<Record<string
             const agent = agentOf(exec);
             const action = typeof args.action === 'string' ? args.action : 'get';
             if (typeof service.coreSet !== 'function') {
-                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持核心记忆块（请升级 @hanpu5838/dsh-memory）'));
+                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持核心记忆块（请升级 @hanpu5838/recallnest）'));
             }
             if (action === 'get') {
                 const blocks: Record<string, {
@@ -2412,7 +2412,7 @@ export function memoryMaintainTool(opts: MemoryToolsOptions): ToolSpec<Record<st
         async execute(args) {
             const service = svc(opts);
             if (typeof service.runHousekeeping !== 'function') {
-                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持维护接口（请升级 @hanpu5838/dsh-memory）'));
+                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持维护接口（请升级 @hanpu5838/recallnest）'));
             }
             const result = service.runHousekeeping({ forcePurgeTombstones: args.purgeTombstones === true });
             return {
@@ -2466,7 +2466,7 @@ export function memoryLinkTool(opts: MemoryToolsOptions): ToolSpec<Record<string
         async execute(args, exec) {
             const service = svc(opts);
             if (typeof service.linkMemories !== 'function')
-                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持显式关联（请升级 @hanpu5838/dsh-memory）'));
+                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持显式关联（请升级 @hanpu5838/recallnest）'));
             const from = await resolveRecordId(service, args.from, agentOf(exec));
             const to = await resolveRecordId(service, args.to, agentOf(exec));
             const relation = typeof args.relation === 'string' && ['related', 'supports', 'contradicts', 'supersedes', 'caused_by', 'before', 'part_of'].includes(args.relation)
@@ -2495,7 +2495,7 @@ export function memoryTimelineTool(opts: MemoryToolsOptions): ToolSpec<Record<st
         async execute(args, exec) {
             const service = svc(opts);
             if (typeof service.timeline !== 'function')
-                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持时间线（请升级 @hanpu5838/dsh-memory）'));
+                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持时间线（请升级 @hanpu5838/recallnest）'));
             const events = service.timeline({
                 ...(typeof args.since === 'number' ? { since: args.since } : {}),
                 ...(typeof args.until === 'number' ? { until: args.until } : {}),
@@ -2518,7 +2518,7 @@ export function memoryPinTool(opts: MemoryToolsOptions): ToolSpec<Record<string,
         async execute(args, exec) {
             const service = svc(opts);
             if (typeof service.pinRecord !== 'function')
-                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持钉住（请升级 @hanpu5838/dsh-memory）'));
+                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持钉住（请升级 @hanpu5838/recallnest）'));
             const id = await resolveRecordId(service, args.id, agentOf(exec));
             const record = service.pinRecord(id, args.pinned !== false);
             return { id: record.id, pinned: (record as { pinned?: boolean }).pinned === true };
@@ -2535,7 +2535,7 @@ export function memoryDiffTool(opts: MemoryToolsOptions): ToolSpec<Record<string
         async execute(args, exec) {
             const service = svc(opts);
             if (typeof service.diffRecord !== 'function')
-                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持版本对比（请升级 @hanpu5838/dsh-memory）'));
+                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持版本对比（请升级 @hanpu5838/recallnest）'));
             const agent = agentOf(exec);
             const id = await resolveRecordId(service, args.id, agent);
             const result = service.diffRecord(id, agent);
@@ -2565,7 +2565,7 @@ export function memoryRepairTool(opts: MemoryToolsOptions): ToolSpec<Record<stri
         async execute(args) {
             const service = svc(opts);
             if (typeof service.repairStore !== 'function') {
-                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持修复接口（请升级 @hanpu5838/dsh-memory）'));
+                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持修复接口（请升级 @hanpu5838/recallnest）'));
             }
             const mode = args.mode === 'fix' ? 'fix' : 'check';
             const report = service.repairStore({
@@ -2601,12 +2601,12 @@ export function memoryInsightTool(opts: MemoryToolsOptions): ToolSpec<Record<str
         async execute(args, exec) {
             const service = svc(opts);
             if (typeof service.insightReport !== 'function') {
-                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持自省报告（请升级 @hanpu5838/dsh-memory）'));
+                throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持自省报告（请升级 @hanpu5838/recallnest）'));
             }
             const action = typeof args.action === 'string' ? args.action : 'report';
             if (action === 'associate') {
                 if (typeof service.associativeRecall !== 'function') {
-                    throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持自发联想（请升级 @hanpu5838/dsh-memory）'));
+                    throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持自发联想（请升级 @hanpu5838/recallnest）'));
                 }
                 const items = await service.associativeRecall();
                 const blocks = service.coreBlocks?.() ?? {};
@@ -2618,7 +2618,7 @@ export function memoryInsightTool(opts: MemoryToolsOptions): ToolSpec<Record<str
             }
             if (action === 'tick') {
                 if (typeof service.proactiveTick !== 'function') {
-                    throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持认知节律（请升级 @hanpu5838/dsh-memory）'));
+                    throw toolError(new MemoryToolError('UNSUPPORTED', '当前 provider 不支持认知节律（请升级 @hanpu5838/recallnest）'));
                 }
                 const tick = await service.proactiveTick();
                 const report = service.insightReport();

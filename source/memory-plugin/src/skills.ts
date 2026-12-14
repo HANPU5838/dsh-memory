@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const SKILLS_ROOT = fileURLToPath(new URL('../skills/', import.meta.url));
 const BUNDLED_SKILL_RANK = 600;
-const PROVIDER = 'dsh-memory';
+const PROVIDER = 'recallnest';
 interface SkillCandidate {
     name: string;
     description: string;
@@ -102,12 +102,12 @@ export function mountBundledSkills(ctx: {
         skills = undefined;
     }
     if (skills === undefined || typeof skills.registerProvider !== 'function') {
-        ctx.logger?.warn?.('dsh-memory: skills 服务尚未就绪，随包技能未注册（记忆功能不受影响）');
+        ctx.logger?.warn?.('recallnest: skills 服务尚未就绪，随包技能未注册（记忆功能不受影响）');
         return;
     }
     const names = skillNames();
     if (names.length === 0) {
-        ctx.logger?.warn?.(`dsh-memory: 没找到随包技能目录 ${SKILLS_ROOT}`);
+        ctx.logger?.warn?.(`recallnest: 没找到随包技能目录 ${SKILLS_ROOT}`);
         return;
     }
     const build = (): {
@@ -131,11 +131,11 @@ export function mountBundledSkills(ctx: {
     };
     try {
         if (typeof ctx.effect === 'function')
-            ctx.effect(() => skills!.registerProvider!(build), 'dsh-memory: bundled skills');
+            ctx.effect(() => skills!.registerProvider!(build), 'recallnest: bundled skills');
         else
             skills.registerProvider(build);
     }
     catch (error) {
-        ctx.logger?.warn?.(`dsh-memory: 随包技能未能注册:${error instanceof Error ? error.message : String(error)}`);
+        ctx.logger?.warn?.(`recallnest: 随包技能未能注册:${error instanceof Error ? error.message : String(error)}`);
     }
 }

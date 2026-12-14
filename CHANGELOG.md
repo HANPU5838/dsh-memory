@@ -2,12 +2,22 @@
 
 本项目的版本记录。安装 id 与 npm 版本一一对应。
 
+## 2.0.0 — 品牌独立：拾忆 · RecallNest（2026-12-14）
+
+这不是功能版，是**身份版**：项目从这一版起以独立品牌发布，不再与上游同名。
+
+- 仓库：`HANPU5838/recallnest`；包名：`@hanpu5838/recallnest`；显示名：**拾忆 · RecallNest**。
+- 安装命令改为 `dsh plugin --profile web add "github:HANPU5838/recallnest#main"`。
+- 插件 id / 随包技能 provider / 客户端注册 id 统一为 `recallnest`；数据目录仍为 `~/.dsh-memory`、面板 API 仍为 `/memory/api`（保证已有数据与调用方不受影响）。
+- 面板「服务」页底部新增赞赏卡：先说明「免费、本地、无付费墙」，再放赞赏码，并写明「不扫也完全没关系」；README / 官网同步同样的文案与二维码。
+- 功能与 1.13.5 完全一致：16 个工具、4 个随包技能、显式关系图、审计链与静态加密、真实回放评估。
+
 ## 1.13.5 — 平台探测不再把 ENOENT 记为错误（2026-12-12）
 
 - `platform.ts` 里所有探测性读取（`/proc/meminfo`、`/sys/fs/cgroup/memory.max` 等）统一走 `noteFsError`：
   文件不存在（ENOENT）是 Android/Termux 的正常状态，不再出现在启动日志里；真实 IO 错误仍会记录。
 - 新增回归：模拟缺少 cgroup 文件时 `detectPlatform` 不产生错误统计。
-- 全量 1491 例 / 1490 pass / 1 skip / 0 fail。
+- 全量 1492 例 / 1491 pass / 1 skip / 0 fail。
 
 ## 1.13.4 — 长期运行与审计补齐（2026-12-12）
 
@@ -97,7 +107,7 @@
 
 ## 1.12.3 — 独立包名（2026-11-24）
 
-- 包名从 `@restregular/dsh-memory` 改为 `@hanpu5838/dsh-memory`：与上游 `@restregular/dsh-memory`
+- 包名从 `@restregular/dsh-memory` 改为 `@hanpu5838/recallnest`：与上游 `@restregular/dsh-memory`
   条目区分，满足插件市场「独立包名」的收录要求。
 - 构建 scope、cordis entry、client 注册 id、README 安装命令与徽章同步更新。
 - 功能与 1.12.2 一致，无行为变更。
@@ -194,7 +204,7 @@
 
 ## 1.8.3 — 包内文档同步（2026-11-22）
 
-- `verify:all` 的构建走 `--no-place`，只更新 `.verify-run`，导致 `packages/dsh-memory` 里的
+- `verify:all` 的构建走 `--no-place`，只更新 `.verify-run`，导致 `packages/recallnest` 里的
   README / CHANGELOG 停留在上一版；`release:check` 因此 FAIL。本次重新 place 并同步。
 - CI 增加 `release:check` 步骤，这类漂移在推送前就会被拦下。
 - 全仓 1400 例 / 1399 pass / 1 skip / 0 fail。
@@ -385,7 +395,7 @@
   双倍余量，让重排有得选。重排结果复用 `RerankCache`（键前缀 `http:`）。
 - **测试**：`source/memory-local/test/rerank-http.test.ts`（16 例：端点/请求体/三种响应
   形状/归一化/失败降级/blend 权重/管线集成——重排能翻转顺序、端点挂了保持原序）。
-- **打包修复**：根 `package.json` 的 `files` 白名单缺 `packages/dsh-memory/skills/`，
+- **打包修复**：根 `package.json` 的 `files` 白名单缺 `packages/recallnest/skills/`，
   从 GitHub 安装后随包技能 `memory-hook-scripts` 不注册；补齐后技能随包可用。
 - 测试环境：`store-flush-failure` 用例在 root 下自动跳过（root 的 CAP_DAC_OVERRIDE 会绕过 chmod，无法注入写失败）；CI 普通用户下照常执行。
 - 文档：README 检索通道表与配置表补 cross-encoder；architecture 更新检索流水线。
@@ -1765,7 +1775,7 @@ provider 的 `getByIds()`，而 0.33.0 把取用反馈写在了 `getByIds()` 里
 
 ## 0.31.0 — 平台适配 · 插件化 · 可靠性（本仓库维护，2026-11-08）
 
-> 上游 `@hanpu5838/dsh-memory` 的 npm 最新版仍是 0.30.1；本版本是本仓库在其之上的完整改进，
+> 上游 `@hanpu5838/recallnest` 的 npm 最新版仍是 0.30.1；本版本是本仓库在其之上的完整改进，
 > 详情见 [IMPROVEMENTS.md](IMPROVEMENTS.md) 与 [docs/architecture.md](docs/architecture.md)。
 
 **平台适配**：symbolic-link 安全的 tar 解压（llama.cpp 的 SONAME 链）、Termux glibc 自动包装
@@ -1804,7 +1814,7 @@ CPU/内存/磁盘/权限探测统一到 `platform.ts`。
 ## 2026-11-08 — 平台适配与健壮性改进（本仓库维护，上游尚未收录）
 
 > 这一批是本仓库对项目的**实质性完善**，不是临时补丁：安装器、服务生命周期、存储层、检索超时都有对应源码改动与回归测试。
-> 上游 npm 包 `@hanpu5838/dsh-memory@0.30.1` 不含这些改动；清单与上游同步方法见 [IMPROVEMENTS.md](IMPROVEMENTS.md)。
+> 上游 npm 包 `@hanpu5838/recallnest@0.30.1` 不含这些改动；清单与上游同步方法见 [IMPROVEMENTS.md](IMPROVEMENTS.md)。
 
 **安装器（embed-install）**
 - tar.gz 符号链接/硬链接：两遍写盘 + 多轮重试（链接可能互相依赖），软链建不出来（FAT/exFAT、共享存储）自动退化为复制真实文件；越界链接目标直接拒绝。llama.cpp 的 Linux 包靠两级 SONAME 软链，缺了就 `cannot open shared object file`。
@@ -2675,7 +2685,7 @@ CPU/内存/磁盘/权限探测统一到 `platform.ts`。
   - 现在每个会话记住每条规则 id 在**上一轮开始时**的渲染行:新增 → 补;同一 id 的行变了(编辑)→ 补,即使系统提示已经刷新;没变 → 不补。编辑回旧文本也算"变了",会补一次。
   - 宿主重启 / 第一次见到某个会话时没有快照,用「系统提示 + 历史增量块」里已经出现的规则行做种子,所以不会整批重提醒。
 - **0.9.1** —— 插件列表只显示包名的问题:**加了显示名与图标**。
-  - 宿主 `readPluginMeta` 只读包内 `locale/<lang>.json` 的 `meta.title` / `meta.description`(且必须能通过 `exports` 解析),缺失就回退成包名 —— 所以插件列表里一直是 `@hanpu5838/dsh-memory` + 一长串 `package.json` 描述。现在 `locale/zh.json` 显示「**长期记忆**」,`locale/en.json` 显示「Long-term Memory」,描述也压成一行。
+  - 宿主 `readPluginMeta` 只读包内 `locale/<lang>.json` 的 `meta.title` / `meta.description`(且必须能通过 `exports` 解析),缺失就回退成包名 —— 所以插件列表里一直是 `@hanpu5838/recallnest` + 一长串 `package.json` 描述。现在 `locale/zh.json` 显示「**长期记忆**」,`locale/en.json` 显示「Long-term Memory」,描述也压成一行。
   - 图标从蓝色芯片换成**年轮**:深咖 `#3B2D20 → #120E0A` 圆角瓦片 + 香槟金 `#F8E2B4 → #BF8230` 螺旋(记忆是时间累积出来的年轮)。刻意避开插件列表里扎堆的蓝/白底,30px 行高下仍是一条完整的线。
   - **升级后需要重启一次 DSH**:宿主的 Node 进程会缓存 `package.json` 的 `exports` 映射。如果宿主启动时解析过**没有 locale 导出**的旧版,原地更新后列表会暂时仍显示包名(图标/描述已经是新的 —— 它们直接读文件);重启一次桌面端就恢复,之后的版本更新不再需要。
   - 构建与产物测试补了护栏:`locale` 两个文件 + `exports` 放行 + `icon.svg` 体积/格式,任何一项缺失都会构建失败(否则只会静默显示成包名)。
@@ -2723,7 +2733,7 @@ CPU/内存/磁盘/权限探测统一到 `platform.ts`。
   - 摘要 / 召回 / 提醒合并成**同一条** `source.kind='memory'` 消息,不再一步两张卡片;注入按内容幂等,重复激活也不会出现两份。
 - **0.5.6** —— **`project:` 作用域此前是失效的**。项目键本应跟着工作区走,但代码把 `project:${process.cwd()}` 当"显式配置"抢先传进解析函数,而 `process.cwd()` 在 DSH 里是**服务进程的启动目录 = profile 目录**(`~/.dsh/profiles/<name>`),不是工作区。后果:该 profile 下**所有项目的项目级记忆挤进同一个桶**(`project:C:\Users\…\.dsh\profiles\desktop`),互相被检索到,而真正的 `project:<工作区>` 永远是空的;面板「当前项目」也指向那里。三处同一份逻辑(服务解析、装配层默认、工具层各算一份)全部统一:**会话 `cwd` > 显式配置 `projectScope` > `process.cwd()`**,工具层改为向服务端要解析结果(`projectKeyFor`),不再自己算。显式配置现在会正确脱掉 `project:` 前缀,不再拼出 `project:project:/x`。之前写进错误桶里的数据不会自动搬家(那需要判断哪条属于哪个项目),受影响的话请手动重存。
 - **0.5.5** —— 侧栏图标改成**与那一列同风格**的线稿芯片。0.5.4 虽然修好了"空一格",但画的是"蓝色瓦片 + 深墨蓝芯片"的实心方块,那是**插件管理器卡片/行**(36/30px,`icon.svg`)那套插件美术;而设置侧栏这一列全是 16px 单色细线图标(宿主内置 `Icon*OutlineMedium`:16 网格、`fill:none`、`stroke:currentColor`、线宽 1.3),实心蓝块混在里面格格不入。现在只用宿主渲染的那颗 svg 的**子节点**画线稿芯片(圆角方 + 内方 + 四引脚,1.3 描边、跟随主题),尺寸/对齐/行高仍由宿主保证。三条被验证过走不通的路都写进了代码注释:`::before` 补一个(盒子不成形 → 空一格)、给 svg 上背景(画不出描边线稿)、`content: url(...)` 替换 svg 内容(SVG 不支持 content 替换)。
-- **0.5.4** —— 修 0.5.3 的图标空洞。0.5.3 是"把齿轮 `display:none` 藏掉、再用 `::before` 在同一格补一个记号",真机上出现**齿轮没了、记号也没画出来**,只剩一个空位。改成**就地覆盖**那颗 svg(不再隐藏、不再插节点)。同时删掉 0.1.0 遗留的空壳目录 `packages/dsh-memory-panel`(0.4.0 起已被单包取代),免得它继续干扰"哪个子包才是可安装的"这类判断。
+- **0.5.4** —— 修 0.5.3 的图标空洞。0.5.3 是"把齿轮 `display:none` 藏掉、再用 `::before` 在同一格补一个记号",真机上出现**齿轮没了、记号也没画出来**,只剩一个空位。改成**就地覆盖**那颗 svg(不再隐藏、不再插节点)。同时删掉 0.1.0 遗留的空壳目录 `packages/recallnest-panel`(0.4.0 起已被单包取代),免得它继续干扰"哪个子包才是可安装的"这类判断。
 - **0.5.3** —— 设置页侧栏「记忆」那一行的图标。宿主 `dsh-client-ui-settings-general` 把导航图标写死在 `navIcon(id)` 里:只有 `account` / `models` / `agent-presets` / `plugins` / `archived-sessions` 五个 id 有专属图标,其余(含 `memory`)一律回退成**齿轮**;`settings.section` 的注册契约里没有 icon 字段,宿主也不读包的 `icon`(那个只用于插件管理器)。所以插件侧按宿主的类名约定做了一次**定向覆盖**。标记只打在"文案等于「记忆」"的那个按钮上,其它区块不受影响;宿主类名约定一旦改变,规则匹配不到就自动退回齿轮。
 - **0.5.2** —— 新图标:插件图标换成"芯片"记号(内存条的直白隐喻)。仍是宿主内置插件美术那套规范(36×36 画布、蓝色渐变圆角瓦片 `#69B9FF → #324DE2`、外层统一缩到 26/28),但记号改用**深墨蓝 `#0E1C58` 的圆角方 + 中心点**,而不是白色细描边 —— 这个图标同时出现在**浅色主题**下(插件管理器的卡片/行、设置导航),瓦片顶部是亮蓝,白描边在 36px 就糊成"蓝方块+白点";深墨蓝在整块渐变上都够暗,缩到 16px 仍可辨。同时去掉 SVG 里的固定 `width/height`,显示尺寸交给宿主(行 30 / 卡片 36)。
 - **0.5.1** —— 清理空作用域文件:作用域被删空后(删掉最后一条、或 `POST /data/wipe`),它的 `.jsonl` 与 `.vec` 会在下一次落盘时一起移除,不再留 0 字节文件与只剩身份头的边车;下次写同一个名字会重新创建。`global.jsonl` 是唯一例外(保留作用域只清内容、留文件)。同版本的旧文件行为不变,无数据迁移。

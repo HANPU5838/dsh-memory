@@ -1,5 +1,5 @@
 /**
- * 把四个源半边打成一个 npm 包:`@scope/dsh-memory`(单包单入口)。
+ * 把四个源半边打成一个 npm 包:`@scope/recallnest`(单包单入口)。
  *
  *   node tools/build-single-package.mjs --scope @hanpu5838 [--version 0.2.0]
  *        [--out .build/single] [--repo https://github.com/...] [--no-place]
@@ -55,9 +55,9 @@ const OUT = resolve(ROOT, arg('out', '.build/single'))
 const REPO_URL = arg('repo', '')
 const HOST_MODULES = arg('host-modules', process.env.DSH_HOST_MODULES ?? '')
 const PLACE = !has('no-place')
-const PLACE_DIR = join(ROOT, 'packages', 'dsh-memory')
+const PLACE_DIR = join(ROOT, 'packages', 'recallnest')
 const LEGACY_DIR = join(ROOT, 'packages', 'dsh-memory-panel')
-const NAME = `${SCOPE}/dsh-memory`
+const NAME = `${SCOPE}/${arg('basename', 'recallnest')}`
 
 const emitted = []
 
@@ -169,7 +169,7 @@ const PATCH = `# ${NAME} bundle patch: 单包单入口 —— provider + 模型�
 # 提供 client bundle(见 dsh-client-modules reconcilePackage)。纯 insert、不带
 # config,是为了让这一行可被宿主热挂载(带 config 只能重启生效)。
 - insert:
-    - id: dsh-memory
+    - id: recallnest
       name: '${NAME}'
 `
 
@@ -266,7 +266,7 @@ writeJson(join(OUT, 'package.json'), {
   },
   ...(REPO_URL
     ? {
-        repository: { type: 'git', url: REPO_URL.startsWith('git+') ? REPO_URL : `git+${REPO_URL}`, directory: 'packages/dsh-memory' },
+        repository: { type: 'git', url: REPO_URL.startsWith('git+') ? REPO_URL : `git+${REPO_URL}`, directory: 'packages/recallnest' },
         homepage: `${REPO_URL.replace(/^git\+/, '').replace(/\.git$/, '')}#readme`,
         bugs: { url: `${REPO_URL.replace(/^git\+/, '').replace(/\.git$/, '')}/issues` },
       }
@@ -276,7 +276,7 @@ writeJson(join(OUT, 'package.json'), {
   contributors: [{ name: 'HANPU5838', url: 'https://github.com/HANPU5838' }],
   // 作用域包默认是私有可见性,发 npm 必须显式 public —— 写进包里,`npm publish` 不加参数也不会错。
   publishConfig: { access: 'public' },
-  keywords: ['dsh-plugin', 'deepseek-harness', 'memory', 'bge-m3', 'embeddings', 'recall', 'panel'],
+  keywords: ['dsh-category-memory', 'dsh-plugin', 'deepseek-harness', 'memory', 'bge-m3', 'embeddings', 'recall', 'panel'],
   engines: { node: '>=22.13.0' },
   license: 'MIT',
 })
@@ -317,7 +317,7 @@ if (meta.dsh?.client?.platform !== 'web') { console.error('PACKAGE FAIL: missing
 if (meta.exports?.['./client'] !== './lib/client.js') { console.error('PACKAGE FAIL: missing exports["./client"]'); bad++ }
 // 显示名 / 描述:宿主只读包内 locale/<lang>.json,而且必须能通过 exports 解析到
 // (Node ESM 解析)。缺任何一步都**静默**回退成包名 / package.json description ——
-// 插件列表里就还是 @hanpu5838/dsh-memory 那一长串。
+// 插件列表里就还是 @hanpu5838/recallnest 那一长串。
 for (const lang of ['en', 'zh']) {
   const file = join(OUT, 'locale', `${lang}.json`)
   if (!existsSync(file)) { console.error(`LOCALE FAIL: missing locale/${lang}.json`); bad++; continue }

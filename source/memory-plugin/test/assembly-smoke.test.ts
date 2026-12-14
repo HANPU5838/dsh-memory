@@ -18,7 +18,7 @@ registerHooks({
         return nextResolve(specifier, context);
     },
 });
-const { apply } = await import(new URL('../../../packages/dsh-memory/lib/index.js', import.meta.url).href);
+const { apply } = await import(new URL('../../../packages/recallnest/lib/index.js', import.meta.url).href);
 function fakeCtx() {
     const tools = [];
     const routes = [];

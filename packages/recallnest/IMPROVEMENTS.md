@@ -1,9 +1,14 @@
 # 本仓库的改进清单
 
 > 原作者：**RestRegular**（原始项目 [RestRegular/dsh-memory](https://github.com/RestRegular/dsh-memory)，MIT，版权与署名保留）。
-> 本项目 **[HANPU5838/dsh-memory](https://github.com/HANPU5838/dsh-memory)** 是独立维护版：
+> 本项目 **[HANPU5838/recallnest](https://github.com/HANPU5838/recallnest)** 是独立维护版：
 > 以下为自维护以来的完整改进清单（每一项都有源码改动 + 回归测试，不是临时补丁），
 > 安装、发布、更新**只以本仓库为准**。
+
+## 2.0.0
+
+- 品牌独立为拾忆 · RecallNest：仓库 HANPU5838/recallnest、包名 @hanpu5838/recallnest；插件 id / 技能 provider 统一 recallnest；数据目录与面板 API 保持不变。
+- 面板/README/官网新增赞赏卡（先文案后二维码，明示不扫也没关系）。
 
 ## 1.13.5
 
@@ -44,7 +49,7 @@
 
 ## 1.12.3
 
-- 包名改为 `@hanpu5838/dsh-memory`，与上游条目区分，满足插件市场独立包名要求；功能与 1.12.2 一致。
+- 包名改为 `@hanpu5838/recallnest`，与上游条目区分，满足插件市场独立包名要求；功能与 1.12.2 一致。
 
 ## 1.12.2
 
@@ -213,7 +218,7 @@
   常量分布退化为 0.5 —— 避免 clamp 把整批分数抹平导致重排失效。
 - **16 例回归测试**：端点补全、请求体、三种响应形状、越界索引、归一化、失败降级、
   权重融合，以及两条管线集成（重排翻转顺序 / 端点失败保持原序）。
-- **打包修复**：根 `package.json` 的 `files` 补 `packages/dsh-memory/skills/`，
+- **打包修复**：根 `package.json` 的 `files` 补 `packages/recallnest/skills/`，
   修复「从 GitHub 安装后随包技能缺失」。
 - **测试环境**：`flush 写盘失败` 用例在 root 下 skip（root 绕过权限位），
   让本机 `verify:all` 与 CI 结论一致。
@@ -445,8 +450,8 @@
   Personalized PageRank），把实体桥接的多跳记忆补进检索；作为 RRF 额外通道，默认开启、
   参数可调、可整体关闭；只对当前可见记录建图，不绕过屏蔽/归档/权限。
 - **召回可观测**：`memory/recalled` 事件带 `graphExpanded` 计数。
-- **唯一维护源**：README / architecture / IMPROVEMENTS 全部指向 HANPU5838/dsh-memory，
-  安装与更新只走 `github:HANPU5838/dsh-memory`；移除「从上游同步」流程说明。
+- **唯一维护源**：README / architecture / IMPROVEMENTS 全部指向 HANPU5838/recallnest，
+  安装与更新只走 `github:HANPU5838/recallnest`；移除「从上游同步」流程说明。
 
 ## 0.57–0.61（本仓库自维护版相对 0.56 的变更）
 
@@ -607,14 +612,14 @@ memory/record-forgotten{ scope, ids }
 ## 二、如何构建与安装
 
 ```bash
-git clone https://github.com/HANPU5838/dsh-memory
+git clone https://github.com/HANPU5838/recallnest
 node tools/build-single-package.mjs --scope @hanpu5838 --version 0.30.1 \
-  --repo https://github.com/HANPU5838/dsh-memory
-# 把 packages/dsh-memory/ 覆盖进 DSH profile：
-#   <profile>/node_modules/@hanpu5838/dsh-memory/
+  --repo https://github.com/HANPU5838/recallnest
+# 把 packages/recallnest/ 覆盖进 DSH profile：
+#   <profile>/node_modules/@hanpu5838/recallnest/
 ```
 
-> DSH 实际加载的是 `packages/dsh-memory/lib/**`，只改 `source/` 不构建不生效。
+> DSH 实际加载的是 `packages/recallnest/lib/**`，只改 `source/` 不构建不生效。
 
 ## 二之三、0.32.0 —— 语义认知层 · 检索整形 · 嵌入性能（2026-11-10）
 
@@ -803,7 +808,7 @@ cognitive:
 ## 三、版本与发布（本仓库）
 
 本仓库是唯一维护源（代码 / Release / Issue / 安装 / 更新）：
-**https://github.com/HANPU5838/dsh-memory**
+**https://github.com/HANPU5838/recallnest**
 
 ```bash
 # 版本号：package.json 的 version + build/verify scripts 三处 + CHANGELOG 新条目
@@ -811,7 +816,7 @@ npm run build && npm test && npm run verify:all
 git commit -am "release: v<新版本>" && git tag -a v<新版本> -m "v<新版本>" && git push origin main --tags
 ```
 
-安装与更新只使用 `github:HANPU5838/dsh-memory`；升级走「先移除再安装」的热更新路径，
+安装与更新只使用 `github:HANPU5838/recallnest`；升级走「先移除再安装」的热更新路径，
 记忆数据不受影响。
 
 ## 四、已知但本次未做

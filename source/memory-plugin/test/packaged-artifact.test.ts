@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const PKG = join(ROOT, 'packages', 'dsh-memory');
+const PKG = join(ROOT, 'packages', 'recallnest');
 function need(file) {
     const path = join(PKG, file);
     assert.ok(existsSync(path), `${file} 不存在 —— 先跑 npm run build`);
@@ -30,7 +30,7 @@ test('0.102.0：产物版本与根 package.json 版本一致', () => {
     const root = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
     const packed = JSON.parse(need('package.json'));
     assert.equal(packed.version, root.version, '产物版本落后于仓库版本——先跑 npm run build');
-    assert.equal(packed.name, '@hanpu5838/dsh-memory');
+    assert.equal(packed.name, '@hanpu5838/recallnest');
 });
 test('单包声明:一个包同时带 host patch 与 client bundle', () => {
     const meta = JSON.parse(need('package.json'));
@@ -60,8 +60,8 @@ test('客户端 bundle 的注册 id 等于包名', () => {
 test('插件列表里显示中文名 / 描述,而不是包名', () => {
     const meta = JSON.parse(need('package.json'));
     const expected = [
-        ['zh', '记忆系统'],
-        ['en', 'Memory System'],
+        ['zh', '拾忆 · RecallNest'],
+        ['en', 'RecallNest'],
     ] as const;
     for (const [lang, title] of expected) {
         assert.equal(meta.exports?.[`./locale/${lang}.json`], `./locale/${lang}.json`, `exports 必须导出 locale/${lang}.json`);

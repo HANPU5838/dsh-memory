@@ -1,30 +1,30 @@
 {
-  "name": "@hanpu5838/dsh-memory",
-  "version": "1.13.5",
+  "name": "@hanpu5838/recallnest",
+  "version": "2.0.0",
   "private": true,
-  "description": "DeepSeek Harness 记忆系统（单包单入口）：16 个工具 + 4 个随包技能，JSONL 存储 + 本地向量检索（BGE-M3）+ 显式关系图 + 审计链与静态加密 + 自动召回注入 + 管理面板。",
-  "icon": "./packages/dsh-memory/icon.png",
+  "description": "RecallNest · 拾忆（本地长期记忆）（单包单入口）：16 个工具 + 4 个随包技能，JSONL 存储 + 本地向量检索（BGE-M3）+ 显式关系图 + 审计链与静态加密 + 自动召回注入 + 管理面板。",
+  "icon": "./packages/recallnest/icon.png",
   "type": "module",
   "exports": {
-    ".": "./packages/dsh-memory/lib/index.js",
-    "./client": "./packages/dsh-memory/lib/client.js",
-    "./locale/en.json": "./packages/dsh-memory/locale/en.json",
-    "./locale/zh.json": "./packages/dsh-memory/locale/zh.json",
+    ".": "./packages/recallnest/lib/index.js",
+    "./client": "./packages/recallnest/lib/client.js",
+    "./locale/en.json": "./packages/recallnest/locale/en.json",
+    "./locale/zh.json": "./packages/recallnest/locale/zh.json",
     "./package.json": "./package.json"
   },
   "files": [
-    "packages/dsh-memory/lib/",
-    "packages/dsh-memory/locale/",
-    "packages/dsh-memory/skills/",
-    "packages/dsh-memory/cordis.patch.yml",
-    "packages/dsh-memory/icon.png",
-    "packages/dsh-memory/README.md",
-    "packages/dsh-memory/CHANGELOG.md",
-    "packages/dsh-memory/LICENSE"
+    "packages/recallnest/lib/",
+    "packages/recallnest/locale/",
+    "packages/recallnest/skills/",
+    "packages/recallnest/cordis.patch.yml",
+    "packages/recallnest/icon.png",
+    "packages/recallnest/README.md",
+    "packages/recallnest/CHANGELOG.md",
+    "packages/recallnest/LICENSE"
   ],
   "dsh": {
     "bundle": {
-      "patch": "./packages/dsh-memory/cordis.patch.yml"
+      "patch": "./packages/recallnest/cordis.patch.yml"
     },
     "client": {
       "inject": [
@@ -51,7 +51,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/HANPU5838/dsh-memory"
+    "url": "git+https://github.com/HANPU5838/recallnest"
   },
   "keywords": [
     "dsh-plugin",
@@ -60,16 +60,22 @@
     "bge-m3",
     "embeddings",
     "recall",
-    "panel"
+    "panel",
+    "dsh-category-memory",
+    "local-first",
+    "long-term-memory",
+    "agent-memory",
+    "knowledge-graph",
+    "offline"
   ],
   "engines": {
     "node": ">=22.13.0"
   },
   "license": "MIT",
   "scripts": {
-    "build": "node tools/build-single-package.mjs --scope @hanpu5838 --version 1.13.5 --repo https://github.com/HANPU5838/dsh-memory",
-    "build:split": "node tools/build-npm-packages.mjs --scope @hanpu5838 --version 0.1.0 --repo https://github.com/HANPU5838/dsh-memory --repo-dir packages/dsh-memory --out .build && node tools/place-built.mjs",
-    "verify": "node tools/build-single-package.mjs --scope @hanpu5838 --version 1.13.5 --out .verify --no-place",
+    "build": "node tools/build-single-package.mjs --scope @hanpu5838 --version 2.0.0 --repo https://github.com/HANPU5838/recallnest",
+    "build:split": "node tools/build-npm-packages.mjs --scope @hanpu5838 --version 0.1.0 --repo https://github.com/HANPU5838/recallnest --repo-dir packages/recallnest --out .build && node tools/place-built.mjs",
+    "verify": "node tools/build-single-package.mjs --scope @hanpu5838 --version 2.0.0 --out .verify --no-place",
     "verify:split": "node tools/verify-installed-packages.mjs . --scope @hanpu5838",
     "test": "node --experimental-strip-types --test source/*/test/*.test.ts",
     "doctor": "node --experimental-strip-types tools/doctor.mjs",
@@ -85,9 +91,9 @@
     "typecheck": "tsc -p tsconfig.json",
     "eval:real": "node --experimental-strip-types tools/eval-real.mjs"
   },
-  "homepage": "https://github.com/HANPU5838/dsh-memory#readme",
+  "homepage": "https://hanpu5838.github.io/recallnest/",
   "bugs": {
-    "url": "https://github.com/HANPU5838/dsh-memory/issues"
+    "url": "https://github.com/HANPU5838/recallnest/issues"
   },
   "author": "RestRegular (original author)",
   "contributors": [

@@ -15,7 +15,7 @@
 - 不需要安装任何运行时依赖；仓库没有 `node_modules` 依赖树
 
 ```bash
-git clone https://github.com/HANPU5838/dsh-memory.git
+git clone https://github.com/HANPU5838/recallnest.git
 cd dsh-memory
 node --version
 ```
@@ -29,11 +29,11 @@ node --version
 | `source/memory-panel` | 面板服务端与 HTTP 接口 |
 | `source/memory-plugin` | DSH 插件入口与工具注册 |
 | `source/tool-memory` | 11 个 `memory_*` 工具 |
-| `packages/dsh-memory/lib` | **构建产物**（`npm run build` 生成，不要手改） |
+| `packages/recallnest/lib` | **构建产物**（`npm run build` 生成，不要手改） |
 | `tools/` | 构建、验收、评测、体检脚本 |
 | `docs/` | 架构、基准、对比、验收文档 |
 
-`source/` 是唯一的事实来源；`packages/dsh-memory/lib` 由 `npm run build` 从 `source/` 生成，
+`source/` 是唯一的事实来源；`packages/recallnest/lib` 由 `npm run build` 从 `source/` 生成，
 源码与产物不同步是本项目最容易犯的错——PR 前请重跑构建。
 
 ## 提交前自检

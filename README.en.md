@@ -1,30 +1,30 @@
 <div align="center">
 
-# DSH Memory
+# RecallNest
 
-**Local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
+**RecallNest — local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
-[![version](https://img.shields.io/badge/version-v1.13.5-4B9CD3.svg)](https://github.com/HANPU5838/dsh-memory/releases)
-[![ci](https://github.com/HANPU5838/dsh-memory/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/dsh-memory/actions/workflows/ci.yml)
-[![stars](https://img.shields.io/github/stars/HANPU5838/dsh-memory?style=flat&color=DAA520)](https://github.com/HANPU5838/dsh-memory/stargazers)
+[![version](https://img.shields.io/badge/version-v2.0.0-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
+[![ci](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml)
+[![stars](https://img.shields.io/github/stars/HANPU5838/recallnest?style=flat&color=DAA520)](https://github.com/HANPU5838/recallnest/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
 
 **[Install](#install-in-30-seconds) · [Features](#why-it-is-a-real-memory-system) · [Configuration](#configuration) · [Tools](#the-sixteen-tools) · [Comparison](docs/comparison.md) · [Changelog](CHANGELOG.md)**
 
-[中文](README.md) · **English** · [Website](https://hanpu5838.github.io/dsh-memory/)
+[中文](README.md) · **English** · [Website](https://hanpu5838.github.io/recallnest/)
 
 </div>
 
-**Current version: v1.13.5** · [Release](https://github.com/HANPU5838/dsh-memory/releases) · [Changelog](CHANGELOG.md)
+**Current version: v2.0.0** · [Release](https://github.com/HANPU5838/recallnest/releases) · [Changelog](CHANGELOG.md)
 
 > This is the independently maintained edition of DSH Memory — the only source for code, releases,
-> issues, installs and updates. The package name `@hanpu5838/dsh-memory` exists to give this fork its own identity apart from the upstream `@restregular/dsh-memory`; it also satisfies the
+> issues, installs and updates. The package name `@hanpu5838/recallnest` exists to give this fork its own identity apart from the upstream `@restregular/dsh-memory`; it also satisfies the
 > DSH loader entry. The original author and the MIT license are preserved in full (see [LICENSE](LICENSE)).
 
 ## Install in 30 seconds
 
 ```bash
-dsh plugin --profile web add "github:HANPU5838/dsh-memory#main"
+dsh plugin --profile web add "github:HANPU5838/recallnest#main"
 ```
 
 Restart `dsh web` once. It works with **zero configuration**: without a vector backend it falls back to
@@ -32,7 +32,7 @@ pure lexical retrieval and makes no network requests. For semantic retrieval, op
 "Service" → "Vector service" and run the one-click installer (on Termux: `pkg install llama-cpp`,
 then the bge-m3 model is downloaded automatically).
 
-<img src="https://raw.githubusercontent.com/HANPU5838/dsh-memory/main/preview/memory-records.png" width="880" alt="DSH Memory panel · records">
+<img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/memory-records.png" width="880" alt="DSH Memory panel · records">
 
 ## What it is
 
@@ -50,7 +50,7 @@ conflicts — it is not an append-only pile of text.
 | Memory kinds | **9**: fact / decision / preference / procedure / note / rule / state / profile / reflection |
 | Scopes | global / project / session / custom, with per-scope grants and user approval |
 | Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
-| Verification | **1491 tests, 0 failures** (1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1492 tests, 0 failures** (1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 

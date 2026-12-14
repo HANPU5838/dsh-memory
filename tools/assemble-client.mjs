@@ -16,7 +16,7 @@
  * 作用域内,分片之间以及与 client.js 的其余部分共享同一套词法作用域。
  *
  * 同一份装配结果被三方共用,保证「测的就是发的」:
- *   ① `tools/build-single-package.mjs` 写 `packages/dsh-memory/lib/client.js`;
+ *   ① `tools/build-single-package.mjs` 写 `packages/recallnest/lib/client.js`;
  *   ② 面板的渲染测试在内存里装配后求值(见 test/client-render.test.ts);
  *   ③ 任何人手动跑 `node tools/assemble-client.mjs` 都能看到最终产物。
  *

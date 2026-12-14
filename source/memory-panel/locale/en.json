@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Memory System",
-    "description": "Local memory system: automatic recall, hard rules, seven memory tools (including proactive blocking and scope archiving), JSONL storage and local vector search."
+    "title": "RecallNest",
+    "description": "Local long-term memory: 16 tools, automatic recall, explicit relation graph, audit chain and at-rest encryption; JSONL storage + local vector search."
   }
 }

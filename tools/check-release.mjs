@@ -3,7 +3,7 @@
  * 发布链路检查（0.102.0）。
  *
  * 回答「这次发布能不能被用户装到」：版本 → 产物 → tag → Release → 本地插件，逐段核对。
- *  ① 根 package.json 版本 = 产物 packages/dsh-memory/package.json 版本；
+ *  ① 根 package.json 版本 = 产物 packages/recallnest/package.json 版本；
  *  ② `npm pack --dry-run` 的清单包含运行必需文件（lib/index.js、client、locale、icon…）；
  *  ③ 本地 git tag `v<version>` 存在（可选远端 tag）；
  *  ④ GitHub Release 存在（需要 gh，可 --offline 跳过）；
@@ -43,7 +43,7 @@ function run(cmd, cmdArgs, options = {}) {
 const root = JSON.parse(readFileSync('package.json', 'utf8'))
 const version = root.version
 const tag = `v${version}`
-const packedDir = join('packages', 'dsh-memory')
+const packedDir = join('packages', 'recallnest')
 const packed = JSON.parse(readFileSync(join(packedDir, 'package.json'), 'utf8'))
 
 // ① 版本一致
@@ -55,7 +55,7 @@ for (const name of ['README.md', 'CHANGELOG.md']) {
   const rootText = readFileSync(name, 'utf8')
   const packedText = readFileSync(join(packedDir, name), 'utf8')
   if (rootText === packedText) ok('文档一致', name)
-  else fail('文档一致', `${name} 根目录与 packages/dsh-memory/ 不一致（cp 同步后再发）`)
+  else fail('文档一致', `${name} 根目录与 packages/recallnest/ 不一致（cp 同步后再发）`)
 }
 
 // ② npm pack 清单
@@ -105,7 +105,7 @@ if (offline) {
 if (skipPlugin) {
   warn('本地插件版本', '--skip-plugin 已跳过')
 } else {
-  const installed = join(profile, 'node_modules', '@hanpu5838', 'dsh-memory', 'package.json')
+  const installed = join(profile, 'node_modules', '@hanpu5838', 'recallnest', 'package.json')
   if (!existsSync(installed)) {
     warn('本地插件版本', `未安装到 ${profile}（发布后执行 remove_bundle + install_bundle）`)
   } else {

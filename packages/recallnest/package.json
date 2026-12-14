@@ -1,6 +1,6 @@
 {
-  "name": "@hanpu5838/dsh-memory",
-  "version": "1.13.5",
+  "name": "@hanpu5838/recallnest",
+  "version": "2.0.0",
   "description": "DeepSeek Harness 记忆系统（单包单入口）：16 个工具 + 4 个随包技能，JSONL 存储 + 本地向量检索（BGE-M3）+ 显式关系图 + 审计链与静态加密 + 自动召回注入 + 管理面板。",
   "icon": "./icon.png",
   "type": "module",
@@ -52,12 +52,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/HANPU5838/dsh-memory",
-    "directory": "packages/dsh-memory"
+    "url": "git+https://github.com/HANPU5838/recallnest",
+    "directory": "packages/recallnest"
   },
-  "homepage": "https://github.com/HANPU5838/dsh-memory#readme",
+  "homepage": "https://github.com/HANPU5838/recallnest#readme",
   "bugs": {
-    "url": "https://github.com/HANPU5838/dsh-memory/issues"
+    "url": "https://github.com/HANPU5838/recallnest/issues"
   },
   "author": "RestRegular (original author)",
   "contributors": [
@@ -70,6 +70,7 @@
     "access": "public"
   },
   "keywords": [
+    "dsh-category-memory",
     "dsh-plugin",
     "deepseek-harness",
     "memory",

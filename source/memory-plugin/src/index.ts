@@ -5,7 +5,7 @@ import { apply as toolsApply, type ToolMemoryConfig } from '../tool-memory/src/a
 import { apply as injectApply, type MemoryInjectConfig } from '../memory-inject/src/apply.ts';
 import { apply as panelApply } from '../memory-panel/lib/index.js';
 import { mountBundledSkills } from './skills.ts';
-export const name = 'dsh-memory';
+export const name = 'recallnest';
 export interface MemoryPluginConfig extends MemoryLocalConfig {
     tools?: ToolMemoryConfig;
     inject?: MemoryInjectConfig;
@@ -19,7 +19,7 @@ function part(label: string, fn: () => void): void {
     }
     catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        console.warn(`[dsh-memory] ${label} 未能加载(已忽略,其余部分照常): ${message}`);
+        console.warn(`[recallnest] ${label} 未能加载(已忽略,其余部分照常): ${message}`);
     }
 }
 export function apply(ctx: Context, config: MemoryPluginConfig = {}): void {

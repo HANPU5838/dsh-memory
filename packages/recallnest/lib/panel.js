@@ -407,7 +407,7 @@ function auditPage(memory, query) {
         }
         if (typeof memory.injectAudit === 'function')
             return legacyAuditPage(memory, query);
-        throw new ApiError(503, 'AUDIT_UNAVAILABLE', 'provider 未提供注入审计接口（请升级 @hanpu5838/dsh-memory）');
+        throw new ApiError(503, 'AUDIT_UNAVAILABLE', 'provider 未提供注入审计接口（请升级 @hanpu5838/recallnest）');
     }
     catch (error) {
         if (error instanceof ApiError)
@@ -629,7 +629,7 @@ function analysisInputError(field, message) {
 function analysisMethod(memory, name) {
     const fn = memory?.[name];
     if (typeof fn !== 'function') {
-        throw new ApiError(501, 'NOT_SUPPORTED', `provider 未提供智能关系分析接口（${name}，请升级 @hanpu5838/dsh-memory）`);
+        throw new ApiError(501, 'NOT_SUPPORTED', `provider 未提供智能关系分析接口（${name}，请升级 @hanpu5838/recallnest）`);
     }
     return fn;
 }
@@ -776,7 +776,7 @@ async function handle(ctx, routePath, req, res) {
         discoverScopes(memory, store);
         if (method === 'GET' && path === '/visibility') {
             if (typeof memory.sessionVisibility !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供会话可见范围接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供会话可见范围接口（请升级 @hanpu5838/recallnest）');
             }
             const sessionId = (url.searchParams.get('session') ?? '').trim();
             if (sessionId === '')
@@ -787,7 +787,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/visibility') {
             if (typeof memory.setSessionVisibility !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供会话可见范围接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供会话可见范围接口（请升级 @hanpu5838/recallnest）');
             }
             const body = await readJsonBody(req);
             const sessionId = typeof body?.session === 'string' ? body.session.trim() : '';
@@ -831,7 +831,7 @@ async function handle(ctx, routePath, req, res) {
             }
             const rawBindings = body?.bindings;
             if (rawBindings !== undefined && typeof memory.setWorkspaceBindings !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供工作区绑定接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供工作区绑定接口（请升级 @hanpu5838/recallnest）');
             }
             const before = typeof memory.sessionVisibility === 'function' ? memory.sessionVisibility(sessionId) : null;
             memory.setSessionVisibility(sessionId, next);
@@ -861,7 +861,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/bindings') {
             if (typeof memory.setWorkspaceBindings !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供工作区绑定接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供工作区绑定接口（请升级 @hanpu5838/recallnest）');
             }
             const body = await readJsonBody(req);
             const sessionId = typeof body?.session === 'string' ? body.session.trim() : '';
@@ -884,7 +884,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'GET' && path === '/approvals') {
             if (typeof memory.pendingVisibilityApprovals !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供可见域审批接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供可见域审批接口（请升级 @hanpu5838/recallnest）');
             }
             const sessionId = (url.searchParams.get('session') ?? '').trim();
             const summary = url.searchParams.get('summary') === '1';
@@ -896,7 +896,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/approvals') {
             if (typeof memory.answerVisibilityApproval !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供可见域审批接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供可见域审批接口（请升级 @hanpu5838/recallnest）');
             }
             const body = await readJsonBody(req);
             const id = typeof body?.id === 'string' ? body.id.trim() : '';
@@ -918,7 +918,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'GET' && path === '/grants') {
             if (typeof memory.sessionGrants !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供会话授权接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供会话授权接口（请升级 @hanpu5838/recallnest）');
             }
             const sessionId = (url.searchParams.get('session') ?? '').trim();
             if (sessionId === '')
@@ -928,7 +928,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/grants') {
             if (typeof memory.revokeGrant !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供授权撤销接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供授权撤销接口（请升级 @hanpu5838/recallnest）');
             }
             const body = await readJsonBody(req);
             const sessionId = typeof body?.session === 'string' ? body.session.trim() : '';
@@ -1065,19 +1065,19 @@ async function handle(ctx, routePath, req, res) {
             const restore = body?.restore === true;
             if (restore) {
                 if (typeof memory.restoreScope !== 'function')
-                    throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供归档解除接口（请升级 @hanpu5838/dsh-memory）');
+                    throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供归档解除接口（请升级 @hanpu5838/recallnest）');
                 writeJson(res, { ok: true, value: { scope, restored: memory.restoreScope(scope) } });
                 return;
             }
             if (typeof memory.archiveScope !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供归档接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供归档接口（请升级 @hanpu5838/recallnest）');
             const entry = memory.archiveScope(scope, 'user', typeof body?.note === 'string' ? body.note : undefined);
             writeJson(res, { ok: true, value: { scope, entry } });
             return;
         }
         if (method === 'GET' && path === '/blocks') {
             if (typeof memory.listBlocks !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供屏蔽接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供屏蔽接口（请升级 @hanpu5838/recallnest）');
             }
             const sessionId = (url.searchParams.get('session') ?? '').trim();
             const workspace = (url.searchParams.get('workspace') ?? '').trim();
@@ -1099,7 +1099,7 @@ async function handle(ctx, routePath, req, res) {
             }
             if (body?.restore === true) {
                 if (typeof memory.unblock !== 'function')
-                    throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供解除屏蔽接口（请升级 @hanpu5838/dsh-memory）');
+                    throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供解除屏蔽接口（请升级 @hanpu5838/recallnest）');
                 const match = {
                     level,
                     key: target,
@@ -1112,7 +1112,7 @@ async function handle(ctx, routePath, req, res) {
                 return;
             }
             if (typeof memory.requestBlock !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供屏蔽接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供屏蔽接口（请升级 @hanpu5838/recallnest）');
             const workspacePath = workspace.startsWith('project:') ? workspace.slice('project:'.length) : workspace;
             const result = await memory.requestBlock(level === 'session'
                 ? { session: { header: { id: sessionId } } }
@@ -1261,7 +1261,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/scope-meta') {
             if (typeof memory.describeScope !== 'function' && typeof memory.renameScope !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供作用域编辑接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供作用域编辑接口（请升级 @hanpu5838/recallnest）');
             }
             const body = await readJsonBody(req);
             const scope = typeof body?.scope === 'string' ? body.scope.trim() : '';
@@ -1330,20 +1330,20 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'GET' && path === '/settings') {
             if (typeof memory.injectSettings !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供注入设置接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供注入设置接口（请升级 @hanpu5838/recallnest）');
             writeJson(res, { ok: true, value: memory.injectSettings() });
             return;
         }
         if (method === 'POST' && path === '/settings') {
             if (typeof memory.updateInjectSettings !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供注入设置接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供注入设置接口（请升级 @hanpu5838/recallnest）');
             const body = await readJsonBody(req);
             writeJson(res, { ok: true, value: memory.updateInjectSettings(body) });
             return;
         }
         if (method === 'GET' && path === '/hooks') {
             if (typeof memory.listHooks !== 'function') {
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供记忆钩子接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供记忆钩子接口（请升级 @hanpu5838/recallnest）');
             }
             const pending = typeof memory.hookPendingApproval === 'function';
             writeJson(res, {
@@ -1375,7 +1375,7 @@ async function handle(ctx, routePath, req, res) {
             }
             if (action === 'revoke-approval') {
                 if (typeof memory.revokeHookApproval !== 'function')
-                    throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供撤销批准接口（请升级 @hanpu5838/dsh-memory）');
+                    throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供撤销批准接口（请升级 @hanpu5838/recallnest）');
                 const id = typeof body.id === 'string' ? body.id : '';
                 if (id === '')
                     throw new ApiError(400, 'HOOK_ID_REQUIRED', 'id 不能为空');
@@ -1397,7 +1397,7 @@ async function handle(ctx, routePath, req, res) {
             }
             if (action === 'run') {
                 if (typeof memory.runHookTrial !== 'function')
-                    throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供记忆钩子试跑接口（请升级 @hanpu5838/dsh-memory）');
+                    throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供记忆钩子试跑接口（请升级 @hanpu5838/recallnest）');
                 const id = typeof body.id === 'string' ? body.id : '';
                 const content = typeof body.content === 'string' ? body.content : '';
                 if (content.trim() === '')
@@ -1459,7 +1459,7 @@ async function handle(ctx, routePath, req, res) {
         if (method === 'POST' && path === '/create') {
             const auditCreate = (record) => { try { memory.recordPanelAction?.('panel:create', { scope: record?.scope, id: record?.id }); } catch (error) { notePanelError('panel', error); } };
             if (typeof memory.createRecord !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供新建接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供新建接口（请升级 @hanpu5838/recallnest）');
             const body = await readJsonBody(req);
             const record = await memory.createRecord({
                 ...(typeof body.scope === 'string' ? { scope: body.scope } : {}),
@@ -1478,13 +1478,13 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'GET' && path === '/export') {
             if (typeof memory.exportAll !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供导出接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供导出接口（请升级 @hanpu5838/recallnest）');
             writeJson(res, { ok: true, value: memory.exportAll() });
             return;
         }
         if (method === 'POST' && path === '/import') {
             if (typeof memory.importRecords !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供导入接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供导入接口（请升级 @hanpu5838/recallnest）');
             const body = await readJsonBody(req);
             const result = await memory.importRecords(body);
             try { memory.recordPanelAction?.('panel:import', { imported: result.imported, skipped: result.skipped, rejected: result.rejected }); } catch (error) { notePanelError('panel', error); }
@@ -1516,19 +1516,19 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'GET' && path === '/embed/model') {
             if (typeof memory.modelsReport !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供模型清单接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供模型清单接口（请升级 @hanpu5838/recallnest）');
             writeJson(res, { ok: true, value: await memory.modelsReport(false) });
             return;
         }
         if (method === 'POST' && path === '/embed/model/refresh') {
             if (typeof memory.modelsReport !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供模型清单接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供模型清单接口（请升级 @hanpu5838/recallnest）');
             writeJson(res, { ok: true, value: await memory.modelsReport(true) });
             return;
         }
         if (method === 'POST' && path === '/embed/install') {
             if (typeof memory.installVectorBackend !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供自动安装接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供自动安装接口（请升级 @hanpu5838/recallnest）');
             const body = await readJsonBody(req);
             const override = {};
             if (typeof body.preset === 'string' && body.preset !== '')
@@ -1560,7 +1560,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/embed/install/cancel') {
             if (typeof memory.cancelVectorInstall !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供自动安装接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供自动安装接口（请升级 @hanpu5838/recallnest）');
             memory.cancelVectorInstall();
             console.log('[dsh-memory-panel] 取消下载本地向量服务');
             writeJson(res, { ok: true, value: { ...(await memory.embedServerStatus()) } });
@@ -1568,7 +1568,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/embed/uninstall') {
             if (typeof memory.uninstallVectorBackend !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供卸载接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供卸载接口（请升级 @hanpu5838/recallnest）');
             const out = memory.uninstallVectorBackend();
             console.log(`[dsh-memory-panel] 卸载向量服务 -> ${out.reason}，释放 ${(out.freedBytes / 1048576).toFixed(1)} MB`);
             writeJson(res, { ok: true, value: { ...out, ...(await memory.embedServerStatus()) } });
@@ -1576,7 +1576,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/embed/reindex') {
             if (typeof memory.reindexAll !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供向量重建接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供向量重建接口（请升级 @hanpu5838/recallnest）');
             const result = memory.reindexAll() ?? {};
             const total = typeof result.total === 'number' ? result.total : 0;
             console.log(`[dsh-memory-panel] 开始重建全部向量:${total} 条`);
@@ -1585,7 +1585,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/data/wipe') {
             if (typeof memory.wipeAllRecords !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供数据清理接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供数据清理接口（请升级 @hanpu5838/recallnest）');
             const body = await readJsonBody(req);
             if (String(body.confirm ?? '') !== 'delete')
                 throw new ApiError(400, 'CONFIRM_REQUIRED', '需要 confirm: "delete" 才执行删除');
@@ -1597,19 +1597,19 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'GET' && path === '/health') {
             if (typeof memory.healthReport !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供健康度接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供健康度接口（请升级 @hanpu5838/recallnest）');
             writeJson(res, { ok: true, value: memory.healthReport() });
             return;
         }
         if (method === 'GET' && path === '/conflicts') {
             if (typeof memory.listConflicts !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供冲突接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供冲突接口（请升级 @hanpu5838/recallnest）');
             writeJson(res, { ok: true, value: { conflicts: memory.listConflicts() } });
             return;
         }
         if (method === 'POST' && path === '/conflicts/resolve') {
             if (typeof memory.resolveConflictRecord !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供冲突解决接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供冲突解决接口（请升级 @hanpu5838/recallnest）');
             const body = await readJsonBody(req);
             const id = String(body.id ?? '');
             if (id === '')
@@ -1621,7 +1621,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/quarantine/release') {
             if (typeof memory.releaseQuarantine !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供隔离接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供隔离接口（请升级 @hanpu5838/recallnest）');
             const body = await readJsonBody(req);
             const id = String(body.id ?? '');
             if (id === '')
@@ -1633,13 +1633,13 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'GET' && path === '/backups') {
             if (typeof memory.listBackups !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供备份接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供备份接口（请升级 @hanpu5838/recallnest）');
             writeJson(res, { ok: true, value: { backups: memory.listBackups() } });
             return;
         }
         if (method === 'POST' && path === '/backups') {
             if (typeof memory.createBackup !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供备份接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供备份接口（请升级 @hanpu5838/recallnest）');
             const result = memory.createBackup();
             console.log(`[dsh-memory-panel] 创建本地备份 ${result.name}（${result.records} 条 / ${(result.bytes / 1024).toFixed(1)} KB）`);
             writeJson(res, { ok: true, value: result });
@@ -1647,7 +1647,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/backups/restore') {
             if (typeof memory.restoreBackup !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供备份接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供备份接口（请升级 @hanpu5838/recallnest）');
             const body = await readJsonBody(req);
             const name = String(body.name ?? '');
             if (name === '') {
@@ -2035,7 +2035,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/restore') {
             if (typeof memory.restoreRecord !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供恢复接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供恢复接口（请升级 @hanpu5838/recallnest）');
             const body = await readJsonBody(req);
             const id = String(body.id ?? '');
             if (id === '')
@@ -2049,7 +2049,7 @@ async function handle(ctx, routePath, req, res) {
         }
         if (method === 'POST' && path === '/consolidate') {
             if (typeof memory.consolidateNow !== 'function')
-                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供巩固接口（请升级 @hanpu5838/dsh-memory）');
+                throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供巩固接口（请升级 @hanpu5838/recallnest）');
             const out = memory.consolidateNow();
             store.scheduleFlush();
             writeJson(res, { ok: true, value: out });

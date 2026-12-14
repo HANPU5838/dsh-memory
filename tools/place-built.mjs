@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const pairs = [
-  [join(ROOT, '.build', 'core'), join(ROOT, 'packages', 'dsh-memory')],
+  [join(ROOT, '.build', 'core'), join(ROOT, 'packages', 'recallnest')],
 ]
 for (const [from, to] of pairs) {
   if (!existsSync(from)) {

@@ -4,7 +4,7 @@
  *
  * 它跑四层，任何一层失败都会让退出码非 0（可直接进 CI / pre-push hook）：
  *   1. 单元 / 集成测试（全量）
- *   2. 单包构建（source → packages/dsh-memory，签名/客户端 id/布局检查）
+ *   2. 单包构建（source → packages/recallnest，签名/客户端 id/布局检查）
  *   3. 面板 API 冒烟（用构建产物起一个临时记忆库，真打 16 个关键接口）
  *   4. 向量后端实测（若本机有在跑的 llama-server：探活 + 真算一次 1024 维向量）
  *

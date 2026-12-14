@@ -5,7 +5,7 @@ import { apply as toolsApply,                       } from './tools/apply.js';
 import { apply as injectApply,                         } from './inject/apply.js';
 import { apply as panelApply } from './panel.js';
 import { mountBundledSkills } from './skills.js';
-export const name = 'dsh-memory';
+export const name = 'recallnest';
                                                                
                              
                                 
@@ -19,7 +19,7 @@ function part(label        , fn            )       {
     }
     catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        console.warn(`[dsh-memory] ${label} 未能加载(已忽略,其余部分照常): ${message}`);
+        console.warn(`[recallnest] ${label} 未能加载(已忽略,其余部分照常): ${message}`);
     }
 }
 export function apply(ctx         , config                     = {})       {

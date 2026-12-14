@@ -11,7 +11,7 @@
  *   3. 从临时目录加载入口与四个半边，确认能 import；
  *   4. 断言工具注册表是 10 个。
  *
- * 用法：node tools/verify-packed-install.mjs [--package packages/dsh-memory]
+ * 用法：node tools/verify-packed-install.mjs [--package packages/recallnest]
  */
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -22,7 +22,7 @@ import { registerHooks } from 'node:module'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PKG_ARG = process.argv.includes('--package')
   ? process.argv[process.argv.indexOf('--package') + 1]
-  : 'packages/dsh-memory'
+  : 'packages/recallnest'
 // resolve 而不是 join：--package 允许绝对路径（verify:all 传的就是绝对路径）。
 const PKG = resolve(ROOT, PKG_ARG)
 

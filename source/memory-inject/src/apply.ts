@@ -170,7 +170,7 @@ export function renderPermissionNotice(input: PermissionNoticeInput): string {
     lines.push('请按新的权限边界工作：需要范围外信息时用 memory_scopes request 申请后再读取；被撤销的权限必须重新申请，不要绕过限制。');
     return lines.join('\n');
 }
-export const name = 'dsh-memory-inject';
+export const name = 'recallnest-inject';
 export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
     const fallback = normalizeInjectSettings(config);
     const enabled = config.enabled !== false;
@@ -234,7 +234,7 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
         });
     }
     catch (error) {
-        console.warn(`[dsh-memory] 会话上下文去重服务未能注册(工具将不去重): ${error instanceof Error ? error.message : String(error)}`);
+        console.warn(`[recallnest] 会话上下文去重服务未能注册(工具将不去重): ${error instanceof Error ? error.message : String(error)}`);
     }
     const audit = new InjectAuditStore();
     const signals = new BehaviorSignalStore();
@@ -316,7 +316,7 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
             if (stateWarned)
                 return;
             stateWarned = true;
-            console.warn(`[dsh-memory] 初始化会话去重状态失败: ${error instanceof Error ? error.message : String(error)}；本次退化为内存去重`);
+            console.warn(`[recallnest] 初始化会话去重状态失败: ${error instanceof Error ? error.message : String(error)}；本次退化为内存去重`);
         }
     };
     const attachAudit = (memory: unknown): void => {

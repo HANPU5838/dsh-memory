@@ -28,7 +28,7 @@ npm run verify:all
 
 ## 提交前检查
 
-- [ ] `source/` 改过之后重新跑了 `npm run build`，`packages/dsh-memory/lib` 已同步
+- [ ] `source/` 改过之后重新跑了 `npm run build`，`packages/recallnest/lib` 已同步
 - [ ] 新增/修改的行为有对应测试
 - [ ] 没有提交凭据、token、真实记忆数据或临时文件
 - [ ] 没有引入新的运行时依赖或外部网络请求（若引入，已在「为什么」里说明）

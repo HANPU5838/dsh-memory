@@ -1,6 +1,6 @@
-# dsh-memory-inject bundle patch
-- id: dsh-memory-inject
-  name: dsh-memory-inject
+# recallnest-inject bundle patch
+- id: recallnest-inject
+  name: recallnest-inject
   config:
     enabled: true
     tokenBudget: 500

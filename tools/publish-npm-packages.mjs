@@ -1,12 +1,12 @@
 /**
- * Publish @hanpu5838/dsh-memory to npm.
+ * Publish @hanpu5838/recallnest to npm.
  *
  *   node tools/publish-npm-packages.mjs --scope @hanpu5838 [--version 0.5.0] [--dry-run]
  *        [--credential npm-agent-use]     # devcred 凭据名(默认 npm-agent-use)
  *        [--token-file <npmrc-or-token-file>]
  *        [--skip-checks]
  *
- * 发布的是**单包**产物 `packages/dsh-memory`(0.4.0 起一个包一条 entry —— 0.3.x 那套
+ * 发布的是**单包**产物 `packages/recallnest`(0.4.0 起一个包一条 entry —— 0.3.x 那套
  * core+panel 双包已被 build-npm-packages.mjs 淘汰,见 README「为什么是一个包」)。
  *
  * Token handling(绝不经过 argv 或对话):
@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
-const PUBLISH_DIR = join(ROOT, 'packages', 'dsh-memory')
+const PUBLISH_DIR = join(ROOT, 'packages', 'recallnest')
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`)
