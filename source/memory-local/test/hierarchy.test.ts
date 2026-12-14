@@ -54,3 +54,27 @@ test('hierarchy：重放运行生成日摘要并把来源标 part_of，二次运
         rmSync(dir, { recursive: true, force: true });
     }
 });
+
+test('hierarchy：日摘要继承成员的敏感标签（防止 secret 内容被摘要成明文）', () => {
+    const now = Date.UTC(2026, 11, 14, 12);
+    const records = [
+        { id: 'a', scope: 'global', kind: 'note', content: '生产库口令是 hunter2，测试时别外传。', createdAt: now, tags: ['secret'] },
+        { id: 'b', scope: 'global', kind: 'note', content: '生产库口令是 hunter2，测试时别外传。', createdAt: now - 1000, tags: ['secret'] },
+        { id: 'c', scope: 'global', kind: 'note', content: '审计链写入前先确认 ledger 连续。', createdAt: now - 2000, tags: ['ops'] },
+    ];
+    const plans = planDailySummaries(records, { now, minEpisodes: 2, maxChars: 200, sensitiveTags: ['secret'] });
+    assert.equal(plans.length, 1);
+    assert.ok(plans[0]!.tags.includes('daily'), '仍标记为日摘要');
+    assert.ok(plans[0]!.tags.includes('secret'), '敏感标签必须继承，否则落盘时不会被加密');
+});
+
+test('hierarchy：主题摘要继承敏感标签并携带日摘要下标', () => {
+    const daily = [
+        { scope: 'global', kind: 'note' as const, content: '2026-12-13 · 用 llama-server 跑 bge-m3 嵌入', tags: ['daily', 'secret'], importance: 0.7, sourceIds: ['a'] },
+        { scope: 'global', kind: 'note' as const, content: '2026-12-14 · llama-server 的端口是 8078', tags: ['daily'], importance: 0.8, sourceIds: ['b'] },
+    ];
+    const topics = planTopicSummaries(daily, { minDays: 2, maxChars: 200, sensitiveTags: ['secret'] });
+    assert.ok(topics.length >= 1);
+    assert.ok(topics[0]!.tags.includes('secret'), '任一成员敏感则主题摘要敏感');
+    assert.deepEqual(topics[0]!.sourceIndexes, [0, 1], '主题摘要必须指向它的日摘要来源');
+});

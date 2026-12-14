@@ -19,6 +19,8 @@ export interface HierarchyPlan {
     tags: string[];
     importance: number;
     sourceIds: string[];
+    /** 主题摘要引用日摘要的下标（相对传入的 daily 数组），调用方据此映射到已落盘记录 id。 */
+    sourceIndexes?: number[];
 }
 
 export interface DailyOptions {
@@ -26,6 +28,24 @@ export interface DailyOptions {
     maxChars?: number;
     maxDays?: number;
     now?: number;
+    /** 需要继承到摘要产物上的敏感标签（如 static-encryption 的 encryptTags），缺省不继承。 */
+    sensitiveTags?: readonly string[];
+}
+
+/** 收集成员里出现的敏感标签（小写归一），供摘要产物继承，避免加密标签在摘要层丢失。 */
+function inheritedTags(records: Iterable<{ tags?: readonly string[] }>, sensitiveTags: readonly string[] | undefined): string[] {
+    if (sensitiveTags === undefined || sensitiveTags.length === 0)
+        return [];
+    const wanted = new Set(sensitiveTags.map((tag) => String(tag).toLowerCase()));
+    const out = new Set<string>();
+    for (const record of records) {
+        for (const tag of record.tags ?? []) {
+            const lower = String(tag).toLowerCase();
+            if (wanted.has(lower))
+                out.add(lower);
+        }
+    }
+    return [...out];
 }
 
 const DAY_MS = 86400000;
@@ -96,7 +116,7 @@ export function planDailySummaries(records: Iterable<HierarchyRecord>, options: 
             scope: group.scope,
             kind: 'note',
             content: `${group.day} · ${body}`,
-            tags: ['daily'],
+            tags: ['daily', ...inheritedTags(group.records, options.sensitiveTags)],
             importance: Math.min(1, Math.max(0.5, ...group.records.map((record) => record.importance ?? 0.5))),
             sourceIds: group.records.map((record) => record.id!),
         });
@@ -106,17 +126,18 @@ export function planDailySummaries(records: Iterable<HierarchyRecord>, options: 
 }
 
 /** 把跨天出现的同一实体聚成主题摘要；不足 minDays 不生成。 */
-export function planTopicSummaries(daily: readonly HierarchyPlan[], options: { minDays?: number; maxChars?: number } = {}): HierarchyPlan[] {
+export function planTopicSummaries(daily: readonly HierarchyPlan[], options: { minDays?: number; maxChars?: number; sensitiveTags?: readonly string[] } = {}): HierarchyPlan[] {
     const minDays = Math.max(2, options.minDays ?? 2);
     const maxChars = Math.max(120, options.maxChars ?? 400);
-    const groups = new Map<string, { scope: string; entity: string; label: string; entries: HierarchyPlan[]; days: Set<string> }>();
-    for (const plan of daily) {
+    const groups = new Map<string, { scope: string; entity: string; label: string; entries: HierarchyPlan[]; indexes: number[]; days: Set<string> }>();
+    for (const [index, plan] of daily.entries()) {
         for (const entity of extractEntities(plan.content)) {
             if (entity.type !== 'tool' && entity.type !== 'identifier' && entity.type !== 'tag')
                 continue;
             const key = `${plan.scope}\u0000${entityNodeId(entity.type, entity.normalized)}`;
-            const group = groups.get(key) ?? { scope: plan.scope, entity: entity.normalized, label: entity.label, entries: [], days: new Set() };
+            const group = groups.get(key) ?? { scope: plan.scope, entity: entity.normalized, label: entity.label, entries: [], indexes: [], days: new Set() };
             group.entries.push(plan);
+            group.indexes.push(index);
             const day = plan.content.slice(0, 10);
             group.days.add(day);
             groups.set(key, group);
@@ -133,9 +154,10 @@ export function planTopicSummaries(daily: readonly HierarchyPlan[], options: { m
             scope: group.scope,
             kind: 'fact',
             content: `主题 · ${group.label}：覆盖 ${group.days.size} 天 —— ${body}`,
-            tags: ['topic', 'consolidated'],
+            tags: ['topic', 'consolidated', ...inheritedTags(group.entries, options.sensitiveTags)],
             importance: Math.min(1, Math.max(0.6, ...group.entries.map((entry) => entry.importance))),
             sourceIds: [],
+            sourceIndexes: [...new Set(group.indexes)].sort((a, b) => a - b),
         });
     }
     plans.sort((a, b) => a.scope.localeCompare(b.scope) || a.content.localeCompare(b.content));

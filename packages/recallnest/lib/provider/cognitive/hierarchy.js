@@ -19,6 +19,8 @@ import { typeOf } from './memory-type.js';
                    
                        
                         
+                                                         
+                             
  
 
                                
@@ -26,7 +28,25 @@ import { typeOf } from './memory-type.js';
                       
                      
                  
+                                                                    
+                                      
  
+
+/** 收集成员里出现的敏感标签（小写归一），供摘要产物继承，避免加密标签在摘要层丢失。 */
+function inheritedTags(records                                        , sensitiveTags                               )           {
+    if (sensitiveTags === undefined || sensitiveTags.length === 0)
+        return [];
+    const wanted = new Set(sensitiveTags.map((tag) => String(tag).toLowerCase()));
+    const out = new Set        ();
+    for (const record of records) {
+        for (const tag of record.tags ?? []) {
+            const lower = String(tag).toLowerCase();
+            if (wanted.has(lower))
+                out.add(lower);
+        }
+    }
+    return [...out];
+}
 
 const DAY_MS = 86400000;
 
@@ -96,7 +116,7 @@ export function planDailySummaries(records                           , options  
             scope: group.scope,
             kind: 'note',
             content: `${group.day} · ${body}`,
-            tags: ['daily'],
+            tags: ['daily', ...inheritedTags(group.records, options.sensitiveTags)],
             importance: Math.min(1, Math.max(0.5, ...group.records.map((record) => record.importance ?? 0.5))),
             sourceIds: group.records.map((record) => record.id ),
         });
@@ -106,17 +126,18 @@ export function planDailySummaries(records                           , options  
 }
 
 /** 把跨天出现的同一实体聚成主题摘要；不足 minDays 不生成。 */
-export function planTopicSummaries(daily                          , options                                          = {})                  {
+export function planTopicSummaries(daily                          , options                                                                             = {})                  {
     const minDays = Math.max(2, options.minDays ?? 2);
     const maxChars = Math.max(120, options.maxChars ?? 400);
-    const groups = new Map                                                                                                       ();
-    for (const plan of daily) {
+    const groups = new Map                                                                                                                          ();
+    for (const [index, plan] of daily.entries()) {
         for (const entity of extractEntities(plan.content)) {
             if (entity.type !== 'tool' && entity.type !== 'identifier' && entity.type !== 'tag')
                 continue;
             const key = `${plan.scope}\u0000${entityNodeId(entity.type, entity.normalized)}`;
-            const group = groups.get(key) ?? { scope: plan.scope, entity: entity.normalized, label: entity.label, entries: [], days: new Set() };
+            const group = groups.get(key) ?? { scope: plan.scope, entity: entity.normalized, label: entity.label, entries: [], indexes: [], days: new Set() };
             group.entries.push(plan);
+            group.indexes.push(index);
             const day = plan.content.slice(0, 10);
             group.days.add(day);
             groups.set(key, group);
@@ -133,9 +154,10 @@ export function planTopicSummaries(daily                          , options     
             scope: group.scope,
             kind: 'fact',
             content: `主题 · ${group.label}：覆盖 ${group.days.size} 天 —— ${body}`,
-            tags: ['topic', 'consolidated'],
+            tags: ['topic', 'consolidated', ...inheritedTags(group.entries, options.sensitiveTags)],
             importance: Math.min(1, Math.max(0.6, ...group.entries.map((entry) => entry.importance))),
             sourceIds: [],
+            sourceIndexes: [...new Set(group.indexes)].sort((a, b) => a - b),
         });
     }
     plans.sort((a, b) => a.scope.localeCompare(b.scope) || a.content.localeCompare(b.content));
