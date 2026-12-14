@@ -10,9 +10,6 @@
       "patch": "./cordis.patch.dev.yml"
     }
   },
-  "dependencies": {
-    "dsh-memory": "workspace:*"
-  },
   "peerDependencies": {
     "@deepseek-ai/cordis": "*"
   },

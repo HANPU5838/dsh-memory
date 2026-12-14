@@ -282,3 +282,10 @@ node tools/eval/run.mjs --seed 7 --k 10 --endpoint http://127.0.0.1:8078/v1/embe
 `recall@5 = 0.9167`、`MRR@5 = 0.7483`、`nDCG@5 = 0.7912`（基线 0.7708 / 0.6094 / 0.6502）。
 **强度排序是唯一带来大幅收益的开关（recall +0.1459）**；floor=0.2 在向量 minScore=0.5 之后是空操作。
 
+
+## 3.x 检索内核基准（新增）
+
+- 工具：`npm run bench:retrieval -- --n <记录数> --queries <查询数> [--json]`（`tools/bench-retrieval.mjs`，纯 Node 内置依赖）
+- 输出：`loadMs / firstQueryMs / hotQueryP50 / hotQueryP95 / hits / records`
+- 口径：合成库、仅词法（向量关闭）、不含模块 import；用于回归对比，不与 0.4x 的旧基准混用。
+- 参考（本机 Termux，3.4.0）：3000 条 高多样性语料 `load≈2.1s / first≈0.8s / p50≈175ms / p95≈353ms`；30 词循环微基准 100k 条稳态 2–36 ms 为理论上限场景，两者不可直接对比。

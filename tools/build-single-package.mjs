@@ -50,7 +50,7 @@ if (!arg('scope', '')) {
   console.error('usage: node tools/build-single-package.mjs --scope <npm-scope> [--version x.y.z] [--out dir] [--repo url]')
   process.exit(2)
 }
-const VERSION = arg('version', '0.2.0')
+const VERSION = arg('version', JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version)
 const OUT = resolve(ROOT, arg('out', '.build/single'))
 const REPO_URL = arg('repo', '')
 const HOST_MODULES = arg('host-modules', process.env.DSH_HOST_MODULES ?? '')

@@ -2,6 +2,18 @@
 
 本文件只保留**当前正式版**的记录与详细说明；历史版本已按项目要求删除（GitHub Releases 与标签仅保留 v3.4.0）。
 
+## 3.5.0 — 安全与审计修复（2026-12-14）
+
+社区审计（Issue #7）与 PR #6 的问题修复：
+
+- **层级摘要泄露敏感内容**（PR #6）：日/主题摘要继承成员的敏感标签（默认 `secret`），落盘走加密；主题摘要改用 `sourceIndexes` 溯源，不再内容子串匹配；
+- **审计链可截断**：新增 `ledger.anchor.json` 外部锚点（每次追加原子写入链头）；`verifyLedger(file, anchor)` 与 `doctor` 校验可发现尾部截断/末条改写；无锚点场景仍兼容；
+- **密钥与密文同目录**：支持 `security.keyFile` 与 `DSH_MEMORY_KEY_FILE` 外置密钥，文档补充威胁模型（防误传，不防主机失陷）；
+- **文档漂移**：测试数统一为 1519 例 / 1518 pass / 1 skip；architecture/benchmark 补 3.x 内核（倒排快照、追加写、typed/反馈/层级、基准工具）；
+- **工程卫生**：移除悬空 `workspace:*` 依赖；`build-single-package` 默认版本读取根 package.json（不再硬编码 0.2.0）；
+- 新增回归：账本截断检测（无锚点通过/带锚点报错）、密钥外置路径；
+- 验收：1519 例 / 1518 pass / 1 skip / 0 fail。
+
 ## 3.4.0 — 首个“开箱即用”正式版（2026-12-14）
 
 **定位**：单机本地长期记忆，10 万条规模可用；数据不出版机，检索与写入在毫秒/几十毫秒级。
@@ -32,7 +44,7 @@
 
 ### 验收
 
-- 测试：**1515 例 / 1514 pass / 1 skip / 0 fail**
+- 测试：**1519 例 / 1518 pass / 1 skip / 0 fail**
 - `verify:all`：PASS（5 段）
 - `check-docs`：PASS（45 项）
 - CI / Release / Pages：全 success

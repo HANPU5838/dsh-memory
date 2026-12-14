@@ -4,8 +4,12 @@ import { dirname, join } from 'node:path';
 import { noteError } from './errors.ts';
 const KEY_FILE = 'store.key';
 const ALGO = 'aes-256-gcm';
-export function loadOrCreateKey(root: string): Buffer | undefined {
-    const file = join(root, KEY_FILE);
+export function keyFilePath(root: string, override?: string): string {
+    const configured = override !== undefined && override !== '' ? override : (process.env.DSH_MEMORY_KEY_FILE ?? '');
+    return configured !== '' ? configured : join(root, KEY_FILE);
+}
+export function loadOrCreateKey(root: string, keyFile?: string): Buffer | undefined {
+    const file = keyFilePath(root, keyFile);
     try {
         if (existsSync(file)) {
             const raw = readFileSync(file);

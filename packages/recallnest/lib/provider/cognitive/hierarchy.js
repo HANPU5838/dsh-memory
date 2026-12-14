@@ -19,7 +19,7 @@ import { typeOf } from './memory-type.js';
                    
                        
                         
-                                                         
+                                                         
                              
  
 
@@ -28,7 +28,7 @@ import { typeOf } from './memory-type.js';
                       
                      
                  
-                                                                    
+                                                                    
                                       
  
 

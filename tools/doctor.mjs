@@ -21,7 +21,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { LocalMemoryService } from '../source/memory-local/src/index.ts'
-import { verifyLedger } from '../source/memory-local/src/ledger.ts'
+import { LEDGER_ANCHOR_FILE_NAME, verifyLedger } from '../source/memory-local/src/ledger.ts'
 import { PanelAuditLog } from '../source/memory-local/src/panel-audit.ts'
 
 const args = process.argv.slice(2)
@@ -88,7 +88,7 @@ if (!existsSync(storeDir)) {
     // ⑤b 写入账本（0.110.0）：每次 save/forget/consolidate 追加前向哈希链。
   // 只读校验：不修复、不阻断；断链 = 记忆文件可能在外部被改过。
   try {
-    const ledger = verifyLedger(join(storeDir, 'ledger.jsonl'))
+    const ledger = verifyLedger(join(storeDir, 'ledger.jsonl'), join(storeDir, LEDGER_ANCHOR_FILE_NAME))
     if (ledger.entries === 0) add('ok', '写入账本', '尚无账本（0.110.0 起自动生成）')
     else if (ledger.ok) add('ok', '写入账本', `${ledger.entries} 条，哈希链完整`)
     else add('warn', '写入账本', `哈希链不完整：${ledger.error}`, '记忆文件可能在外部被改动过；如确认无误可删除 ledger.jsonl 重新开始。')

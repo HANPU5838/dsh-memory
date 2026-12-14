@@ -289,6 +289,7 @@ function isInside(parent        , child        )          {
       
                 
                                  
+                         
                                
       
                                             
@@ -376,6 +377,7 @@ function isInside(parent        , child        )          {
       
                
                                 
+                        
                               
       
               
@@ -796,6 +798,7 @@ export function resolveConfig(config                    = {})                 {
         maxRecordChars: config.limits?.maxRecordChars ?? 4000,
         security: {
             encryptSecrets: config.security?.encryptSecrets ?? true,
+            keyFile: config.security?.keyFile ?? '',
             encryptTags: config.security?.encryptTags ?? ['secret'],
         },
         secrets: {
@@ -1479,7 +1482,7 @@ export class LocalMemoryService                             {
         });
         this.rerankBudget = new DailyBudget(this.cfg.llm.dailyBudgetTokens);
         this.queryTimeoutMs = this.cfg.vector.timeoutMs;
-        const encryptKey = this.cfg.security.encryptSecrets ? loadOrCreateKey(this.cfg.storeDir) : undefined;
+        const encryptKey = this.cfg.security.encryptSecrets ? loadOrCreateKey(this.cfg.storeDir, this.cfg.security.keyFile) : undefined;
         this.store = new MemoryStore(this.cfg.storeDir, {
             onWarn: (m) => console.warn(`[dsh-memory-local] ${m}`),
             ...(encryptKey !== undefined ? { encryptKey } : {}),

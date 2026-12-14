@@ -1,4 +1,4 @@
-# 架构说明（本仓库独立维护版 3.4.0）
+# 架构说明（本仓库独立维护版 3.5.0）
 
 > 本文说明这套记忆插件「为什么是插件」：哪些属于宿主、哪些属于插件、平台差异放在哪里。
 > 本仓库 **[HANPU5838/recallnest](https://github.com/HANPU5838/recallnest)** 是 DSH 记忆系统的独立维护版
@@ -199,7 +199,7 @@ Personalized PageRank（带重启随机游走，alpha=0.85，最多 24 次幂迭
   （重要度→更新时间→id 确定性），败者保留不删、审计 reason=conflict。
 - **图边权与社区（0.82.0）**：边权乘实体类型因子（具体对象 > 泛标签）；`detectCommunities()`
   标签传播划分主题社区，补充候选按社区限流（`maxPerCommunity`，默认 3）。
-- **3.4.0 正式版**：16 工具的宿主桥接；显式时序-因果边参与图增强；抽象巩固与睡眠重放；
+- **3.5.0 正式版**：16 工具的宿主桥接；显式时序-因果边参与图增强；抽象巩固与睡眠重放；
   工作集与元记忆覆盖度；静态加密（AES-256-GCM）与面板审计哈希链；ledger 并发锁；
   ANN 持久化与增量插入；真实回放评估（`npm run eval:real`）纳入回归。
 - **1.0.0 正式版**：功能收口（审计修复/多进程一致性/模板转义/账本/双时态/自举测试），
@@ -258,3 +258,21 @@ Personalized PageRank（带重启随机游走，alpha=0.85，最多 24 次幂迭
 0.5–1.05 的系数（代码/标识符型查询降权、自然语言提权），乘在 `retrieval.graphExpansion.weight` 上。
 `npm run eval:graph` 用合成「实体桥接」语料对比开关（桥接召回 0% → 100%、无关记录 0.00），
 作为回归参考进 CI，不对外承诺跨语料分数。
+
+## 10. 检索与存储内核（3.x）
+
+- **倒排索引**：`retrieval/lexical-index.ts`，每 scope 一份增量倒排 + BM25；写入时维护 postings/df/标签倒排/内容 hash，查询只扫命中文档。
+- **快照**：`<scope>.lex.json.gz`、`<scope>.entity.json.gz` 带文件 stamp + 记录数；stamp 未变直接复用，外部改动自动回退到 hash 对账。
+- **写入**：追加式 JSONL（last-wins）；新增/更新/touch 都追加，行数达 2×活记录才整写压实（`canAppend/noteAppend/noteRewrite`）。
+- **图增强**：只在「命中候选 + 显式关联邻居 + 标签邻居 + 实体桥接邻居」子图上跑 PPR；实体倒排按 store.version 缓存。
+- **认知层**：typed memory（`memoryType` 正交字段、保持度按类型缩放）、使用反馈（注入登记 → `memory_get` 取用才 `trackUse`）、层级巩固（日/主题摘要 + `part_of` 溯源）。
+- **安全**：`secret` 标签记录 AES-256-GCM；密钥默认 `store.key`（0600），可用 `security.keyFile` 或环境变量 `DSH_MEMORY_KEY_FILE` 外置；账本 `ledger.anchor.json` 记录链头，`verifyLedger(file, anchor)` 可发现尾部截断。
+
+### 复现性能数据
+
+```bash
+npm run bench:retrieval -- --n 10000 --queries 20
+npm run bench:retrieval -- --n 10000 --queries 20 --json
+```
+
+高多样性合成语料比“30 词循环”微基准更接近真实，报告数值以该工具为准。
