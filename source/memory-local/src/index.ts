@@ -1248,11 +1248,13 @@ export class LocalMemoryService implements MemoryServiceApi {
             }
         }
         const config = this.cfg.cognitive.hierarchy;
+        const sensitiveTags = this.cfg.security.encryptTags;
         const dailyPlans = planDailySummaries(records, {
             minEpisodes: config.minEpisodesPerDay,
             maxChars: config.maxChars,
             maxDays: config.maxDays,
             now,
+            sensitiveTags,
         }).filter((plan) => !existing.has(plan.content));
         const created: string[] = [];
         const dailyIdByContent = new Map<string, string>();
@@ -1271,13 +1273,12 @@ export class LocalMemoryService implements MemoryServiceApi {
             for (const sourceId of plan.sourceIds)
                 this.links.add({ from: record.id, to: sourceId, relation: 'part_of' });
         }
-        const topicPlans = planTopicSummaries(dailyPlans, { minDays: config.minDaysPerTopic, maxChars: config.maxChars })
+        const topicPlans = planTopicSummaries(dailyPlans, { minDays: config.minDaysPerTopic, maxChars: config.maxChars, sensitiveTags })
             .filter((plan) => !existing.has(plan.content));
         for (const plan of topicPlans) {
-            const sources = dailyPlans
-                .filter((daily) => daily.scope === plan.scope && daily.content.slice(11) !== '' && plan.content.includes(daily.content.slice(11).slice(0, 12)))
-                .map((daily) => dailyIdByContent.get(daily.content))
-                .filter((id): id is string => id !== undefined);
+            const sources = (plan.sourceIndexes ?? [])
+                .map((index) => created[index] ?? dailyIdByContent.get(dailyPlans[index]?.content ?? '') ?? '')
+                .filter((id): id is string => id !== '');
             const record = await this.save({
                 scope: plan.scope,
                 kind: plan.kind,
