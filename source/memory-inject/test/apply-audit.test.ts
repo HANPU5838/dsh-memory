@@ -700,3 +700,32 @@ test('memory_save 去重命中（内容相同）同样算正文已在上下文',
     };
     assert.equal(decision.messages.length, 0);
 });
+
+test('轮末提醒按会话隔离：并发会话不互相抢占，子会话也不消费主会话提醒', async () => {
+    const settings = {
+        ...defaultInjectSettings,
+        autoRecall: { ...defaultInjectSettings.autoRecall, enabled: false },
+        recall: { ...defaultInjectSettings.recall, enabled: false },
+        digest: { ...defaultInjectSettings.digest, enabled: false },
+        impression: { ...defaultInjectSettings.impression, enabled: false },
+        policy: { ...defaultInjectSettings.policy, enabled: false },
+        procedures: { ...defaultInjectSettings.procedures, enabled: false },
+        rules: { ...defaultInjectSettings.rules, enabled: false, delta: false },
+    };
+    const { handlers } = setup({ settings });
+    const agentOf = (id: string) => ({ session: { id, header: { cwd: 'D:/repo' } } });
+    const run = async (id: string, step: number): Promise<string> => {
+        const decision = await runPreStep(handlers, undefined, { agent: agentOf(id), step }) as {
+            messages: Array<{ content?: Array<{ text?: string }> }>;
+        };
+        return decision.messages.map((message) => message.content?.[0]?.text ?? '').join('\n');
+    };
+    await run('s1', 1);
+    await run('s1', 2);
+    const s2First = await run('s2', 1);
+    assert.ok(!s2First.includes('先 memory_save'), 's2 不得吃掉 s1 的提醒');
+    await run('s2', 2);
+    assert.ok((await run('s1', 1)).includes('先 memory_save'), 's1 的提醒应在 s1 下一轮开头出现');
+    assert.ok((await run('s2', 1)).includes('先 memory_save'), 's2 的提醒应在 s2 下一轮开头出现');
+    assert.ok(!(await run('s3', 1)).includes('先 memory_save'), '单步会话不产生提醒');
+});

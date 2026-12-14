@@ -946,14 +946,10 @@ export function apply(ctx         , config                     = {}) {
             systemPromptReady = false;
         }
     });
-    let maxStep = 0;
-    let pendingNudge = false;
+    // 提醒必须按会话隔离：同一进程里可能同时跑多个会话与子代理。
+    const multiStepSessions = new Set        ();
     ctx.on('agent/turn-stopping', () => {
         injectionState.flushAll();
-        if (!enabled || !settingsOf().turnEnd.enabled)
-            return;
-        if (maxStep >= 2)
-            pendingNudge = true;
     });
     ctx.on('agent/pre-step', async (input, next) => {
         const decision = await next();
@@ -974,10 +970,15 @@ export function apply(ctx         , config                     = {}) {
          ).turn;
         const turn = typeof turnValue === 'number' && Number.isFinite(turnValue) ? turnValue : undefined;
         const stepStartedAt = Date.now();
-        if (step === 1)
-            maxStep = 0;
-        maxStep = Math.max(maxStep, step);
         const sessionId = sessionIdOf(agent);
+        if (sessionId !== undefined && step >= 2 && enabled && settingsOf().turnEnd.enabled) {
+            multiStepSessions.add(sessionId);
+            if (multiStepSessions.size > 500) {
+                const oldest = multiStepSessions.values().next();
+                if (!oldest.done)
+                    multiStepSessions.delete(oldest.value);
+            }
+        }
         attachSessionState(sessionId, workspaceOf(agent));
         if (sessionId !== undefined)
             rulesStepStart.set(sessionId, stepStartedAt);
@@ -1147,10 +1148,11 @@ export function apply(ctx         , config                     = {}) {
         }
         if (step === 1) {
             if (!settings.turnEnd.enabled) {
+                if (sessionId !== undefined)
+                    multiStepSessions.delete(sessionId);
                 stage(auditBase('nudge', { kind: 'evaluation', stage: 'skipped', outcome: 'skipped', reasonCode: 'disabled' }));
             }
-            else if (pendingNudge) {
-                pendingNudge = false;
+            else if (sessionId !== undefined && multiStepSessions.delete(sessionId)) {
                 parts.push(NUDGE_TEXT);
                 messageChannels.add('nudge');
                 stage(auditBase('nudge', {
