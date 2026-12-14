@@ -7053,9 +7053,21 @@ export class LocalMemoryService                             {
         const index = new EntityIndex();
         const path = this.entityFilePath(store.scope);
         let restored = false;
+        let trusted = false;
         try {
             if (existsSync(path)) {
-                index.restore(JSON.parse(gunzipSync(readFileSync(path)).toString('utf8')));
+                const raw = JSON.parse(gunzipSync(readFileSync(path)).toString('utf8'))     
+                               
+                                   
+                                   
+                                    
+                 ;
+                if (raw.v === 2 && typeof raw.stamp === 'string' && typeof raw.count === 'number') {
+                    trusted = raw.stamp === store.stamp && raw.count === store.records.size && index.restore(raw.index);
+                }
+                else {
+                    index.restore(raw);
+                }
                 restored = true;
             }
         }
@@ -7063,7 +7075,7 @@ export class LocalMemoryService                             {
             noteError('source/memory-local/src/index.ts:entity-index', error);
             index.clear();
         }
-        const changed = index.reconcile(store.records.values(), (record) => this.graphEntitiesFor(record)
+        const changed = trusted ? 0 : index.reconcile(store.records.values(), (record) => this.graphEntitiesFor(record)
             .map((entity) => entityNodeId(entity.type, entity.normalized)));
         this.entityIndexCache.set(store.scope, { version: store.version, index, dirty: restored || changed > 0 });
         return index;
@@ -7076,7 +7088,8 @@ export class LocalMemoryService                             {
             try {
                 const path = this.entityFilePath(scope               );
                 const tmp = `${path}.tmp`;
-                writeFileSync(tmp, gzipSync(JSON.stringify(entry.index.snapshot())), 'utf8');
+                const store = this.store.peek(scope               );
+                writeFileSync(tmp, gzipSync(JSON.stringify({ v: 2, stamp: store?.stamp ?? '', count: store?.records.size ?? 0, index: entry.index.snapshot() })), 'utf8');
                 renameSync(tmp, path);
                 entry.dirty = false;
             }
@@ -7406,6 +7419,7 @@ export class LocalMemoryService                             {
         const frozen = (scope        )          => this.isArchivedScope(scope);
         this.store.purgeExpired(undefined, frozen);
         this.store.enforceLimit(this.cfg.maxRecordsPerScope, undefined, frozen);
+        this.store.flush();
         this.flushEntityIndexes();
         this.store.close();
     }

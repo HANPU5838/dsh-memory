@@ -444,16 +444,29 @@ export class ScopeStore {
     }
     private readonly lexPath: string;
     private lexDirty = false;
+    private lexSnapMeta: { stamp: string; count: number } | null = null;
 
     restoreLexSnapshot(): void {
         try {
             if (!existsSync(this.lexPath))
                 return;
-            const raw = gunzipSync(readFileSync(this.lexPath)).toString('utf8');
-            this.lex.restore(JSON.parse(raw));
+            const raw = JSON.parse(gunzipSync(readFileSync(this.lexPath)).toString('utf8')) as {
+                v?: number;
+                stamp?: string;
+                count?: number;
+                lex?: unknown;
+            };
+            if (raw.v === 2 && typeof raw.stamp === 'string' && typeof raw.count === 'number') {
+                this.lexSnapMeta = { stamp: raw.stamp, count: raw.count };
+                this.lex.restore(raw.lex);
+            }
+            else {
+                this.lex.restore(raw);
+            }
         }
         catch {
             this.lex.clear();
+            this.lexSnapMeta = null;
         }
     }
 
@@ -474,7 +487,7 @@ export class ScopeStore {
         }
         try {
             const tmp = `${this.lexPath}.tmp`;
-            writeFileSync(tmp, gzipSync(JSON.stringify(this.lex.snapshot())), 'utf8');
+            writeFileSync(tmp, gzipSync(JSON.stringify({ v: 2, stamp: this.stamp, count: this.records.size, lex: this.lex.snapshot() })), 'utf8');
             renameSync(tmp, this.lexPath);
             this.lexDirty = false;
         }
@@ -493,10 +506,13 @@ export class ScopeStore {
                 }
             }
         }
+        const trusted = this.lexSnapMeta !== null && this.lexSnapMeta.stamp === this.stamp && this.lexSnapMeta.count === next.size;
+        this.lexSnapMeta = null;
         this.records.clear();
         for (const [id, rec] of next)
             this.records.set(id, rec);
-        this.lex.reconcile(next.values());
+        if (!trusted)
+            this.lex.reconcile(next.values());
         if (!same) {
             this.version += 1;
             this.lexDirty = true;
@@ -825,6 +841,8 @@ export class MemoryStore {
             store.checkedAt = Date.now();
             return;
         }
+        const loadedStamp = stampOf(file);
+        store.stamp = loadedStamp;
         store.restoreLexSnapshot();
         store.replaceRecords(readRecords(file, scope, (m) => this.events.onWarn?.(m), this.events.encryptKey));
         store.loadVectors();
@@ -848,9 +866,9 @@ export class MemoryStore {
         const stamp = stampOf(file);
         if (stamp === s.stamp)
             return;
+        s.stamp = stamp;
         s.restoreLexSnapshot();
         s.replaceRecords(stamp === 'missing' ? new Map() : readRecords(file, s.scope, (m) => this.events.onWarn?.(m), this.events.encryptKey));
-        s.stamp = stamp;
     }
     scope(scope: MemoryScope): ScopeStore {
         let s = this.scopes.get(scope);
