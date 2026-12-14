@@ -2,6 +2,16 @@
 
 本项目的版本记录。安装 id 与 npm 版本一一对应。
 
+## 3.1.0 — 实体/数值归一 + 冲突证据闭环（2026-12-14）
+
+- 新增 `entity-normalize.ts`：标识符归一唯一来源（aarch64→arm64、x64→x86_64、Node_JS→node 等），entities 与 conflict 共用，消除双表；
+- `criticalDetails` 先做单位归一：10.4GB 与 10600MB 视为等价，不再误判“关键细节冲突”并阻断合并；
+- 实体索引快照升级 `v2`，归一化版本混入内容 hash：改规则后旧快照自动重建，不会读到过期实体；
+- 新增 `source-credibility.ts`：冲突裁决与分析引擎共用一张可信度表，补 `manual/subagent/import/consolidation:0.8`；
+- 冲突裁决补齐真实证据：用 `consolidatedFrom.length-1` 作为双方旁证票数，不再让 `evidenceBalance` 恒为 0.5；
+- 新增回归：单位等价/真实差异、标识符归一、可信度表、实体快照版本；
+- 验收：1506 例 / 1505 pass / 1 skip / 0 fail。
+
 ## 3.0.1 — 修复并发会话轮末提醒互相抢占（2026-12-14）
 
 - 问题：`apply()` 里的 `maxStep` / `pendingNudge` 是进程级闭包变量，多个会话共享，导致 A 的轮末提醒被 B 的下一轮吃掉、或 A 的多步被 B 的 step 1 清零。

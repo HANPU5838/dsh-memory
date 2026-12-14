@@ -109,18 +109,24 @@ export function applyConflictMarker(store             , id        , assessment  
     located.store.insert(next);
     return true;
 }
-const IDENTIFIER_SYNONYMS = new Map                ([
-    ['aarch64', 'arm64'], ['arm64', 'arm64'],
-    ['x86_64', 'x86_64'], ['amd64', 'x86_64'], ['x64', 'x86_64'],
-    ['armv7', 'arm32'], ['armhf', 'arm32'],
-    ['nodejs', 'node'],
-]);
-export function canonicalIdentifier(token        )         {
-    return IDENTIFIER_SYNONYMS.get(token) ?? token;
-}
+export { canonicalIdentifier } from '../entity-normalize.js';
+import { canonicalIdentifier } from '../entity-normalize.js';
+const BYTE_UNITS                         = {
+    b: 1, kb: 1000, mb: 1000 ** 2, gb: 1000 ** 3, tb: 1000 ** 4,
+    kib: 1024, mib: 1024 ** 2, gib: 1024 ** 3, tib: 1024 ** 4,
+};
 export function criticalDetails(content        )              {
     const out = new Set        ();
-    for (const m of content.matchAll(/\d+(?:[.,]\d+)*/g))
+    // 先吃带单位的大小（10.4GB / 10600MB 视为等价），再扫裸数字，避免单位数字重复计入。
+    let stripped = content;
+    for (const m of content.matchAll(/(\d+(?:[.,]\d+)?)\s*(TiB|GiB|MiB|KiB|TB|GB|MB|KB|B)\b/gi)) {
+        const value = Number.parseFloat(m[1] .replace(/,/g, ''));
+        const unit = BYTE_UNITS[m[2] .toLowerCase()];
+        if (Number.isFinite(value) && unit !== undefined)
+            out.add(`n:${Math.round(value * unit)}`);
+        stripped = stripped.replace(m[0], ' ');
+    }
+    for (const m of stripped.matchAll(/\d+(?:[.,]\d+)*/g))
         out.add(`n:${m[0].replace(/,/g, '')}`);
     for (const m of content.matchAll(/(?:\/[\w.\-]+){2,}|https?:\/\/\S+/g))
         out.add(`p:${m[0]}`);

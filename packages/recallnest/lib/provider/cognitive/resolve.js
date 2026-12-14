@@ -8,24 +8,13 @@ export const DECISION_CONTRADICTION_WEIGHT = 0.6;
 export const DECISION_ADVANTAGE_WEIGHT = 0.4;
 export const DEFAULT_INVALIDATE_THRESHOLD = 0.6;
 export const DEFAULT_KEEP_THRESHOLD = 0.4;
-export const SOURCE_CREDIBILITY                                   = {
-    user: 1,
-    explicit: 1,
-    tool: 0.9,
-    agent: 0.7,
-    subagent: 0.65,
-    auto: 0.5,
-    import: 0.4,
-};
-export const DEFAULT_SOURCE_CREDIBILITY = 0.6;
+export { SOURCE_CREDIBILITY, DEFAULT_SOURCE_CREDIBILITY } from '../source-credibility.js';
+import { credibilityOf } from '../source-credibility.js';
 export function sourceCredibility(record              )         {
     const source = record.source     
                          
                  ;
-    const origin = source?.origin;
-    if (typeof origin === 'string' && SOURCE_CREDIBILITY[origin] !== undefined)
-        return SOURCE_CREDIBILITY[origin] ;
-    return DEFAULT_SOURCE_CREDIBILITY;
+    return credibilityOf(source?.origin);
 }
                                                                      
                                                                                                                                                                            

@@ -29,14 +29,8 @@ export const DEFAULT_MAX_PAIRS = 5000;
 export const TIME_HALF_LIFE_DAYS = 30;
 export const CONTEXT_MEMORY_LIMIT = 3;
 const DAY_MS = 86400000;
-export const SOURCE_CREDIBILITY                                   = {
-    user: 1,
-    explicit: 1,
-    manual: 1,
-    tool: 0.9,
-    agent: 0.7,
-    auto: 0.5,
-};
+import { credibilityOf } from '../source-credibility.js';
+export { SOURCE_CREDIBILITY } from '../source-credibility.js';
 const KIND_LABELS                                   = {
     note: '笔记',
     fact: '事实',
@@ -89,9 +83,7 @@ export function cosineSimilarity(a                               , b            
     return Math.min(1, Math.max(-1, dot / (Math.sqrt(na) * Math.sqrt(nb))));
 }
 export function memorySourceCredibility(origin                    )         {
-    if (origin === undefined)
-        return 0.6;
-    return SOURCE_CREDIBILITY[origin] ?? 0.6;
+    return credibilityOf(origin);
 }
 export function timeProximity(a        , b        )         {
     const delta = Math.abs(a - b);

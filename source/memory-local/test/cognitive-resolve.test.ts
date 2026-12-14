@@ -254,3 +254,9 @@ test('applyConflictResolution：记录不存在 / 谱系冲突时安全失败', 
         supersedes?: string;
     }).supersedes, 'other', '不覆盖已有谱系');
 });
+
+test('可信度表：抽象/巩固来源有明确权重', () => {
+    assert.equal(SOURCE_CREDIBILITY.consolidation, 0.8);
+    assert.ok(SOURCE_CREDIBILITY.consolidation! > SOURCE_CREDIBILITY.auto!);
+    assert.equal(sourceCredibility(rec('a', 'x', { source: { origin: 'consolidation' } })), 0.8);
+});

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { canonicalIdentifier } from '../src/entity-normalize.ts';
 import { DEFAULT_MAX_CONTENT_CHARS, MAX_ENTITIES_PER_MEMORY, entityNodeId, extractEntities, type Entity, type EntityType, } from '../src/analysis/entities.ts';
 function normalized(entities: readonly Entity[], type: EntityType): string[] {
     return entities
@@ -117,4 +118,11 @@ test('0.76.0：路径写法消歧 —— 双斜杠 / 反斜杠 / 尾斜杠归一
     assert.deepEqual(norm('\\srv\\app\\ 配置'), ['/srv/app'], '尾部反斜杠要去掉');
     assert.deepEqual(norm('C:\\srv\\app'), ['c:\\srv\\app'], '盘符路径统一小写 + 反斜杠');
     assert.deepEqual(norm('转义 \\n\\t 不是路径'), []);
+});
+
+test('标识符归一：nodejs 与 node 是同一个实体', () => {
+    assert.equal(canonicalIdentifier('Node_JS'), 'node');
+    assert.equal(canonicalIdentifier('aarch64'), 'arm64');
+    assert.equal(canonicalIdentifier('x64'), 'x86_64');
+    assert.equal(canonicalIdentifier('GetUserByID'), 'getuserbyid');
 });

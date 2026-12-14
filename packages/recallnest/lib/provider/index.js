@@ -4667,7 +4667,12 @@ export class LocalMemoryService                             {
                             const decision = resolveConflict({
                                 newer: record,
                                 older: detailConflict.record,
-                                evidence: { similarity: detailConflict.similarity, contradiction: contradiction.confidence },
+                                evidence: {
+                                    similarity: detailConflict.similarity,
+                                    contradiction: contradiction.confidence,
+                                    supportNewer: Math.max(0, (Array.isArray(record.consolidatedFrom) ? record.consolidatedFrom.length : 1) - 1),
+                                    supportOlder: Math.max(0, (Array.isArray(detailConflict.record.consolidatedFrom) ? detailConflict.record.consolidatedFrom.length : 1) - 1),
+                                },
                                 options: resolveOptions,
                             });
                             if (decision.action === 'invalidate-old' || decision.action === 'merge') {

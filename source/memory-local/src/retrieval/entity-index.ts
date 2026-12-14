@@ -1,4 +1,5 @@
 import { contentHash } from './lexical-index.ts';
+import { ENTITY_NORMALIZATION_VERSION } from '../entity-normalize.ts';
 
 interface EntityDoc {
     hash: number;
@@ -12,7 +13,7 @@ export interface EntityRecordInput {
 }
 
 export interface EntityIndexSnapshot {
-    v: 1;
+    v: 2;
     docs: Array<[string, number, string[]]>;
 }
 
@@ -31,14 +32,14 @@ export class EntityIndex {
     }
 
     hashOf(record: EntityRecordInput): number {
-        return contentHash(record.content ?? '', record.tags);
+        return contentHash(`${ENTITY_NORMALIZATION_VERSION}\u0000${record.content ?? ''}`, record.tags);
     }
 
     restore(snapshot: unknown): boolean {
         if (snapshot === null || typeof snapshot !== 'object')
             return false;
         const raw = snapshot as EntityIndexSnapshot;
-        if (raw.v !== 1 || !Array.isArray(raw.docs))
+        if (raw.v !== 2 || !Array.isArray(raw.docs))
             return false;
         this.clear();
         for (const entry of raw.docs) {
@@ -56,7 +57,7 @@ export class EntityIndex {
         const docs: EntityIndexSnapshot['docs'] = [];
         for (const [id, doc] of this.byId)
             docs.push([id, doc.hash, [...doc.entities]]);
-        return { v: 1, docs };
+        return { v: 2, docs };
     }
 
     clear(): void {

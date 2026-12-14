@@ -1,4 +1,5 @@
 import { URL } from 'node:url';
+import { normalizeEntityIdentifier } from '../entity-normalize.js';
                                                                                                                              
 export const ENTITY_TYPES                        = [
     'path',
@@ -335,7 +336,7 @@ function normalizeTag(raw        )         {
     return raw.trim().replace(/^#+/, '').replace(/\s+/g, ' ').toLowerCase();
 }
 function normalizeIdentifier(raw        )         {
-    return raw.toLowerCase().replace(/_/g, '');
+    return normalizeEntityIdentifier(raw);
 }
 export function entityNodeId(type            , normalized        )         {
     return `${type}:${normalized}`;
