@@ -276,3 +276,14 @@ npm run bench:retrieval -- --n 10000 --queries 20 --json
 ```
 
 高多样性合成语料比“30 词循环”微基准更接近真实，报告数值以该工具为准。
+
+## 11. 预算与审计口径（P2 审计结论）
+
+- **注入预算（分层，不混算）**：
+  - `recall.tokenBudget`（默认 500）只约束召回正文；
+  - `digest.tokenBudget`（默认 800）约束摘要正文、`digest.hintBudget`（默认 160）单独约束 hint 行；
+  - 注入整体另有 **300 ms 时间预算**（`AbortSignal.timeout`），超时返回空而非拖住回合。
+  三者是并列预算，不存在「同一段文本被两个 budget 重复扣费」。
+- **热路径读文件审计**：`settings.json` 仅在加载/更新设置时读取；`fusion-weights.json` 经 `ensureFusionStats` 缓存（`fusionStatsLoaded`）只读一次；每轮注入用内存态 `injectSettings()`。因此「每次查询 readFileSync」不成立。
+- **JSON.parse 审计**：对 `source/**` 的非测试代码做上下文扫描，未发现不在 try/catch 上下文内的 `JSON.parse`（0 处候选）；解析失败走降级/警告，不崩进程。
+- **摘要时间口径**：日摘要所属日与 30 天窗口优先用 `validFrom`（事件时间），缺省回退 `createdAt`。

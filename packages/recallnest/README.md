@@ -285,7 +285,7 @@ config:
 | `retrieval.topK` / `recallN` | 5 / 30 | 注入条数 / 候选召回深度 |
 | `retrieval.vector.provider` | `local` | `local`（llama-server）/ `openai` / `ollama` / `off` |
 | `retrieval.vector.endpoint` | `127.0.0.1:8078/v1/embeddings` | 兼容 OpenAI `/v1/embeddings` |
-| `retrieval.vector.ann.enabled` | `false` | 大库（>2000 条/作用域）再开 HNSW |
+| `retrieval.vector.ann.enabled` | `true` | HNSW ANN（`minSize=500` 起生效） |
 | `retrieval.rerank.enabled` | `false` | cross-encoder 重排（本地 `llama-server --rerank` / Cohere / Jina），优先于 `llm` 重排 |
 | `retrieval.rerank.endpoint` | — | 重排端点；只写 `host:port` 时自动补 `/v1/rerank` |
 | `retrieval.rerank.weight` | `0.7` | 终态分 = (1-w)×召回分 + w×重排分 |
@@ -295,6 +295,10 @@ config:
 | `retrieval.semanticLayerBoost` | `0.04` | 巩固产物优先系数（0–0.2） |
 | `retrieval.strengthRanking` | `true` | FSRS 强度排序（false 回退旧公式） |
 | `retrieval.temporalWeighting` | `true` | 事实时间权重 |
+| `retrieval.typedScoring` | `true` | typed memory 意图加成（仅显式 `memoryType` 的记录） |
+| `cognitive.hierarchy.enabled` | `true` | 层级巩固：日/主题摘要（随 replay 运行，受 consolidation 门控） |
+| `security.encryptSecrets` | `true` | `secret` 标签 AES-256-GCM 落盘（摘要继承敏感标签） |
+| `security.keyFile` / `DSH_MEMORY_KEY_FILE` | `store.key` | 密钥外置（威胁模型见架构文档） |
 | `cognitive.consolidation.lexicalFallback` | `true` | 无向量时的词法巩固兜底（Dice 阈值 0.8） |
 | `cognitive.lifecycle` | 30 天 | 休眠/软删周期 |
 | `inject.recall.tokenBudget` | 500 | 每轮召回注入 token 预算 |
