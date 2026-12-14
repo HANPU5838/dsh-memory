@@ -419,7 +419,10 @@ export class ScopeStore {
         return this.records.size;
     }
     insert(record: MemoryRecord): void {
+        if (!this.records.has(record.id))
+            this.fresh.add(record.id);
         this.records.set(record.id, record);
+        this.hashIndex.set(contentHash(record.scope, record.content ?? ''), record.id);
         this.version += 1;
         this.lex.upsert(record);
         this.lexDirty = true;
@@ -428,6 +431,13 @@ export class ScopeStore {
     }
     remove(id: string): boolean {
         this.lex.remove(id);
+        this.fresh.delete(id);
+        const existing = this.records.get(id);
+        if (existing !== undefined) {
+            const key = contentHash(existing.scope, existing.content ?? '');
+            if (this.hashIndex.get(key) === id)
+                this.hashIndex.delete(key);
+        }
         const had = this.records.delete(id);
         if (had) {
             this.version += 1;
@@ -445,6 +455,41 @@ export class ScopeStore {
     private readonly lexPath: string;
     private lexDirty = false;
     private lexSnapMeta: { stamp: string; count: number } | null = null;
+    private readonly fresh = new Set<string>();
+    private readonly hashIndex = new Map<string, string>();
+    private appendsSinceCompact = 0;
+
+    noteAppend(): void {
+        this.fresh.clear();
+        this.appendsSinceCompact += 1;
+    }
+
+    noteRewrite(): void {
+        this.fresh.clear();
+        this.appendsSinceCompact = 0;
+    }
+
+    findByContentHash(hash: string): MemoryRecord | undefined {
+        const id = this.hashIndex.get(hash);
+        return id === undefined ? undefined : this.records.get(id);
+    }
+
+    canAppend(): boolean {
+        if (this.appendsSinceCompact >= 512)
+            return false;
+        if (!this.upserts.size || this.fresh.size !== this.upserts.size)
+            return false;
+        for (const id of this.upserts.keys()) {
+            if (!this.fresh.has(id))
+                return false;
+        }
+        try {
+            return existsSync(this.file);
+        }
+        catch {
+            return false;
+        }
+    }
 
     restoreLexSnapshot(): void {
         try {
@@ -470,8 +515,10 @@ export class ScopeStore {
         }
     }
 
-    flushLex(): void {
+    flushLex(force = false): void {
         if (!this.lexDirty)
+            return;
+        if (!force && this.appendsSinceCompact < 64)
             return;
         if (this.records.size === 0) {
             try {
@@ -509,8 +556,11 @@ export class ScopeStore {
         const trusted = this.lexSnapMeta !== null && this.lexSnapMeta.stamp === this.stamp && this.lexSnapMeta.count === next.size;
         this.lexSnapMeta = null;
         this.records.clear();
-        for (const [id, rec] of next)
+        this.hashIndex.clear();
+        for (const [id, rec] of next) {
             this.records.set(id, rec);
+            this.hashIndex.set(contentHash(rec.scope, rec.content ?? ''), id);
+        }
         if (!trusted)
             this.lex.reconcile(next.values());
         if (!same) {
@@ -1072,19 +1122,36 @@ export class MemoryStore {
             catch (error) {
                 this.events.onWarn?.(`vec flush 失败（稍后重试）：${(error as Error)?.message ?? String(error)}`);
             }
-            s.flushLex();
+            s.flushLex(false);
         }
     }
     private flushScope(s: ScopeStore): void {
         const file = this.fileFor(s.scope);
         const upserts = new Map(s.upserts);
         const deletes = new Set(s.deletes);
+        const appendable = s.deletes.size === 0 && s.upserts.size > 0 && s.canAppend();
         withScopeLock(s.lockPath, () => {
+            if (appendable) {
+                try {
+                    const lines = [...s.upserts.values()].map((r) => serializeRecord(r, this.events.encryptKey, this.events.encryptTags));
+                    appendFileSync(file, `${lines.join('\n')}\n`, 'utf8');
+                    for (const id of s.upserts.keys())
+                        s.upserts.delete(id);
+                    s.noteAppend();
+                    s.stamp = stampOf(file);
+                    s.checkedAt = Date.now();
+                    return;
+                }
+                catch (error) {
+                    this.events.onWarn?.(`追加落盘失败，回退整写：${(error as Error)?.message ?? String(error)}`);
+                }
+            }
             let merged: Map<string, MemoryRecord>;
             try {
-                merged = fileExists(file)
-                    ? readRecords(file, s.scope, (m) => this.events.onWarn?.(m), this.events.encryptKey, true)
-                    : new Map<string, MemoryRecord>();
+                const currentStamp = fileExists(file) ? stampOf(file) : 'missing';
+                merged = currentStamp === s.stamp && s.stamp !== 'missing' && s.stamp !== ''
+                    ? new Map(s.records)
+                    : (fileExists(file) ? readRecords(file, s.scope, (m) => this.events.onWarn?.(m), this.events.encryptKey, true) : new Map<string, MemoryRecord>());
             }
             catch (error) {
                 this.events.onWarn?.(`flush 中止：${file} 读取失败，避免覆盖已有记录（${(error as Error).message}）`);
@@ -1105,6 +1172,7 @@ export class MemoryStore {
                 this.rememberScopeFile(s.scope);
             }
             s.replaceRecords(merged);
+            s.noteRewrite();
             for (const id of upserts.keys())
                 s.upserts.delete(id);
             for (const id of deletes)
@@ -1119,6 +1187,14 @@ export class MemoryStore {
             this.flushTimer = null;
         }
         this.flush();
+        for (const s of this.scopes.values()) {
+            try {
+                s.flushLex(true);
+            }
+            catch (error) {
+                this.events.onWarn?.(`lex 快照收尾失败：${(error as Error)?.message ?? String(error)}`);
+            }
+        }
     }
     save(input: MemorySaveInput, defaults: {
         importance: number;
@@ -1129,10 +1205,10 @@ export class MemoryStore {
     } {
         const s = this.scope(input.scope);
         const hash = contentHash(input.scope, input.content);
-        for (const rec of s.records.values()) {
-            if (isTombstonedRecord(rec))
-                continue;
-            if (contentHash(rec.scope, rec.content) === hash) {
+        const deduped = s.findByContentHash(hash);
+        if (deduped !== undefined && !isTombstonedRecord(deduped)) {
+            const rec = deduped;
+            {
                 rec.updatedAt = Date.now();
                 rec.accessCount += 1;
                 rec.importance = Math.max(rec.importance, input.importance ?? defaults.importance);
@@ -1258,12 +1334,7 @@ export class MemoryStore {
         const s = this.peek(scope);
         if (!s)
             return false;
-        const hash = contentHash(scope, content);
-        for (const rec of s.records.values()) {
-            if (contentHash(rec.scope, rec.content) === hash)
-                return true;
-        }
-        return false;
+        return s.findByContentHash(contentHash(scope, content)) !== undefined;
     }
     findIdsByQuery(scope: MemoryScope, query: string): string[] {
         const s = this.peek(scope);
