@@ -7,7 +7,7 @@
   "types": "src/apply.ts",
   "dsh": {
     "bundle": {
-      "patch": "./cordis.patch.yml"
+      "patch": "./cordis.patch.dev.yml"
     }
   },
   "dependencies": {
