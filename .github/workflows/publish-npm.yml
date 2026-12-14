@@ -12,6 +12,8 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,8 +21,13 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - name: 构建单包产物
+        if: env.NPM_TOKEN != ''
         run: npm run build
       - name: 发布到 npm（需要 NPM_TOKEN secret）
+        if: env.NPM_TOKEN != ''
         run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: 未配置 NPM_TOKEN
+        if: env.NPM_TOKEN == ''
+        run: echo "跳过发布：仓库没有 NPM_TOKEN secret（本地 npm 未登录时这是预期状态）"
