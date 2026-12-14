@@ -9,6 +9,7 @@ import { resolveOptionsForPolicy } from './cognitive/conflict-policy.ts';
 import { WorkingSetStore } from './working-set.ts';
 import { loadOrCreateKey } from './security.ts';
 import { MemoryStore, newId, isDormantRecord, isTombstonedRecord, scopeFileName, type ScopeStore } from './store.ts';
+import { DocEmbedQueue } from './embed-queue.ts';
 import { canonicalWorkspacePath, defaultScopeDescription, isCustomScope, normalizeScopeInput, normalizeScopeKey, projectScopeIdentity, resolveCurrentScopes, scopeKind, scopeTier, writeScopeForDefault, } from './scope.ts';
 import { ScopeNames } from './scope-names.ts';
 import { SessionVisibilityStore, cleanVisibilityRules, type SessionVisibilityConfig, type VisibilityLevel, type VisibilityRule, } from './session-visibility.ts';
@@ -1271,6 +1272,10 @@ export class LocalMemoryService implements MemoryServiceApi {
     private queryEmbedChain: Promise<void> = Promise.resolve();
     private docEmbedInFlight = 0;
     private readonly docEmbedMax = 2;
+    private readonly docEmbedQueue = new DocEmbedQueue(async (texts, timeoutMs) => {
+        const vectors = await this.withDocEmbedSlot(() => this.embed.embed(texts, undefined, { timeoutMs }));
+        return Array.isArray(vectors) ? vectors : null;
+    }, { batchSize: 8, maxBatch: 32, delayMs: 10, timeoutMs: 20_000 });
     private docEmbedWaiters: Array<() => void> = [];
     private async withDocEmbedSlot<T>(run: () => Promise<T>): Promise<T> {
         while (this.docEmbedInFlight >= this.docEmbedMax) {
@@ -1914,6 +1919,7 @@ export class LocalMemoryService implements MemoryServiceApi {
         this.cfg.vector.provider = kind;
         this.embedKeepAlive?.stop();
         this.embedKeepAlive = null;
+        this.docEmbedQueue.clear();
         this.embedServerReady = false;
         this.embedServerWarmSince = null;
         this.warmSkipLogged = false;
@@ -4551,7 +4557,7 @@ export class LocalMemoryService implements MemoryServiceApi {
             this.ledger.append('save', record.id, record.scope);
             if (initialized && ruleText !== '') {
                 const ruleSaved = this.store.save({ ...saveInput, scope, kind: 'rule', content: ruleText, tags: ['scope-init'], initial: true }, { importance: 0.8, source: { origin: 'explicit' } });
-                void this.embedRecord(ruleSaved.record).catch(() => { });
+                await this.embedRecord(ruleSaved.record).catch(() => { });
             }
             if (initialized) {
                 this.meta.put(scope, { description: effectiveDescription, createdBy: metaBefore?.createdBy ?? createdBy, status: 'ready' });
@@ -4569,7 +4575,7 @@ export class LocalMemoryService implements MemoryServiceApi {
             throw error;
         }
         this.events.saved({ scope, id: record.id, kind: record.kind, chars: record.content.length, deduped, ...(crossScopeDuplicateOf !== undefined ? { crossScope: true } : {}) });
-        void this.embedRecord(record).catch(() => { });
+        await this.embedRecord(record).catch(() => { });
         this.store.scheduleFlush();
         if (hookSettings.enabled) {
             try {
@@ -4606,9 +4612,9 @@ export class LocalMemoryService implements MemoryServiceApi {
             this.applyCognition(record, cached);
             return;
         }
-        const vec = await this.withDocEmbedSlot(() => this.embed.embed([text], undefined, { timeoutMs: this.cfg.vector.writeTimeoutMs })).catch(() => null);
-        if (vec?.[0]) {
-            const normalized = normalizeInPlace(vec[0]);
+        const vec = await this.docEmbedQueue.add(text, this.cfg.vector.writeTimeoutMs).catch(() => null);
+        if (vec) {
+            const normalized = normalizeInPlace(vec);
             s.appendVector(record.id, normalized);
             this.syncAnnIndex(record.scope, record.id, normalized);
             this.embedCache?.putDocument(text, normalized);
