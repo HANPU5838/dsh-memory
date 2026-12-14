@@ -5,6 +5,10 @@
 > 以下为自维护以来的完整改进清单（每一项都有源码改动 + 回归测试，不是临时补丁），
 > 安装、发布、更新**只以本仓库为准**。
 
+## 3.4.0
+
+- 层级巩固（日/主题摘要 + part_of 溯源）；hierarchy/typedScoring/encryptSecrets 默认开启。
+
 ## 3.3.0
 
 - Typed memory：正交 memoryType、类型化保持度、工具参数；typedScoring 默认关。

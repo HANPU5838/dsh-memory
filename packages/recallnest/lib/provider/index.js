@@ -30,7 +30,8 @@ import { adaptiveExpansionBudget, buildAssociationGraph, detectCommunities, grap
 import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.js';
 import { explainCandidate } from './retrieval/rank.js';
 import { EntityIndex } from './retrieval/entity-index.js';
-import { inferMemoryType, typeIntentBoost, typeOf,                 } from './cognitive/memory-type.js';
+import { inferMemoryType, parseMemoryType, typeIntentBoost,                 } from './cognitive/memory-type.js';
+import { planDailySummaries, planTopicSummaries,                      } from './cognitive/hierarchy.js';
 import { initialStrength, updateAfterUse } from './retrieval/retention.js';
 import { temporalBoost } from './cognitive/temporal.js';
 import { assessContradiction } from './cognitive/contradiction.js';
@@ -244,6 +245,13 @@ function isInside(parent        , child        )          {
                                         
       
                  
+                     
+                              
+                                       
+                                     
+                              
+                             
+          
                  
                               
                                
@@ -408,6 +416,13 @@ function isInside(parent        , child        )          {
                               
                                       
                                        
+                    
+                             
+                                      
+                                    
+                             
+                            
+          
                                          
                                               
                                               
@@ -780,7 +795,7 @@ export function resolveConfig(config                    = {})                 {
         sessionScopeMaxAgeDays: config.limits?.sessionScopeMaxAgeDays ?? 1,
         maxRecordChars: config.limits?.maxRecordChars ?? 4000,
         security: {
-            encryptSecrets: config.security?.encryptSecrets ?? false,
+            encryptSecrets: config.security?.encryptSecrets ?? true,
             encryptTags: config.security?.encryptTags ?? ['secret'],
         },
         secrets: {
@@ -790,7 +805,7 @@ export function resolveConfig(config                    = {})                 {
         strengthRanking: config.retrieval?.strengthRanking ?? true,
         temporalWeighting: config.retrieval?.temporalWeighting ?? true,
         semanticLayerBoost: Math.min(0.2, Math.max(0, config.retrieval?.semanticLayerBoost ?? 0.04)),
-        typedScoring: config.retrieval?.typedScoring ?? false,
+        typedScoring: config.retrieval?.typedScoring ?? true,
         bm25: {
             enabled: config.retrieval?.bm25?.enabled ?? true,
             k1: config.retrieval?.bm25?.k1 ?? 1.2,
@@ -842,6 +857,13 @@ export function resolveConfig(config                    = {})                 {
             mmrLambda: config.retrieval?.mmrLambda ?? 0.7,
         },
         cognitive: {
+            hierarchy: {
+                enabled: config.cognitive?.hierarchy?.enabled ?? true,
+                minEpisodesPerDay: config.cognitive?.hierarchy?.minEpisodesPerDay ?? 3,
+                minDaysPerTopic: config.cognitive?.hierarchy?.minDaysPerTopic ?? 2,
+                maxChars: config.cognitive?.hierarchy?.maxChars ?? 400,
+                maxDays: config.cognitive?.hierarchy?.maxDays ?? 30,
+            },
             mergeEnabled: config.cognitive?.merge?.enabled ?? true,
             mergeThreshold: config.cognitive?.merge?.threshold ?? 0.92,
             conflictEnabled: config.cognitive?.conflict?.enabled ?? true,
@@ -1162,7 +1184,7 @@ export class LocalMemoryService                             {
         }
         catch (error) { noteError('source/memory-local/src/index.ts:fusion-save', error); }
     }
-    async runReplayPass(options                                                     = {})                                                                                          {
+    async runReplayPass(options                                                     = {})                                                                                                                  {
         const now = options.now ?? Date.now();
         const interval = 24 * 3600 * 1000;
         const file = join(this.cfg.storeDir, 'replay.json');
@@ -1176,15 +1198,18 @@ export class LocalMemoryService                             {
         }
         catch (error) { noteError('source/memory-local/src/index.ts:replay-load', error); }
         if (options.force !== true && now - last < interval) {
-            return { ran: false, abstracted: [], consolidated: [], nextAt: last + interval };
+            return { ran: false, abstracted: [], consolidated: [], hierarchized: [], nextAt: last + interval };
         }
+        const hierarchized = this.cfg.cognitive.hierarchy.enabled && this.cfg.cognitive.consolidationEnabled
+            ? (await this.consolidateHierarchy()).created
+            : [];
         const consolidated = this.consolidateNow().created;
         const abstracted = (await this.abstractMemories()).created;
         try {
             writeFileSync(file, JSON.stringify({ lastAt: now, budget: options.budget ?? 200 }), 'utf8');
         }
         catch (error) { noteError('source/memory-local/src/index.ts:replay-save', error); }
-        return { ran: true, abstracted, consolidated, nextAt: now + interval };
+        return { ran: true, abstracted, consolidated, hierarchized, nextAt: now + interval };
     }
     setWorkingSet(ids                   , sessionId = 'default')                                       {
         return this.workingSets.set(sessionId, ids);
@@ -1203,6 +1228,72 @@ export class LocalMemoryService                             {
     clearWorkingSet(sessionId = 'default')          {
         return this.workingSets.clear(sessionId);
     }
+    async consolidateHierarchy(scope         )                                                               {
+        this.discoverScopes();
+        const wanted = scope === undefined ? undefined : this.canonicalScope(scope);
+        const now = Date.now();
+        const retired = new Set(this.supersededIds());
+        const records                    = [];
+        const existing = new Set        ();
+        for (const store of this.store.allScopes()) {
+            if (wanted !== undefined && store.scope !== wanted)
+                continue;
+            for (const rec of store.records.values()) {
+                if (retired.has(rec.id) || !isRecordVisible(rec, { now }))
+                    continue;
+                const tags = (rec.tags ?? []).map((tag) => String(tag).toLowerCase());
+                if (tags.includes('daily') || tags.includes('topic'))
+                    existing.add(rec.content);
+                records.push(rec                   );
+            }
+        }
+        const config = this.cfg.cognitive.hierarchy;
+        const dailyPlans = planDailySummaries(records, {
+            minEpisodes: config.minEpisodesPerDay,
+            maxChars: config.maxChars,
+            maxDays: config.maxDays,
+            now,
+        }).filter((plan) => !existing.has(plan.content));
+        const created           = [];
+        const dailyIdByContent = new Map                ();
+        for (const plan of dailyPlans) {
+            const record = await this.save({
+                scope: plan.scope,
+                kind: plan.kind,
+                content: plan.content,
+                tags: plan.tags,
+                importance: plan.importance,
+                source: { origin: 'consolidation' },
+                consolidatedFrom: plan.sourceIds,
+            }         );
+            created.push(record.id);
+            dailyIdByContent.set(plan.content, record.id);
+            for (const sourceId of plan.sourceIds)
+                this.links.add({ from: record.id, to: sourceId, relation: 'part_of' });
+        }
+        const topicPlans = planTopicSummaries(dailyPlans, { minDays: config.minDaysPerTopic, maxChars: config.maxChars })
+            .filter((plan) => !existing.has(plan.content));
+        for (const plan of topicPlans) {
+            const sources = dailyPlans
+                .filter((daily) => daily.scope === plan.scope && daily.content.slice(11) !== '' && plan.content.includes(daily.content.slice(11).slice(0, 12)))
+                .map((daily) => dailyIdByContent.get(daily.content))
+                .filter((id)               => id !== undefined);
+            const record = await this.save({
+                scope: plan.scope,
+                kind: plan.kind,
+                content: plan.content,
+                tags: plan.tags,
+                importance: plan.importance,
+                source: { origin: 'consolidation' },
+                ...(sources.length > 0 ? { consolidatedFrom: sources } : {}),
+            }         );
+            created.push(record.id);
+            for (const sourceId of sources)
+                this.links.add({ from: record.id, to: sourceId, relation: 'part_of' });
+        }
+        return { created, daily: dailyPlans.length, topic: topicPlans.length };
+    }
+
     async abstractMemories(scope         )                                                           {
         this.discoverScopes();
         const wanted = scope === undefined ? undefined : this.canonicalScope(scope);
@@ -5481,8 +5572,9 @@ export class LocalMemoryService                             {
                 && c.record.tags.some((tag) => String(tag).toLowerCase() === 'consolidated')
                 ? 1 + this.cfg.semanticLayerBoost
                 : 1;
-            const typeLayer = this.cfg.typedScoring && preferredTypes !== undefined
-                ? typeIntentBoost(typeOf(c.record), preferredTypes)
+            const explicitType = parseMemoryType(c.record.memoryType);
+            const typeLayer = this.cfg.typedScoring && preferredTypes !== undefined && explicitType !== undefined
+                ? typeIntentBoost(explicitType, preferredTypes)
                 : 1;
             return base * temporal * fusion * semanticLayer * typeLayer;
         };

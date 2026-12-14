@@ -2,6 +2,15 @@
 
 本项目的版本记录。安装 id 与 npm 版本一一对应。
 
+## 3.4.0 — 层级巩固 + 开箱即用默认（2026-12-14）
+
+- 新增 `cognitive/hierarchy.ts`：episodic → 日摘要（同 scope 同日 ≥3 条）→ 主题摘要（同实体跨 ≥2 天）；
+- 摘要用 `part_of` 边 + `consolidatedFrom` 溯源，**不写 supersedes**，不改变历史检索结果；
+- 日/主题摘要自身不参与后续 episodic 统计，重复运行幂等；随 `runReplayPass` 执行，受 `consolidation.enabled` 门控；
+- **默认开启**：`cognitive.hierarchy.enabled=true`、`retrieval.typedScoring=true`（只对显式 memoryType 加成，旧记录行为不变）、`security.encryptSecrets=true`（secret 标签自动加密）；
+- 新增 hierarchy 规划器/集成回归（日摘要、主题、part_of、幂等）；
+- 验收：1515 例 / 1514 pass / 1 skip / 0 fail。
+
 ## 3.3.0 — Typed memory：正交类型 + 类型化保持度（2026-12-14）
 
 - 新增 `cognitive/memory-type.ts`：episodic / semantic / procedural / preference，从 kind/tags/profile 推断，**不改 kind 枚举**，旧记录零回填；
