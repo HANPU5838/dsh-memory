@@ -28,6 +28,7 @@ import { blendHybrid, expandQuery, expandQueries, hybridWeights, prfTokens, quer
 import { adaptiveExpansionBudget, buildAssociationGraph, detectCommunities, graphWeightFactor, personalizedPageRank, pickGraphExpansion, queryEntitySeeds } from './retrieval/graph-expansion.js';
 import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.js';
 import { explainCandidate } from './retrieval/rank.js';
+import { EntityIndex } from './retrieval/entity-index.js';
 import { initialStrength, updateAfterUse } from './retrieval/retention.js';
 import { temporalBoost } from './cognitive/temporal.js';
 import { assessContradiction } from './cognitive/contradiction.js';
@@ -68,6 +69,7 @@ import { MemoryEventBus } from './events.js';
 import { spawn } from 'node:child_process';
 import { createConnection } from 'node:net';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { DEFAULT_MODEL_ID, EMBEDDING_MODELS, findModel, findVariant,                   } from './models.js';
@@ -1304,7 +1306,7 @@ export class LocalMemoryService                             {
             names            ;
                      meta                ;
             inject                ;
-                     entityIndexCache = new Map                                                         ();
+                     entityIndexCache = new Map                                                                 ();
                      entityCache = new Map          
                       
                            
@@ -5069,27 +5071,7 @@ export class LocalMemoryService                             {
             }
             // 实体桥接：用实体倒排找与 seed 共享实体的记录，只把这批邻域放进图，
             // 既保留多跳补召回，又不至于每次查询都为全库两两建边。
-            const entityMaps                               = [];
-            for (const { store } of stores) {
-                const cached = this.entityIndexCache.get(store.scope);
-                if (cached !== undefined && cached.version === store.version) {
-                    entityMaps.push(cached.map);
-                    continue;
-                }
-                const built = new Map                  ();
-                for (const rec of store.records.values()) {
-                    for (const entity of this.graphEntitiesFor(rec)) {
-                        const key = entityNodeId(entity.type, entity.normalized);
-                        const list = built.get(key);
-                        if (list === undefined)
-                            built.set(key, [rec.id]);
-                        else
-                            list.push(rec.id);
-                    }
-                }
-                this.entityIndexCache.set(store.scope, { version: store.version, map: built });
-                entityMaps.push(built);
-            }
+            const entityIndexes = stores.map(({ store }) => this.ensureEntityIndex(store));
             {
                 const seedEntities = new Set        ();
                 for (const id of graphSeeds) {
@@ -5101,8 +5083,8 @@ export class LocalMemoryService                             {
                 }
                 let added = 0;
                 for (const key of seedEntities) {
-                    for (const map of entityMaps) {
-                        for (const id of map.get(key) ?? []) {
+                    for (const index of entityIndexes) {
+                        for (const id of index.neighbors([key], neighborCap - added)) {
                             if (added >= neighborCap)
                                 break;
                             if (pickedIds.has(id))
@@ -7060,6 +7042,50 @@ export class LocalMemoryService                             {
     scopeKeyForName(name        )                          {
         return this.names.scopeOf(name)                           ;
     }
+            entityFilePath(scope             )         {
+        return join(this.cfg.storeDir, scopeFileName(scope).replace(/\.jsonl$/, '.entity.json.gz'));
+    }
+
+            ensureEntityIndex(store            )              {
+        const cached = this.entityIndexCache.get(store.scope);
+        if (cached !== undefined && cached.version === store.version)
+            return cached.index;
+        const index = new EntityIndex();
+        const path = this.entityFilePath(store.scope);
+        let restored = false;
+        try {
+            if (existsSync(path)) {
+                index.restore(JSON.parse(gunzipSync(readFileSync(path)).toString('utf8')));
+                restored = true;
+            }
+        }
+        catch (error) {
+            noteError('source/memory-local/src/index.ts:entity-index', error);
+            index.clear();
+        }
+        const changed = index.reconcile(store.records.values(), (record) => this.graphEntitiesFor(record)
+            .map((entity) => entityNodeId(entity.type, entity.normalized)));
+        this.entityIndexCache.set(store.scope, { version: store.version, index, dirty: restored || changed > 0 });
+        return index;
+    }
+
+            flushEntityIndexes()       {
+        for (const [scope, entry] of this.entityIndexCache) {
+            if (!entry.dirty)
+                continue;
+            try {
+                const path = this.entityFilePath(scope               );
+                const tmp = `${path}.tmp`;
+                writeFileSync(tmp, gzipSync(JSON.stringify(entry.index.snapshot())), 'utf8');
+                renameSync(tmp, path);
+                entry.dirty = false;
+            }
+            catch (error) {
+                noteError('source/memory-local/src/index.ts:entity-index', error);
+            }
+        }
+    }
+
             graphEntitiesFor(record   
                     
                          
@@ -7380,6 +7406,7 @@ export class LocalMemoryService                             {
         const frozen = (scope        )          => this.isArchivedScope(scope);
         this.store.purgeExpired(undefined, frozen);
         this.store.enforceLimit(this.cfg.maxRecordsPerScope, undefined, frozen);
+        this.flushEntityIndexes();
         this.store.close();
     }
     get pendingEmbedCount()         {

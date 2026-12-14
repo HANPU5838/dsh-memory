@@ -24,7 +24,7 @@ const K1 = 1.2;
 const B = 0.75;
 const TAGS_WEIGHT = 1.5;
 
-function hashOf(content: string, tags: readonly string[] | undefined): number {
+export function contentHash(content: string, tags: readonly string[] | undefined): number {
     let h = 2166136261;
     const text = tags === undefined || tags.length === 0 ? content : `${content}\u0000${tags.join('\u0000')}`;
     for (let i = 0; i < text.length; i += 1) {
@@ -102,7 +102,7 @@ export class LexicalIndex {
             id,
             length,
             termFreq,
-            hash: hashOf(content, record.tags),
+            hash: contentHash(content, record.tags),
             tags: tagList,
         };
         this.docs.set(record.id, doc);
@@ -161,7 +161,7 @@ export class LexicalIndex {
                 continue;
             seen.add(record.id);
             const existing = this.docs.get(record.id);
-            const hash = hashOf(record.content ?? '', record.tags);
+            const hash = contentHash(record.content ?? '', record.tags);
             if (existing !== undefined && existing.hash === hash)
                 continue;
             this.upsert(record);

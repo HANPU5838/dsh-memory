@@ -4,7 +4,7 @@
 
 **RecallNest — local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
-[![version](https://img.shields.io/badge/version-v2.1.1-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v2.2.0-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
 [![ci](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/HANPU5838/recallnest?style=flat&color=DAA520)](https://github.com/HANPU5838/recallnest/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
@@ -15,7 +15,7 @@
 
 </div>
 
-**Current version: v2.1.1** · [Release](https://github.com/HANPU5838/recallnest/releases) · [Changelog](CHANGELOG.md)
+**Current version: v2.2.0** · [Release](https://github.com/HANPU5838/recallnest/releases) · [Changelog](CHANGELOG.md)
 
 > This is the independently maintained edition of DSH Memory — the only source for code, releases,
 > issues, installs and updates. The package name `@hanpu5838/recallnest` exists to give this fork its own identity apart from the upstream `@restregular/dsh-memory`; it also satisfies the
@@ -50,7 +50,7 @@ conflicts — it is not an append-only pile of text.
 | Memory kinds | **9**: fact / decision / preference / procedure / note / rule / state / profile / reflection |
 | Scopes | global / project / session / custom, with per-scope grants and user approval |
 | Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
-| Verification | **1495 tests, 0 failures** (1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1497 tests, 0 failures** (1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 
