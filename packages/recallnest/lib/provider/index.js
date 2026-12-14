@@ -30,6 +30,7 @@ import { adaptiveExpansionBudget, buildAssociationGraph, detectCommunities, grap
 import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.js';
 import { explainCandidate } from './retrieval/rank.js';
 import { EntityIndex } from './retrieval/entity-index.js';
+import { acquireInstanceLock, releaseInstanceLock } from './instance-lock.js';
 import { inferMemoryType, parseMemoryType, typeIntentBoost,                 } from './cognitive/memory-type.js';
 import { planDailySummaries, planTopicSummaries,                      } from './cognitive/hierarchy.js';
 import { initialStrength, updateAfterUse } from './retrieval/retention.js';
@@ -1130,7 +1131,13 @@ export class LocalMemoryService                             {
         return this.auditLog.list(limit).map((entry) => ({ seq: entry.seq, at: entry.at, actor: entry.actor, action: entry.action, detail: entry.detail }));
     }
     verifyPanelAudit()                                                                   {
-        return this.auditLog.verify();
+        const base = this.auditLog.verify();
+        if (!base.ok)
+            return base;
+        const anchor = this.auditLog.verifyAnchor();
+        if (!anchor.ok)
+            return { ...base, ok: false, ...(anchor.error !== undefined ? { error: anchor.error } : {}) };
+        return base;
     }
     pinRecord(id        , pinned = true)               {
         this.discoverScopes();
@@ -1410,6 +1417,7 @@ export class LocalMemoryService                             {
             names            ;
                      meta                ;
             inject                ;
+            instanceLockAcquired = false;
                      entityIndexCache = new Map                                                                 ();
                      supersededCache = new Map                                               ();
                      entityCache = new Map          
@@ -1489,6 +1497,12 @@ export class LocalMemoryService                             {
             encryptTags: this.cfg.security.encryptTags,
         });
         this.ledger = new MemoryLedger(this.cfg.storeDir);
+        const lock = acquireInstanceLock(this.cfg.storeDir);
+        this.instanceLockAcquired = lock.acquired;
+        if (!lock.acquired) {
+            console.warn(`[recallnest] 另一个实例正在使用数据目录 ${this.cfg.storeDir}`
+                + `（pid=${lock.holder?.pid ?? '?'}，host=${lock.holder?.host ?? '?'}）；共用目录可能互相覆盖，建议只保留一个实例。`);
+        }
         this.store.setVecIdentity(this.cfg.vector.model, this.cfg.vector.dims, this.cfg.vector.pooling);
         const eager                = [];
         if (this.cfg.projectEnabled)
@@ -7552,6 +7566,12 @@ export class LocalMemoryService                             {
         this.store.flush();
         this.flushEntityIndexes();
         this.store.close();
+        if (this.instanceLockAcquired) {
+            try {
+                releaseInstanceLock(this.cfg.storeDir);
+            }
+            catch (error) { noteError('source/memory-local/src/index.ts:instance-lock', error); }
+        }
     }
     get pendingEmbedCount()         {
         return this.store.allScopes().reduce((n, s) => n + s.embedPending.size, 0);

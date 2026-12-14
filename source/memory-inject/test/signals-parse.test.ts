@@ -43,3 +43,12 @@ test('中文别名命中时用命中片段而不是头部', () => {
     assert.ok(signal !== undefined);
     assert.ok(signal!.query.includes('发布'), `查询应包含命中的「发布」：${signal!.query.slice(0, 60)}`);
 });
+test('memoryGetResultIds：兼容被截断/重排的 JSON 片段，且不误扫正文里的 id', () => {
+    const id = 'abcdef12-3456-7890-abcd-ef1234567890';
+    const event = (text: string) => ({ data: { message: { role: 'tool', content: [{ type: 'text', text }] } } });
+    assert.deepEqual(memoryGetResultIds(event(`{"records":[{"id":"${id}","content":"x"}]}`)), [id]);
+    assert.deepEqual(memoryGetResultIds(event(`{"id":"${id}","kind":"fact"}`)), [id], '截断片段仍能取到 id');
+    assert.deepEqual(memoryGetResultIds(event(`[${id}] (全局/fact)\n正文`)), [id], '纯文本行格式仍兼容');
+    assert.deepEqual(memoryGetResultIds(event(`正文里提到其他记录的 id 不应被当作结果：see ${id}`)), [], '不误扫正文');
+    assert.deepEqual(memoryGetResultIds(event('没有 id 的纯文本')), []);
+});

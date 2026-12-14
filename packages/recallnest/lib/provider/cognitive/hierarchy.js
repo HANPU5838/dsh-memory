@@ -8,6 +8,7 @@ import { typeOf } from './memory-type.js';
                      
                              
                        
+                       
                          
                         
  
@@ -92,14 +93,15 @@ export function planDailySummaries(records                           , options  
     for (const record of records) {
         if (record.scope === undefined || record.id === undefined || record.createdAt === undefined)
             continue;
-        if (record.createdAt < cutoff)
+        const eventAt = typeof record.validFrom === 'number' && Number.isFinite(record.validFrom) ? record.validFrom : record.createdAt;
+        if (eventAt < cutoff)
             continue;
         if (typeOf(record) !== 'episodic')
             continue;
         const tags = (record.tags ?? []).map((tag) => String(tag).toLowerCase());
         if (tags.includes('daily') || tags.includes('topic'))
             continue;
-        const day = dayKeyOf(record.createdAt);
+        const day = dayKeyOf(eventAt);
         const key = `${record.scope}\u0000${day}`;
         const group = groups.get(key) ?? { scope: record.scope, day, records: [] };
         group.records.push(record);

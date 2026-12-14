@@ -421,6 +421,9 @@ export function memoryGetResultIds(event         )           {
         }
     }
     catch { /* 纯文本结果走逐行解析，不是错误 */ }
+    // 兼容被重新排版/截断的 JSON 片段：只认显式 "id":"..."，不扫正文里出现的任意 id。
+    for (const fragment of text.matchAll(/"id"\s*:\s*"([0-9a-f][0-9a-f-]{7,})"/gi))
+        push(fragment[1]);
     for (const line of text.split(/\r?\n/)) {
         const match = /^\[([0-9a-f][0-9a-f-]{7,})\]/i.exec(line);
         if (match !== null)

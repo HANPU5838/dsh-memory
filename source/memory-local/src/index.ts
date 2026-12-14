@@ -30,6 +30,7 @@ import { adaptiveExpansionBudget, buildAssociationGraph, detectCommunities, grap
 import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.ts';
 import { explainCandidate } from './retrieval/rank.ts';
 import { EntityIndex } from './retrieval/entity-index.ts';
+import { acquireInstanceLock, releaseInstanceLock } from './instance-lock.ts';
 import { inferMemoryType, parseMemoryType, typeIntentBoost, type MemoryType } from './cognitive/memory-type.ts';
 import { planDailySummaries, planTopicSummaries, type HierarchyRecord } from './cognitive/hierarchy.ts';
 import { initialStrength, updateAfterUse } from './retrieval/retention.ts';
@@ -1130,7 +1131,13 @@ export class LocalMemoryService implements MemoryServiceApi {
         return this.auditLog.list(limit).map((entry) => ({ seq: entry.seq, at: entry.at, actor: entry.actor, action: entry.action, detail: entry.detail }));
     }
     verifyPanelAudit(): { ok: boolean; entries: number; legacy: number; error?: string } {
-        return this.auditLog.verify();
+        const base = this.auditLog.verify();
+        if (!base.ok)
+            return base;
+        const anchor = this.auditLog.verifyAnchor();
+        if (!anchor.ok)
+            return { ...base, ok: false, ...(anchor.error !== undefined ? { error: anchor.error } : {}) };
+        return base;
     }
     pinRecord(id: string, pinned = true): MemoryRecord {
         this.discoverScopes();
@@ -1410,6 +1417,7 @@ export class LocalMemoryService implements MemoryServiceApi {
     private names: ScopeNames;
     private readonly meta: ScopeMetaStore;
     private inject: InjectSettings;
+    private instanceLockAcquired = false;
     private readonly entityIndexCache = new Map<string, { version: number; index: EntityIndex; dirty: boolean }>();
     private readonly supersededCache = new Map<string, { version: number; ids: Set<string> }>();
     private readonly entityCache = new Map<string, {
@@ -1489,6 +1497,12 @@ export class LocalMemoryService implements MemoryServiceApi {
             encryptTags: this.cfg.security.encryptTags,
         });
         this.ledger = new MemoryLedger(this.cfg.storeDir);
+        const lock = acquireInstanceLock(this.cfg.storeDir);
+        this.instanceLockAcquired = lock.acquired;
+        if (!lock.acquired) {
+            console.warn(`[recallnest] 另一个实例正在使用数据目录 ${this.cfg.storeDir}`
+                + `（pid=${lock.holder?.pid ?? '?'}，host=${lock.holder?.host ?? '?'}）；共用目录可能互相覆盖，建议只保留一个实例。`);
+        }
         this.store.setVecIdentity(this.cfg.vector.model, this.cfg.vector.dims, this.cfg.vector.pooling);
         const eager: MemoryScope[] = [];
         if (this.cfg.projectEnabled)
@@ -7552,6 +7566,12 @@ export class LocalMemoryService implements MemoryServiceApi {
         this.store.flush();
         this.flushEntityIndexes();
         this.store.close();
+        if (this.instanceLockAcquired) {
+            try {
+                releaseInstanceLock(this.cfg.storeDir);
+            }
+            catch (error) { noteError('source/memory-local/src/index.ts:instance-lock', error); }
+        }
     }
     get pendingEmbedCount(): number {
         return this.store.allScopes().reduce((n, s) => n + s.embedPending.size, 0);

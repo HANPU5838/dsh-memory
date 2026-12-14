@@ -1,10 +1,11 @@
-import { appendFileSync, existsSync, readFileSync, renameSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { noteError } from './errors.ts';
 import { withFileLock } from './file-lock.ts';
 const GENESIS = '0'.repeat(64);
 const FILE_NAME = 'panel-audit.jsonl';
+export const PANEL_AUDIT_ANCHOR_FILE_NAME = 'panel-audit.anchor.json';
 export interface PanelAuditEntry {
     seq: number;
     at: number;
@@ -22,9 +23,11 @@ function entryHash(entry: Omit<PanelAuditEntry, 'hash'>): string {
 export class PanelAuditLog {
     private readonly file: string;
     private readonly legacyFile: string;
+    private readonly anchorFile: string;
     constructor(root: string) {
         this.file = join(root, FILE_NAME);
         this.legacyFile = join(root, `${FILE_NAME}.legacy`);
+        this.anchorFile = join(root, PANEL_AUDIT_ANCHOR_FILE_NAME);
     }
     private read(): PanelAuditEntry[] {
         if (!existsSync(this.file))
@@ -78,7 +81,12 @@ export class PanelAuditLog {
                 const prev = entries.length > 0 ? entries[entries.length - 1]!.hash : GENESIS;
                 const seq = entries.length + 1;
                 const entry: Omit<PanelAuditEntry, 'hash'> = { seq, at: Date.now(), actor, action, detail, prev };
-                appendFileSync(this.file, `${JSON.stringify({ ...entry, hash: entryHash(entry) })}\n`, 'utf8');
+                const hash = entryHash(entry);
+                appendFileSync(this.file, `${JSON.stringify({ ...entry, hash })}\n`, 'utf8');
+                // 外部锚点：记录当前链头，仅删尾部无法绕过锚点，可发现截断/末条改写。
+                const tmp = `${this.anchorFile}.tmp`;
+                writeFileSync(tmp, JSON.stringify({ seq, hash }), 'utf8');
+                renameSync(tmp, this.anchorFile);
             });
         }
         catch (error) { noteError('source/memory-local/src/panel-audit.ts:append', error); }
@@ -117,10 +125,34 @@ export class PanelAuditLog {
         }
         return { ok: true, entries: lines.length, legacy };
     }
+    verifyAnchor(): { ok: boolean; error?: string } {
+        if (!existsSync(this.anchorFile))
+            return { ok: true };
+        let anchor: { seq?: number; hash?: string };
+        try {
+            anchor = JSON.parse(readFileSync(this.anchorFile, 'utf8')) as { seq?: number; hash?: string };
+        }
+        catch {
+            return { ok: false, error: '锚点文件损坏' };
+        }
+        if (typeof anchor.seq !== 'number' || typeof anchor.hash !== 'string')
+            return { ok: false, error: '锚点文件损坏' };
+        const entries = this.read();
+        const count = entries.length;
+        const head = count > 0 ? entries[count - 1]!.hash : GENESIS;
+        if (anchor.seq > count)
+            return { ok: false, error: `审计日志被截断：锚点记录到 seq=${anchor.seq}，文件只有 ${count} 条` };
+        if (anchor.seq === count && anchor.hash !== head)
+            return { ok: false, error: '审计日志被改写：末条 hash 与锚点不一致' };
+        return { ok: true };
+    }
     path(): string {
         return this.file;
     }
     legacyPath(): string {
         return this.legacyFile;
+    }
+    anchorPath(): string {
+        return this.anchorFile;
     }
 }

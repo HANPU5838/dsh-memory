@@ -4,7 +4,7 @@
 
 **RecallNest · 拾忆 —— 给 DeepSeek Harness 的本地长期记忆：16 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出版机**
 
-[![version](https://img.shields.io/badge/version-v3.5.0-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v3.6.0-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
 [![ci](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/HANPU5838/recallnest?style=flat&color=DAA520)](https://github.com/HANPU5838/recallnest/stargazers)
 [![issues](https://img.shields.io/github/issues/HANPU5838/recallnest)](https://github.com/HANPU5838/recallnest/issues)
@@ -17,7 +17,7 @@
 
 </div>
 
-**当前版本：v3.5.0（正式版）** · [Release](https://github.com/HANPU5838/recallnest/releases) · [更新日志](CHANGELOG.md)
+**当前版本：v3.6.0（正式版）** · [Release](https://github.com/HANPU5838/recallnest/releases) · [更新日志](CHANGELOG.md)
 
 ## 30 秒安装
 
@@ -59,7 +59,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 记忆类型 | **9 种**：fact / decision / preference / procedure / note / rule / state / profile / reflection |
 | 作用域 | global / project / session / 自定义，按作用域授权与审批 |
 | 面板 | **7 页**：服务 / 记录 / 记忆图 / 关系分析 / 规则代码 / 设置 / 审计 |
-| 自动化验收 | **1519 例测试 0 失败**（1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 自动化验收 | **1537 例测试 0 失败**（1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | **零依赖**：不装向量后端就退化为纯词法，不发一个请求 |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 
@@ -490,7 +490,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 
 本仓库用 **tag + GitHub Release** 发布（不向 npm 发布）：推送 `v*` tag 后
 `.github/workflows/release.yml` 自动从 [CHANGELOG.md](CHANGELOG.md) 提取对应版本段落创建 Release。
-当前最新：**v3.5.0**（正式版）—— 新增 memory_repair / link / timeline / diff / pin 五个工具与三个新随包技能（共 4 个）、跨作用域去重、注入内容哈希去重、冷启动诊断、面板审计哈希链、静态加密、工作集、元记忆覆盖度、真实回放评估、ANN 增量与账本并发加固；v1.12.3 独立包名；v1.12.0 cross-encoder 本地重排；v1.0.0
+当前最新：**v3.6.0**（正式版）—— 新增 memory_repair / link / timeline / diff / pin 五个工具与三个新随包技能（共 4 个）、跨作用域去重、注入内容哈希去重、冷启动诊断、面板审计哈希链、静态加密、工作集、元记忆覆盖度、真实回放评估、ANN 增量与账本并发加固；v1.12.3 独立包名；v1.12.0 cross-encoder 本地重排；v1.0.0
 v0.82.0 图增强（类型边权 + 社区限流）；v0.81.0 召回 TextRank 摘要；v0.80.0 词法 PRF；
 v0.79.0 记录卡长作用域 UI 修复。
 
