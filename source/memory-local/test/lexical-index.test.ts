@@ -31,3 +31,16 @@ test('倒排索引：reconcile 只重建变化的文档', () => {
     assert.ok(before > 0);
     assert.equal(idx.search(['beta'], 5)[0]?.id, 'n');
 });
+test('倒排索引：snapshot/restore 往返后检索与标签邻居一致', () => {
+    const idx = new LexicalIndex();
+    idx.upsert({ id: 'a', content: '发布前必须跑 verify:all', tags: ['release'] });
+    idx.upsert({ id: 'b', content: '审计链可以验证', tags: ['audit'] });
+    const snap = JSON.parse(JSON.stringify(idx.snapshot()));
+    const restored = new LexicalIndex();
+    assert.equal(restored.restore(snap), true);
+    assert.equal(restored.size, 2);
+    assert.deepEqual(restored.search(['verify'], 5).map((h) => h.id), ['a']);
+    assert.deepEqual(restored.byTags(new Set(['audit']), 10), ['b']);
+    assert.equal(restored.lexicalRatio('a', ['verify']), idx.lexicalRatio('a', ['verify']));
+    assert.equal(new LexicalIndex().restore({ v: 2, docs: [] }), false, '版本不符应拒绝');
+});

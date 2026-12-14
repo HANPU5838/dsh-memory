@@ -1,6 +1,7 @@
 import { noteError } from './errors.js';
 import { LexicalIndex } from './retrieval/lexical-index.js';
 import { appendFileSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { createHash, randomUUID } from 'node:crypto';
 import { decryptContent, encryptContent } from './security.js';
 import { Buffer } from 'node:buffer';
@@ -361,6 +362,8 @@ function readRecords(file        , scope             , onWarn                   
     }
     return out;
 }
+const LEX_SNAPSHOT_MIN = 500;
+
 export class ScopeStore {
              scope             ;
              records = new Map                      ();
@@ -390,6 +393,7 @@ export class ScopeStore {
         this.scope = scope;
         this.file = join(root, scopeFileName(scope));
         this.vecFile = join(root, scopeFileName(scope).replace(/\.jsonl$/, '.vec'));
+        this.lexPath = join(root, scopeFileName(scope).replace(/\.jsonl$/, '.lex.json.gz'));
         this.events = events;
     }
     setVecIdentity(model        , dims        , pooling         )       {
@@ -418,14 +422,17 @@ export class ScopeStore {
         this.records.set(record.id, record);
         this.version += 1;
         this.lex.upsert(record);
+        this.lexDirty = true;
         this.upserts.set(record.id, record);
         this.deletes.delete(record.id);
     }
     remove(id        )          {
         this.lex.remove(id);
         const had = this.records.delete(id);
-        if (had)
+        if (had) {
             this.version += 1;
+            this.lexDirty = true;
+        }
         if (had) {
             this.vectors.delete(id);
             this.embedPending.delete(id);
@@ -435,6 +442,47 @@ export class ScopeStore {
         }
         return had;
     }
+                     lexPath        ;
+            lexDirty = false;
+
+    restoreLexSnapshot()       {
+        try {
+            if (!existsSync(this.lexPath))
+                return;
+            const raw = gunzipSync(readFileSync(this.lexPath)).toString('utf8');
+            this.lex.restore(JSON.parse(raw));
+        }
+        catch {
+            this.lex.clear();
+        }
+    }
+
+    flushLex()       {
+        if (!this.lexDirty)
+            return;
+        if (this.records.size === 0) {
+            try {
+                rmSync(this.lexPath, { force: true });
+            }
+            catch { /* 派生索引删不掉不影响主数据 */ }
+            this.lexDirty = false;
+            return;
+        }
+        if (this.records.size < LEX_SNAPSHOT_MIN) {
+            this.lexDirty = false;
+            return;
+        }
+        try {
+            const tmp = `${this.lexPath}.tmp`;
+            writeFileSync(tmp, gzipSync(JSON.stringify(this.lex.snapshot())), 'utf8');
+            renameSync(tmp, this.lexPath);
+            this.lexDirty = false;
+        }
+        catch (error) {
+            this.events.onWarn?.(`lex 快照写入失败（下次重建）：${(error         )?.message ?? String(error)}`);
+        }
+    }
+
     replaceRecords(next                           )       {
         let same = next.size === this.records.size;
         if (same) {
@@ -449,12 +497,14 @@ export class ScopeStore {
         for (const [id, rec] of next)
             this.records.set(id, rec);
         this.lex.reconcile(next.values());
-        if (!same)
+        if (!same) {
             this.version += 1;
+            this.lexDirty = true;
+        }
     }
     removeFiles()          {
         let removed = false;
-        for (const file of [this.file, this.vecFile]) {
+        for (const file of [this.file, this.vecFile, this.lexPath]) {
             try {
                 rmSync(file, { force: true });
                 removed = true;
@@ -775,6 +825,7 @@ export class MemoryStore {
             store.checkedAt = Date.now();
             return;
         }
+        store.restoreLexSnapshot();
         store.replaceRecords(readRecords(file, scope, (m) => this.events.onWarn?.(m), this.events.encryptKey));
         store.loadVectors();
         for (const id of store.records.keys()) {
@@ -797,6 +848,7 @@ export class MemoryStore {
         const stamp = stampOf(file);
         if (stamp === s.stamp)
             return;
+        s.restoreLexSnapshot();
         s.replaceRecords(stamp === 'missing' ? new Map() : readRecords(file, s.scope, (m) => this.events.onWarn?.(m), this.events.encryptKey));
         s.stamp = stamp;
     }
@@ -1002,6 +1054,7 @@ export class MemoryStore {
             catch (error) {
                 this.events.onWarn?.(`vec flush 失败（稍后重试）：${(error         )?.message ?? String(error)}`);
             }
+            s.flushLex();
         }
     }
             flushScope(s            )       {

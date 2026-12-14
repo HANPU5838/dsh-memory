@@ -11,8 +11,13 @@ import { isGenericCjkToken, tokenize } from '../scoring.js';
                
                    
                                   
-                               
                  
+                   
+ 
+
+                                  
+         
+                                                                             
  
 
 const K1 = 1.2;
@@ -39,6 +44,10 @@ function hashOf(content        , tags                               )         {
 export class LexicalIndex {
                      docs = new Map                ();
                      postings = new Map                     ();
+                     df = new Map                ();
+                     tagPostings = new Map                     ();
+                     tagsById = new Map                     ();
+            bm25View                   = null;
             totalLength = 0;
 
     get size()         {
@@ -52,6 +61,10 @@ export class LexicalIndex {
     clear()       {
         this.docs.clear();
         this.postings.clear();
+        this.df.clear();
+        this.tagPostings.clear();
+        this.tagsById.clear();
+        this.bm25View = null;
         this.totalLength = 0;
     }
 
@@ -66,11 +79,9 @@ export class LexicalIndex {
         const content = record.content ?? '';
         this.remove(id);
         const termFreq = new Map                ();
-        const contentTokens = new Set        ();
         let length = 0;
         for (const token of tokenize(content)) {
             termFreq.set(token, (termFreq.get(token) ?? 0) + 1);
-            contentTokens.add(token);
             length += 1;
         }
         for (const tag of record.tags ?? []) {
@@ -81,12 +92,18 @@ export class LexicalIndex {
         }
         if (length === 0)
             return;
+        const tagList           = [];
+        for (const tag of record.tags ?? []) {
+            const key = String(tag).toLowerCase();
+            if (key !== '' && !tagList.includes(key))
+                tagList.push(key);
+        }
         const doc         = {
             id,
             length,
             termFreq,
-            contentTokens,
             hash: hashOf(content, record.tags),
+            tags: tagList,
         };
         this.docs.set(record.id, doc);
         this.totalLength += length;
@@ -97,7 +114,9 @@ export class LexicalIndex {
                 this.postings.set(token, ids);
             }
             ids.add(id);
+            this.df.set(token, (this.df.get(token) ?? 0) + 1);
         }
+        this.bm25View = null;
     }
 
     remove(id        )       {
@@ -105,12 +124,30 @@ export class LexicalIndex {
         if (doc === undefined)
             return;
         this.docs.delete(id);
+        const tags = this.tagsById.get(id);
+        if (tags !== undefined) {
+            for (const key of tags) {
+                const ids = this.tagPostings.get(key);
+                if (ids === undefined)
+                    continue;
+                ids.delete(id);
+                if (ids.size === 0)
+                    this.tagPostings.delete(key);
+            }
+            this.tagsById.delete(id);
+        }
         this.totalLength -= doc.length;
+        this.bm25View = null;
         for (const token of doc.termFreq.keys()) {
             const ids = this.postings.get(token);
             if (ids === undefined)
                 continue;
             ids.delete(id);
+            const df = (this.df.get(token) ?? 0) - 1;
+            if (df <= 0)
+                this.df.delete(token);
+            else
+                this.df.set(token, df);
             if (ids.size === 0)
                 this.postings.delete(token);
         }
@@ -135,6 +172,22 @@ export class LexicalIndex {
         }
     }
 
+    /** 标签邻居：取与给定标签集合有交集的记录，用于图扩展的候选邻域。 */
+    byTags(tags                     , limit        )           {
+        const seen = new Set        ();
+        for (const tag of tags) {
+            const ids = this.tagPostings.get(tag);
+            if (ids === undefined)
+                continue;
+            for (const id of ids) {
+                seen.add(id);
+                if (seen.size >= limit)
+                    return [...seen];
+            }
+        }
+        return [...seen];
+    }
+
     /** 与旧 lexicalScore 口径一致：命中词的 idf 和 / 查询词 idf 总和，0~1。 */
     lexicalRatio(id        , queryTokens                   )         {
         const doc = this.docs.get(id);
@@ -153,30 +206,59 @@ export class LexicalIndex {
         return total > 0 ? hit / total : 0;
     }
 
-    /** 只取指定 id（可见性过滤后）构建只读视图，不重新分词。 */
-    subset(ids                  )            {
-        const docs = new Map                ();
-        const df = new Map                ();
-        let totalLength = 0;
-        for (const id of ids) {
-            const doc = this.docs.get(id);
-            if (doc === undefined)
+    snapshot()                  {
+        const docs                          = [];
+        for (const doc of this.docs.values())
+            docs.push([doc.id, doc.hash, doc.length, [...doc.tags], [...doc.termFreq.entries()]]);
+        return { v: 1, docs };
+    }
+
+    restore(snapshot         )          {
+        if (snapshot === null || typeof snapshot !== 'object'
+            || (snapshot                   ).v !== 1 || !Array.isArray((snapshot                   ).docs))
+            return false;
+        this.clear();
+        for (const entry of (snapshot                   ).docs) {
+            if (!Array.isArray(entry) || entry.length < 5)
                 continue;
-            docs.set(id, doc);
-            totalLength += doc.length;
-            for (const token of doc.termFreq.keys())
-                df.set(token, (df.get(token) ?? 0) + 1);
+            const [id, hash, length, tags, terms] = entry                                                               ;
+            if (typeof id !== 'string' || id === '' || typeof length !== 'number' || !Array.isArray(terms))
+                continue;
+            const termFreq = new Map                ();
+            let total = 0;
+            for (const [token, tf] of terms) {
+                if (typeof token !== 'string' || !(typeof tf === 'number' && tf > 0))
+                    continue;
+                termFreq.set(token, tf);
+                total += tf;
+            }
+            if (termFreq.size === 0)
+                continue;
+            const doc         = { id, hash, length, termFreq, tags: Array.isArray(tags) ? tags : [] };
+            this.docs.set(id, doc);
+            this.totalLength += length > 0 ? length : total;
+            for (const token of termFreq.keys()) {
+                let ids = this.postings.get(token);
+                if (ids === undefined) {
+                    ids = new Set();
+                    this.postings.set(token, ids);
+                }
+                ids.add(id);
+                this.df.set(token, (this.df.get(token) ?? 0) + 1);
+                this.bm25View = null;
+            }
+            for (const key of doc.tags) {
+                let ids = this.tagPostings.get(key);
+                if (ids === undefined) {
+                    ids = new Set();
+                    this.tagPostings.set(key, ids);
+                }
+                ids.add(id);
+            }
+            if (doc.tags.length > 0)
+                this.tagsById.set(id, new Set(doc.tags));
         }
-        return {
-            k1: K1,
-            b: B,
-            contentWeight: 1,
-            tagsWeight: TAGS_WEIGHT,
-            n: docs.size,
-            df,
-            avgLength: docs.size === 0 ? 0 : totalLength / docs.size,
-            docs: docs                                ,
-        };
+        return true;
     }
 
     hasContentHit(id        , queryTokens                   )          {
@@ -237,21 +319,23 @@ export class LexicalIndex {
         return scored.slice(0, Math.max(1, limit));
     }
 
-    /** 给既有 BM25 融合/PRF 流程用；不重新分词，只暴露内部统计。 */
+    /** 给既有 BM25 融合/PRF 流程用；df 增量维护，视图按需刷新，不重新分词。 */
     asBm25()            {
-        const df = new Map                ();
-        for (const [token, ids] of this.postings)
-            df.set(token, ids.size);
-        return {
-            k1: K1,
-            b: B,
-            contentWeight: 1,
-            tagsWeight: TAGS_WEIGHT,
-            n: this.docs.size,
-            df,
-            avgLength: this.avgLength,
-            docs: this.docs                                ,
-        };
+        if (this.bm25View === null) {
+            this.bm25View = {
+                k1: K1,
+                b: B,
+                contentWeight: 1,
+                tagsWeight: TAGS_WEIGHT,
+                n: this.docs.size,
+                df: this.df,
+                avgLength: this.avgLength,
+                docs: this.docs                                ,
+            };
+        }
+        this.bm25View.n = this.docs.size;
+        this.bm25View.avgLength = this.avgLength;
+        return this.bm25View;
     }
 }
 

@@ -24,7 +24,7 @@ import { mergeInjectSettings, normalizeInjectSettings,                     } fro
 import { recordScore, tokenize, cosine, normalizeInPlace, isGenericOnlyQuery, semanticDedupe, mmrSelect } from './scoring.js';
 import { adaptiveScopeThreshold, calibrateScore } from './retrieval/adapt.js';
 import { blendHybrid, expandQuery, expandQueries, hybridWeights, prfTokens, queryProfile } from './retrieval/expand.js';
-import { buildBm25Docs, bm25Score, rankByBm25 } from './retrieval/bm25.js';
+                                                     
 import { adaptiveExpansionBudget, buildAssociationGraph, detectCommunities, graphWeightFactor, personalizedPageRank, pickGraphExpansion, queryEntitySeeds } from './retrieval/graph-expansion.js';
 import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.js';
 import { explainCandidate } from './retrieval/rank.js';
@@ -5045,6 +5045,7 @@ export class LocalMemoryService                             {
             for (const neighbors of linkNeighbors.values())
                 for (const id of neighbors)
                     pickedIds.add(id);
+            const neighborCap = Math.max(200, this.cfg.graphExpansion.limit * 20);
             const seedTags = new Set        ();
             for (const id of graphSeeds) {
                 const rec = this.findById(id);
@@ -5053,34 +5054,26 @@ export class LocalMemoryService                             {
             }
             if (seedTags.size > 0) {
                 let added = 0;
-                const cap = Math.max(200, this.cfg.graphExpansion.limit * 20);
                 for (const { store } of stores) {
-                    for (const rec of store.records.values()) {
-                        if (added >= cap)
-                            break;
-                        if (pickedIds.has(rec.id))
+                    if (added >= neighborCap)
+                        break;
+                    for (const id of store.lex.byTags(seedTags, neighborCap - added)) {
+                        if (pickedIds.has(id))
                             continue;
-                        if (!(rec.tags ?? []).some((tag) => seedTags.has(String(tag).toLowerCase())))
-                            continue;
-                        pickedIds.add(rec.id);
+                        pickedIds.add(id);
                         added += 1;
+                        if (added >= neighborCap)
+                            break;
                     }
                 }
             }
             // 实体桥接：用实体倒排找与 seed 共享实体的记录，只把这批邻域放进图，
             // 既保留多跳补召回，又不至于每次查询都为全库两两建边。
-            const entityToIds = new Map                  ();
+            const entityMaps                               = [];
             for (const { store } of stores) {
                 const cached = this.entityIndexCache.get(store.scope);
                 if (cached !== undefined && cached.version === store.version) {
-                    for (const [key, ids] of cached.map) {
-                        let list = entityToIds.get(key);
-                        if (list === undefined) {
-                            list = [];
-                            entityToIds.set(key, list);
-                        }
-                        list.push(...ids);
-                    }
+                    entityMaps.push(cached.map);
                     continue;
                 }
                 const built = new Map                  ();
@@ -5095,14 +5088,7 @@ export class LocalMemoryService                             {
                     }
                 }
                 this.entityIndexCache.set(store.scope, { version: store.version, map: built });
-                for (const [key, ids] of built) {
-                    let list = entityToIds.get(key);
-                    if (list === undefined) {
-                        list = [];
-                        entityToIds.set(key, list);
-                    }
-                    list.push(...ids);
-                }
+                entityMaps.push(built);
             }
             {
                 const seedEntities = new Set        ();
@@ -5114,15 +5100,16 @@ export class LocalMemoryService                             {
                         seedEntities.add(entityNodeId(entity.type, entity.normalized));
                 }
                 let added = 0;
-                const cap = Math.max(200, this.cfg.graphExpansion.limit * 20);
                 for (const key of seedEntities) {
-                    for (const id of entityToIds.get(key) ?? []) {
-                        if (added >= cap)
-                            break;
-                        if (pickedIds.has(id))
-                            continue;
-                        pickedIds.add(id);
-                        added += 1;
+                    for (const map of entityMaps) {
+                        for (const id of map.get(key) ?? []) {
+                            if (added >= neighborCap)
+                                break;
+                            if (pickedIds.has(id))
+                                continue;
+                            pickedIds.add(id);
+                            added += 1;
+                        }
                     }
                 }
             }
@@ -5221,7 +5208,7 @@ export class LocalMemoryService                             {
             const perScope         
                                    
                                   
-                                                        
+                                 
                                                     
                = [];
             for (const { store, scope } of stores) {
@@ -5238,7 +5225,7 @@ export class LocalMemoryService                             {
                 });
                 if (visible.length === 0)
                     continue;
-                const index = store.lex.subset(visible.map((rec) => rec.id));
+                const index = store.lex.asBm25();
                 perScope.push({ scope, store, index, docsById: new Map(visible.map((r) => [r.id, r])) });
             }
             const byLexical = [...candidates.values()]
@@ -5252,8 +5239,15 @@ export class LocalMemoryService                             {
             const bm25Ids           = [];
             if (this.cfg.bm25.enabled) {
                 for (const part of perScope) {
-                    for (const hit of rankByBm25(queryTokens, part.index, recallN * 2))
+                    let added = 0;
+                    for (const hit of part.store.lex.search(queryTokens, recallN * 4)) {
+                        if (!part.docsById.has(hit.id))
+                            continue;
                         bm25Ids.push(hit.id);
+                        added += 1;
+                        if (added >= recallN * 2)
+                            break;
+                    }
                 }
             }
             let expandedIds           = [];
@@ -5268,13 +5262,15 @@ export class LocalMemoryService                             {
                     if (variant.kind === 'original')
                         continue;
                     for (const part of perScope) {
-                        const scored = [...part.index.docs.values()]
-                            .map((doc) => ({ id: doc.id, score: bm25Score(variant.tokens, doc, part.index) }))
-                            .filter((hit) => hit.score > 0)
-                            .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
-                            .slice(0, recallN * 2);
-                        for (const hit of scored)
+                        let added = 0;
+                        for (const hit of part.store.lex.search(variant.tokens, recallN * 4)) {
+                            if (!part.docsById.has(hit.id))
+                                continue;
                             seen.add(hit.id);
+                            added += 1;
+                            if (added >= recallN * 2)
+                                break;
+                        }
                     }
                 }
                 expandedIds = [...seen];
@@ -5300,8 +5296,15 @@ export class LocalMemoryService                             {
                     if (extra.length === 0)
                         continue;
                     const expandedTokens = [...queryTokenSet, ...extra];
-                    for (const hit of rankByBm25(expandedTokens, part.index, recallN * 2))
+                    let added = 0;
+                    for (const hit of part.store.lex.search(expandedTokens, recallN * 4)) {
+                        if (!part.docsById.has(hit.id))
+                            continue;
                         seen.add(hit.id);
+                        added += 1;
+                        if (added >= recallN * 2)
+                            break;
+                    }
                 }
                 prfIds = [...seen];
             }
