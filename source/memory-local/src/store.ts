@@ -1,5 +1,6 @@
 import { noteError } from './errors.ts';
 import { LexicalIndex } from './retrieval/lexical-index.ts';
+import { parseMemoryType, type MemoryType } from './cognitive/memory-type.ts';
 import { appendFileSync, closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { createHash, randomUUID } from 'node:crypto';
@@ -79,6 +80,7 @@ export interface CognitiveFields {
     validFrom?: number;
     validUntil?: number;
     consolidatedFrom?: string[];
+    memoryType?: MemoryType;
     quarantinedAt?: number;
     quarantineReasons?: string[];
 }
@@ -1229,6 +1231,9 @@ export class MemoryStore {
                 const mergedTags = new Set([...(Array.isArray(rec.tags) ? rec.tags.map(String) : []), ...(Array.isArray(input.tags) ? input.tags.map(String) : [])]);
                 if (mergedTags.size > 0)
                     rec.tags = [...mergedTags];
+                const incomingType = parseMemoryType((input as { memoryType?: unknown }).memoryType);
+                if (incomingType !== undefined && rec.memoryType === undefined)
+                    rec.memoryType = incomingType;
                 delete (rec as CognitiveRecord).dormantAt;
                 if (input.supersedes) {
                     rec.supersedes = input.supersedes;
@@ -1329,6 +1334,7 @@ export class MemoryStore {
             ...(Array.isArray(cognitive.consolidatedFrom) && cognitive.consolidatedFrom.length > 0
                 ? { consolidatedFrom: cognitive.consolidatedFrom.map(String) }
                 : {}),
+            ...(parseMemoryType(cognitive.memoryType) !== undefined ? { memoryType: parseMemoryType(cognitive.memoryType)! } : {}),
             ...(typeof cognitive.quarantinedAt === 'number' && Number.isFinite(cognitive.quarantinedAt)
                 ? {
                     quarantinedAt: cognitive.quarantinedAt,
@@ -1407,7 +1413,7 @@ export class MemoryStore {
     findById(id: string): MemoryRecord | undefined {
         return this.scopeOf(id)?.record;
     }
-    updateMetrics(id: string, patch: Partial<Pick<CognitiveFields, 'stability' | 'difficulty' | 'utility' | 'useCount' | 'lastUsedAt' | 'validFrom' | 'validUntil' | 'consolidatedFrom' | 'quarantinedAt' | 'quarantineReasons'>>): MemoryRecord | undefined {
+    updateMetrics(id: string, patch: Partial<Pick<CognitiveFields, 'stability' | 'difficulty' | 'utility' | 'useCount' | 'lastUsedAt' | 'validFrom' | 'validUntil' | 'consolidatedFrom' | 'memoryType' | 'quarantinedAt' | 'quarantineReasons'>>): MemoryRecord | undefined {
         const located = this.scopeOf(id);
         if (located === undefined)
             return undefined;
@@ -1419,6 +1425,11 @@ export class MemoryStore {
             next.difficulty = clamp01(patch.difficulty);
         if (typeof patch.utility === 'number' && Number.isFinite(patch.utility))
             next.utility = clamp01(patch.utility);
+        if (patch.memoryType !== undefined) {
+            const parsed = parseMemoryType(patch.memoryType);
+            if (parsed !== undefined)
+                next.memoryType = parsed;
+        }
         if (typeof patch.useCount === 'number' && Number.isFinite(patch.useCount))
             next.useCount = Math.max(0, Math.floor(patch.useCount));
         if (typeof patch.lastUsedAt === 'number' && Number.isFinite(patch.lastUsedAt))

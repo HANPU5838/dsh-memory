@@ -2,6 +2,16 @@
 
 本项目的版本记录。安装 id 与 npm 版本一一对应。
 
+## 3.3.0 — Typed memory：正交类型 + 类型化保持度（2026-12-14）
+
+- 新增 `cognitive/memory-type.ts`：episodic / semantic / procedural / preference，从 kind/tags/profile 推断，**不改 kind 枚举**，旧记录零回填；
+- `MemoryRecord.memoryType` 正交字段（写入可显式指定，去重时补写），持久化到 JSONL；
+- 保持度按类型缩放：preference×2.0、procedural×1.6、semantic×1.0、episodic×0.35；难度增量同理；未显式标注的旧记录行为逐位不变；
+- `typedScoring` 默认 **false**（只落数据，先不重排）；显式开启后按查询意图给同型记录 ≤6% 加成；
+- 工具 `memory_save` 新增可选 `memoryType`；类型声明同步；
+- 新增 5 个回归：推断表、显式优先、持久化/不回填、类型化保持度；
+- 验收：1512 例 / 1511 pass / 1 skip / 0 fail。
+
 ## 3.2.0 — 使用反馈闭环：注入 → 实用 → 排序（2026-12-14）
 
 - 注入侧记录本会话注入过的 id（recall / digest / rules / rules_delta，上限 500 会话）；

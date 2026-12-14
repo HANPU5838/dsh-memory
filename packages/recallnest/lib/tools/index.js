@@ -769,6 +769,7 @@ function resolveScope(opts                    , service                   , exec
     return resolved.scope !== undefined ? { scope: resolved.scope } : {};
 }
                            
+                         
                       
                          
                     
@@ -827,6 +828,7 @@ export function memorySaveTool(opts                    )                        
             scope: { type: 'string', description: `${SCOPE_DESCRIPTION};配合 path 时表示该工作区作用域的显示名（别名）` },
             path: { type: 'string', description: '工作区目录路径；给出后写入 project:<路径>，此时 scope 用作该作用域的显示名（别名，可省略 = 用路径本身）' },
             kind: { type: 'string', enum: ['fact', 'decision', 'preference', 'procedure', 'note', 'rule', 'state', 'profile', 'reflection'] },
+            memoryType: { type: 'string', enum: ['episodic', 'semantic', 'procedural', 'preference'], description: '可选：记忆类型；缺省时按 kind/tags 推断（一般不传）' },
             tags: { type: 'array', items: { type: 'string' } },
             profile: { type: 'string', description: 'kind=profile 时的结构化元数据（JSON 字符串）：{type, topic, statement, confidence, evidence[]}。type 取值 preference/trait/habit/constraint/skill/event。' },
             reflection: { type: 'string', description: 'kind=reflection 时的候选元数据（JSON 字符串）：{status, conclusion, evidence[], preconditions[], notApplicable[], confidence, kindHint, scopeHint}。' },
@@ -908,6 +910,7 @@ export function memorySaveTool(opts                    )                        
                     id: 'new-record',
                     scope: target,
                     kind: args.kind ?? 'note',
+                    ...(typeof args.memoryType === 'string' && args.memoryType !== '' ? { memoryType: args.memoryType } : {}),
                     content: content,
                     tags: Array.isArray(args.tags) ? args.tags : [],
                     importance: typeof args.importance === 'number' ? args.importance : 0,

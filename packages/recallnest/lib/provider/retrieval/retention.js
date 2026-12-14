@@ -1,3 +1,4 @@
+import { difficultyDelta, parseMemoryType, stabilityMultiplier,                 } from '../cognitive/memory-type.js';
 export const RETENTION_SCALE = 9;
 export const RETENTION_DECAY = -1;
 export const MIN_STABILITY_DAYS = 0.1;
@@ -64,17 +65,18 @@ export function daysBetween(from                    , now        )         {
     const elapsed = finiteOr(now, a) - a;
     return elapsed > 0 ? elapsed / DAY_MS : 0;
 }
-export function initialStability(content        , kind         = DEFAULT_KIND)         {
+export function initialStability(content        , kind         = DEFAULT_KIND, type             )         {
     const prior = KIND_STABILITY_DAYS[kind] ?? FALLBACK_STABILITY_DAYS;
     const chars = charCount(content);
     const lengthPenalty = 1 + LENGTH_STABILITY_GAIN * Math.log2(1 + chars / LENGTH_STABILITY_SCALE);
-    return Math.min(MAX_STABILITY_DAYS, Math.max(MIN_STABILITY_DAYS, prior / lengthPenalty));
+    const typed = type === undefined ? prior : prior * stabilityMultiplier(type);
+    return Math.min(MAX_STABILITY_DAYS, Math.max(MIN_STABILITY_DAYS, typed / lengthPenalty));
 }
-export function initialDifficulty(content        , kind         = DEFAULT_KIND)         {
+export function initialDifficulty(content        , kind         = DEFAULT_KIND, type             )         {
     const prior = KIND_DIFFICULTY[kind] ?? FALLBACK_DIFFICULTY;
     const chars = charCount(content);
     const lengthTerm = LENGTH_DIFFICULTY_MAX * (1 - Math.exp(-chars / LENGTH_DIFFICULTY_SCALE));
-    return clamp01(prior + lengthTerm);
+    return clamp01(prior + lengthTerm + (type === undefined ? 0 : difficultyDelta(type)));
 }
 export function retrievability(elapsedDays        , stability        )         {
     const t = elapsedDays === Number.POSITIVE_INFINITY
@@ -94,6 +96,7 @@ export function retrievability(elapsedDays        , stability        )         {
                      
                   
                         
+                        
                          
                        
                        
@@ -104,7 +107,7 @@ export function stabilityOf(record                )         {
     if (typeof explicit === 'number' && Number.isFinite(explicit) && explicit > 0) {
         return Math.min(MAX_STABILITY_DAYS, Math.max(MIN_STABILITY_DAYS, explicit));
     }
-    const base = initialStability(record.content ?? '', record.kind ?? DEFAULT_KIND);
+    const base = initialStability(record.content ?? '', record.kind ?? DEFAULT_KIND, parseMemoryType(record.memoryType));
     const uses = Math.max(0, finiteOr(record.accessCount, 0));
     const grown = base * (1 + ACCESS_STABILITY_GAIN * Math.log1p(uses));
     const difficulty = record.difficulty;

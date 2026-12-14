@@ -1,6 +1,6 @@
 # 与公开记忆系统的对比
 
-> 快照时间：2026-12-12（对齐本仓库 3.2.0）。信息全部来自各项目公开的 README / 官方文档 / 仓库元数据（链接见每节），
+> 快照时间：2026-12-12（对齐本仓库 3.3.0）。信息全部来自各项目公开的 README / 官方文档 / 仓库元数据（链接见每节），
 > **未逐项安装复现能力细节**；这些项目迭代很快，以链接里的最新文档为准。
 > 本文**不引用也不背书**任何第三方的基准分数（见文末「关于分数」），本项目的数字只来自
 > [`docs/benchmark.md`](benchmark.md) 里自己跑出来的结果。
@@ -39,7 +39,7 @@ DeepSeek Harness 里的**单机 DSH 插件**。它的竞争力不在"更大的�
 | **LangMem** | 委托给 LangGraph Store 的向量检索；提供 hot-path 记忆工具与后台 memory manager | 后台 manager 做抽取、整合、更新（依赖 LLM） | 由"整合/更新"prompt 处理，无独立冲突模型 | 无内建衰减/软删；由你的 store 策略决定 | 无内建谱系 | 工具调用（agent 主动存/取）+ hot-path 预注入 prompt |
 | **LlamaIndex Memory** | 短期 FIFO 缓冲（token 上限）+ 长期 Memory Block（Static / FactExtraction / VectorMemoryBlock）联合注入 | `FactExtractionMemoryBlock` 可抽取/合并事实；`VectorMemoryBlock` 只存不合并 | 无内建冲突处理 | 按 token 比例把旧消息 flush 到长期块；无衰减/软删模型 | 无内建谱系 | 记忆块合并进 system/user message（`priority` 排序） |
 
-## 2.1 3.2.0 新增能力的横向位置
+## 2.1 3.3.0 新增能力的横向位置
 
 | 能力 | 本项目 | Mem0 | Zep/Graphiti | Letta | Hindsight |
 | --- | --- | --- | --- | --- | --- |

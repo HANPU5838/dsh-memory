@@ -23,6 +23,7 @@ export interface MemorySaveInput {
   content: string;
   scope?: MemoryScope;
   kind?: string;
+  memoryType?: string;
   tags?: string[];
   importance?: number;
   source?: { origin?: string };

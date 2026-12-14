@@ -30,6 +30,7 @@ import { adaptiveExpansionBudget, buildAssociationGraph, detectCommunities, grap
 import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.js';
 import { explainCandidate } from './retrieval/rank.js';
 import { EntityIndex } from './retrieval/entity-index.js';
+import { inferMemoryType, typeIntentBoost, typeOf,                 } from './cognitive/memory-type.js';
 import { initialStrength, updateAfterUse } from './retrieval/retention.js';
 import { temporalBoost } from './cognitive/temporal.js';
 import { assessContradiction } from './cognitive/contradiction.js';
@@ -181,6 +182,7 @@ function isInside(parent        , child        )          {
                                   
                                     
                                     
+                               
                      
                               
                           
@@ -375,6 +377,7 @@ function isInside(parent        , child        )          {
                           
       
                                
+                          
                  
                          
                          
@@ -787,6 +790,7 @@ export function resolveConfig(config                    = {})                 {
         strengthRanking: config.retrieval?.strengthRanking ?? true,
         temporalWeighting: config.retrieval?.temporalWeighting ?? true,
         semanticLayerBoost: Math.min(0.2, Math.max(0, config.retrieval?.semanticLayerBoost ?? 0.04)),
+        typedScoring: config.retrieval?.typedScoring ?? false,
         bm25: {
             enabled: config.retrieval?.bm25?.enabled ?? true,
             k1: config.retrieval?.bm25?.k1 ?? 1.2,
@@ -5432,6 +5436,9 @@ export class LocalMemoryService                             {
                 }
             }
         }
+        const preferredTypes                           = this.cfg.typedScoring
+            ? [...new Set(analysis.kindsPreferred.map((kind) => inferMemoryType({ kind })))]
+            : undefined;
         const strengthOf = (c      )         => {
             const rec = c.record                    
                                    
@@ -5474,7 +5481,10 @@ export class LocalMemoryService                             {
                 && c.record.tags.some((tag) => String(tag).toLowerCase() === 'consolidated')
                 ? 1 + this.cfg.semanticLayerBoost
                 : 1;
-            return base * temporal * fusion * semanticLayer;
+            const typeLayer = this.cfg.typedScoring && preferredTypes !== undefined
+                ? typeIntentBoost(typeOf(c.record), preferredTypes)
+                : 1;
+            return base * temporal * fusion * semanticLayer * typeLayer;
         };
         const lexOrder = [...candidates.values()]
             .sort((a, b) => (b.lexScore ?? 0) - (a.lexScore ?? 0))

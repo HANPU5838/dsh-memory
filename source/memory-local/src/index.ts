@@ -30,6 +30,7 @@ import { adaptiveExpansionBudget, buildAssociationGraph, detectCommunities, grap
 import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.ts';
 import { explainCandidate } from './retrieval/rank.ts';
 import { EntityIndex } from './retrieval/entity-index.ts';
+import { inferMemoryType, typeIntentBoost, typeOf, type MemoryType } from './cognitive/memory-type.ts';
 import { initialStrength, updateAfterUse } from './retrieval/retention.ts';
 import { temporalBoost } from './cognitive/temporal.ts';
 import { assessContradiction } from './cognitive/contradiction.ts';
@@ -181,6 +182,7 @@ export interface MemoryLocalConfig {
         strengthRanking?: boolean;
         temporalWeighting?: boolean;
         semanticLayerBoost?: number;
+        typedScoring?: boolean;
         expansion?: {
             enabled?: boolean;
             beta?: number;
@@ -375,6 +377,7 @@ export interface ResolvedConfig {
         mmrLambda: number;
     };
     semanticLayerBoost: number;
+    typedScoring: boolean;
     lexicalPrf: {
         enabled: boolean;
         maxTerms: number;
@@ -787,6 +790,7 @@ export function resolveConfig(config: MemoryLocalConfig = {}): ResolvedConfig {
         strengthRanking: config.retrieval?.strengthRanking ?? true,
         temporalWeighting: config.retrieval?.temporalWeighting ?? true,
         semanticLayerBoost: Math.min(0.2, Math.max(0, config.retrieval?.semanticLayerBoost ?? 0.04)),
+        typedScoring: config.retrieval?.typedScoring ?? false,
         bm25: {
             enabled: config.retrieval?.bm25?.enabled ?? true,
             k1: config.retrieval?.bm25?.k1 ?? 1.2,
@@ -5432,6 +5436,9 @@ export class LocalMemoryService implements MemoryServiceApi {
                 }
             }
         }
+        const preferredTypes: MemoryType[] | undefined = this.cfg.typedScoring
+            ? [...new Set(analysis.kindsPreferred.map((kind) => inferMemoryType({ kind })))]
+            : undefined;
         const strengthOf = (c: Cand): number => {
             const rec = c.record as MemoryRecord & {
                 stability?: number;
@@ -5474,7 +5481,10 @@ export class LocalMemoryService implements MemoryServiceApi {
                 && c.record.tags.some((tag) => String(tag).toLowerCase() === 'consolidated')
                 ? 1 + this.cfg.semanticLayerBoost
                 : 1;
-            return base * temporal * fusion * semanticLayer;
+            const typeLayer = this.cfg.typedScoring && preferredTypes !== undefined
+                ? typeIntentBoost(typeOf(c.record), preferredTypes)
+                : 1;
+            return base * temporal * fusion * semanticLayer * typeLayer;
         };
         const lexOrder = [...candidates.values()]
             .sort((a, b) => (b.lexScore ?? 0) - (a.lexScore ?? 0))

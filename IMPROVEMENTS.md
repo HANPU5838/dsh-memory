@@ -5,6 +5,10 @@
 > 以下为自维护以来的完整改进清单（每一项都有源码改动 + 回归测试，不是临时补丁），
 > 安装、发布、更新**只以本仓库为准**。
 
+## 3.3.0
+
+- Typed memory：正交 memoryType、类型化保持度、工具参数；typedScoring 默认关。
+
 ## 3.2.0
 
 - 使用反馈闭环：注入登记 → memory_get 取用才 trackUse；新增 usage_recorded 审计；quality 可调。
