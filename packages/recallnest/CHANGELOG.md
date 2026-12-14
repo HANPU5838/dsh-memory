@@ -15,6 +15,6 @@
 - 融合阶段不再每轮构建全库 visible 数组/Map，可见性在命中项上按需判断；
 - 新增 `viewVersion` 拆分：`structureVersion`（内容/标签）与 `linkVersion`（supersedes）分别驱动实体索引与撤销集缓存，touch 访问统计不再让 1M 级缓存每轮失效；
 - 新增 CI 性能门禁 `npm run bench:gate`（灾难级回归才失败，阈值可环境变量覆盖）；
-- 新增 `docs/platforms.md`：Android/Termux、Linux、macOS、Windows 的架构/加速后端/实测设备/规模口径全量说明；README 中英、官网、验证文档同步；
+- 新增 `docs/platforms.md`：三层支持模型（核心不限 CPU 架构；托管 llama-server 覆盖 x64/arm64；其他架构用系统/远程/词法）+ 加速后端/实测设备/规模口径全量说明；README 中英、官网、验证文档同步；
 - 验收：1537 例 / 1536 pass / 1 skip / 0 fail；verify:all PASS；check-docs 53 PASS。
 

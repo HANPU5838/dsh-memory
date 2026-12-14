@@ -281,11 +281,12 @@ config:
 | 平台 | 架构 | 本机嵌入（llama-server） | 状态 |
 |---|---|---|---|
 | Android / Termux | arm64 / x86_64 | 自动安装（glibc loader 包装）或系统 llama-server | ✅ 实测 |
-| Linux | x64 / arm64 | 自动安装 / 系统发现 | ✅ |
-| macOS | arm64 / x64 | 自动安装（Metal / CPU） | ✅ |
-| Windows | x64 / arm64 | 自动安装（CPU / Vulkan / CUDA） | ✅ |
+| Linux | x86_64 (x64) / arm64 | 自动安装 / 系统发现 | ✅ |
+| macOS | arm64 / x86_64 | 自动安装（Metal / CPU） | ✅ |
+| Windows | x86_64 (x64) / arm64 | 自动安装（CPU / Vulkan / CUDA） | ✅ |
+| 其他架构（x86 32 位 / armv7 / ppc64le / s390x…） | 任意 Node 支持的架构 | 系统 llama-server / 远程端点 / 关闭向量 | ✅ 核心功能可用 |
 
-- Node **≥ 22.13**；DSH **Web profile**；单进程本地服务、无需外部数据库；
+- Node **≥ 22.13**；DSH **Web profile**；单进程本地服务、无需外部数据库；**核心功能与 CPU 架构无关**（x86/x86_64/arm64/armv7/ppc64le/s390x 等，取决于 Node 构建）；
 - 加速：CPU / CUDA 12.x–13.x / Vulkan / Metal，失败自动回退 CPU；嵌入不可用时降级为词法召回；
 - 规模实测：100k 稳态 2–36 ms；**1M 稳态 p50 59.6 ms / p95 101 ms**（冷构建 ~74 s，之后快照复用）；
 - 完整矩阵与实测设备见 [docs/platforms.md](docs/platforms.md)。
