@@ -1861,7 +1861,7 @@ export class LocalMemoryService                             {
             : scopes.map((scope) => this.store.peek(scope)).filter((s)                             => s !== undefined);
         for (const store of stores) {
             const cached = this.supersededCache.get(store.scope);
-            if (cached !== undefined && cached.version === store.version) {
+            if (cached !== undefined && cached.version === store.linkVersion) {
                 for (const id of cached.ids)
                     ids.add(id);
                 continue;
@@ -1873,7 +1873,7 @@ export class LocalMemoryService                             {
                     ids.add(record.supersedes);
                 }
             }
-            this.supersededCache.set(store.scope, { version: store.version, ids: current });
+            this.supersededCache.set(store.scope, { version: store.linkVersion, ids: current });
         }
         return [...ids];
     }
@@ -5237,29 +5237,33 @@ export class LocalMemoryService                             {
                                     
                               
                = [];
-            for (const { store } of stores) {
-                for (const rec of store.records.values()) {
-                    if (!pickedIds.has(rec.id))
-                        continue;
-                    if (!includeSuperseded && retired.has(rec.id))
-                        continue;
-                    if (!isRecordVisible(rec, { includeDormant, includeTombstoned, includeExpired, now }))
-                        continue;
-                    if (kindFilter !== undefined && !kindFilter(rec.scope, rec.kind))
-                        continue;
-                    if (blockedFilter !== undefined && blockedFilter({ id: rec.id, scope: rec.scope }))
-                        continue;
-                    const lineage = rec     
-                                             
-                     ;
-                    eligible.push({
-                        id: rec.id,
-                        content: rec.content,
-                        ...(rec.tags !== undefined ? { tags: rec.tags } : {}),
-                        ...(typeof lineage.supersedes === 'string' ? { supersedes: lineage.supersedes } : {}),
-                        scope: rec.scope,
-                    });
+            for (const id of pickedIds) {
+                let rec                          ;
+                for (const { store } of stores) {
+                    rec = store.records.get(id);
+                    if (rec !== undefined)
+                        break;
                 }
+                if (rec === undefined)
+                    continue;
+                if (!includeSuperseded && retired.has(rec.id))
+                    continue;
+                if (!isRecordVisible(rec, { includeDormant, includeTombstoned, includeExpired, now }))
+                    continue;
+                if (kindFilter !== undefined && !kindFilter(rec.scope, rec.kind))
+                    continue;
+                if (blockedFilter !== undefined && blockedFilter({ id: rec.id, scope: rec.scope }))
+                    continue;
+                const lineage = rec     
+                                         
+                 ;
+                eligible.push({
+                    id: rec.id,
+                    content: rec.content,
+                    ...(rec.tags !== undefined ? { tags: rec.tags } : {}),
+                    ...(typeof lineage.supersedes === 'string' ? { supersedes: lineage.supersedes } : {}),
+                    scope: rec.scope,
+                });
             }
             if (eligible.length >= this.cfg.graphExpansion.minRecords) {
                 const graph = buildAssociationGraph(eligible, { entitiesOf: (record) => this.graphEntitiesFor(record), extraEdges: this.links.edges() });
@@ -5326,24 +5330,23 @@ export class LocalMemoryService                             {
                                    
                                   
                                  
-                                                    
                = [];
+            const isVisibleRecord = (rec              )          => {
+                if (!includeSuperseded && retired.has(rec.id))
+                    return false;
+                if (!isRecordVisible(rec, { includeDormant, includeTombstoned, includeExpired, now }))
+                    return false;
+                if (kindFilter !== undefined && !kindFilter(rec.scope, rec.kind))
+                    return false;
+                if (blockedFilter !== undefined && blockedFilter({ id: rec.id, scope: rec.scope }))
+                    return false;
+                return true;
+            };
             for (const { store, scope } of stores) {
-                const visible = [...store.records.values()].filter((rec) => {
-                    if (!includeSuperseded && retired.has(rec.id))
-                        return false;
-                    if (!isRecordVisible(rec, { includeDormant, includeTombstoned, includeExpired, now }))
-                        return false;
-                    if (kindFilter !== undefined && !kindFilter(rec.scope, rec.kind))
-                        return false;
-                    if (blockedFilter !== undefined && blockedFilter({ id: rec.id, scope: rec.scope }))
-                        return false;
-                    return true;
-                });
-                if (visible.length === 0)
+                if (store.records.size === 0)
                     continue;
                 const index = store.lex.asBm25();
-                perScope.push({ scope, store, index, docsById: new Map(visible.map((r) => [r.id, r])) });
+                perScope.push({ scope, store, index });
             }
             const byLexical = [...candidates.values()]
                 .filter((c) => c.lexScore !== undefined)
@@ -5358,7 +5361,8 @@ export class LocalMemoryService                             {
                 for (const part of perScope) {
                     let added = 0;
                     for (const hit of part.store.lex.search(queryTokens, recallN * 4)) {
-                        if (!part.docsById.has(hit.id))
+                        const hitRecord = part.store.records.get(hit.id);
+                        if (hitRecord === undefined || !isVisibleRecord(hitRecord))
                             continue;
                         bm25Ids.push(hit.id);
                         added += 1;
@@ -5381,7 +5385,8 @@ export class LocalMemoryService                             {
                     for (const part of perScope) {
                         let added = 0;
                         for (const hit of part.store.lex.search(variant.tokens, recallN * 4)) {
-                            if (!part.docsById.has(hit.id))
+                            const variantRecord = part.store.records.get(hit.id);
+                            if (variantRecord === undefined || !isVisibleRecord(variantRecord))
                                 continue;
                             seen.add(hit.id);
                             added += 1;
@@ -5398,7 +5403,10 @@ export class LocalMemoryService                             {
                 const seen = new Set        ();
                 for (const part of perScope) {
                     const pseudo = [...candidates.values()]
-                        .filter((cand) => part.docsById.has(cand.record.id))
+                        .filter((cand) => {
+                            const candidateRecord = part.store.records.get(cand.record.id);
+                            return candidateRecord !== undefined && isVisibleRecord(candidateRecord);
+                        })
                         .sort((a, b) => (b.lexScore ?? b.recallScore) - (a.lexScore ?? a.recallScore) || a.record.id.localeCompare(b.record.id))
                         .slice(0, 3)
                         .map((cand) => part.index.docs.get(cand.record.id))
@@ -5415,7 +5423,8 @@ export class LocalMemoryService                             {
                     const expandedTokens = [...queryTokenSet, ...extra];
                     let added = 0;
                     for (const hit of part.store.lex.search(expandedTokens, recallN * 4)) {
-                        if (!part.docsById.has(hit.id))
+                        const expandedRecord = part.store.records.get(hit.id);
+                        if (expandedRecord === undefined || !isVisibleRecord(expandedRecord))
                             continue;
                         seen.add(hit.id);
                         added += 1;
@@ -5429,8 +5438,8 @@ export class LocalMemoryService                             {
                 if (candidates.has(id))
                     return true;
                 for (const part of perScope) {
-                    const rec = part.docsById.get(id);
-                    if (rec === undefined)
+                    const rec = part.store.records.get(id);
+                    if (rec === undefined || !isVisibleRecord(rec))
                         continue;
                     candidates.set(id, { record: rec, recallScore: 0.2, isGlobal: rec.scope === 'global', vector: part.store.vectors.get(id) ?? null, synthetic: true });
                     return true;
@@ -7192,7 +7201,7 @@ export class LocalMemoryService                             {
 
             ensureEntityIndex(store            )              {
         const cached = this.entityIndexCache.get(store.scope);
-        if (cached !== undefined && cached.version === store.version)
+        if (cached !== undefined && cached.version === store.structureVersion)
             return cached.index;
         const index = new EntityIndex();
         const path = this.entityFilePath(store.scope);
@@ -7221,7 +7230,7 @@ export class LocalMemoryService                             {
         }
         const changed = trusted ? 0 : index.reconcile(store.records.values(), (record) => this.graphEntitiesFor(record)
             .map((entity) => entityNodeId(entity.type, entity.normalized)));
-        this.entityIndexCache.set(store.scope, { version: store.version, index, dirty: restored || changed > 0 });
+        this.entityIndexCache.set(store.scope, { version: store.structureVersion, index, dirty: restored || changed > 0 });
         return index;
     }
 

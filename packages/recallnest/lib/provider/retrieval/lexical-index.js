@@ -304,12 +304,29 @@ export class LexicalIndex {
         const selective = unique.filter((token) => (this.postings.get(token)?.size ?? 0) <= Math.max(1, n * 0.5));
         const used = selective.length > 0 ? selective : unique;
         const candidates = new Set        ();
-        for (const token of used) {
-            const ids = this.postings.get(token);
-            if (ids === undefined)
-                continue;
-            for (const id of ids)
-                candidates.add(id);
+        // 超大库（>20 万条）从 df 最小的词开始取候选，凑够 limit×50 就停：
+        // 避免常见词把候选并集拉到几十万。小库保持原语义（全并集），不影响既有召回与测试。
+        if (n > 200_000 && used.length > 1) {
+            const target = Math.max(2000, limit * 50);
+            const ordered = [...used].sort((a, b) => (this.postings.get(a)?.size ?? 0) - (this.postings.get(b)?.size ?? 0));
+            for (const token of ordered) {
+                if (candidates.size >= target)
+                    break;
+                for (const id of this.postings.get(token) ?? []) {
+                    candidates.add(id);
+                    if (candidates.size >= target)
+                        break;
+                }
+            }
+        }
+        else {
+            for (const token of used) {
+                const ids = this.postings.get(token);
+                if (ids === undefined)
+                    continue;
+                for (const id of ids)
+                    candidates.add(id);
+            }
         }
         if (candidates.size === 0)
             return [];

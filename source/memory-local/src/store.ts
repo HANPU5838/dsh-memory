@@ -379,6 +379,8 @@ export class ScopeStore {
     readonly upserts = new Map<string, MemoryRecord>();
     readonly deletes = new Set<string>();
     version = 0;
+    structureVersion = 0;
+    linkVersion = 0;
     vectorsDirty = false;
     readonly file: string;
     stamp = '';
@@ -425,8 +427,16 @@ export class ScopeStore {
         return this.records.size;
     }
     insert(record: MemoryRecord): void {
+        const previous = this.records.get(record.id);
         if (!this.records.has(record.id))
             this.fresh.add(record.id);
+        if (previous === undefined
+            || previous.content !== record.content
+            || JSON.stringify(previous.tags ?? []) !== JSON.stringify(record.tags ?? [])) {
+            this.structureVersion += 1;
+        }
+        if ((previous?.supersedes ?? '') !== (record.supersedes ?? ''))
+            this.linkVersion += 1;
         this.records.set(record.id, record);
         this.hashIndex.set(contentHash(record.scope, record.content ?? ''), record.id);
         this.version += 1;
@@ -447,6 +457,8 @@ export class ScopeStore {
         const had = this.records.delete(id);
         if (had) {
             this.version += 1;
+            this.structureVersion += 1;
+            this.linkVersion += 1;
             this.lexDirty = true;
         }
         if (had) {
@@ -573,6 +585,8 @@ export class ScopeStore {
             this.lex.reconcile(next.values());
         if (!same) {
             this.version += 1;
+            this.structureVersion += 1;
+            this.linkVersion += 1;
             this.lexDirty = true;
         }
     }

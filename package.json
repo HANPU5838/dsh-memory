@@ -1,6 +1,6 @@
 {
   "name": "@hanpu5838/recallnest",
-  "version": "3.6.1",
+  "version": "3.7.0",
   "private": true,
   "description": "RecallNest · 拾忆（本地长期记忆）（单包单入口）：16 个工具 + 4 个随包技能，JSONL 存储 + 本地向量检索（BGE-M3）+ 显式关系图 + 审计链与静态加密 + 自动召回注入 + 管理面板。",
   "icon": "./packages/recallnest/icon.png",
@@ -73,9 +73,9 @@
   },
   "license": "MIT",
   "scripts": {
-    "build": "node tools/build-single-package.mjs --scope @hanpu5838 --version 3.6.1 --repo https://github.com/HANPU5838/recallnest",
+    "build": "node tools/build-single-package.mjs --scope @hanpu5838 --version 3.7.0 --repo https://github.com/HANPU5838/recallnest",
     "build:split": "node tools/build-npm-packages.mjs --scope @hanpu5838 --version 0.1.0 --repo https://github.com/HANPU5838/recallnest --repo-dir packages/recallnest --out .build && node tools/place-built.mjs",
-    "verify": "node tools/build-single-package.mjs --scope @hanpu5838 --version 3.6.1 --out .verify --no-place",
+    "verify": "node tools/build-single-package.mjs --scope @hanpu5838 --version 3.7.0 --out .verify --no-place",
     "verify:split": "node tools/verify-installed-packages.mjs . --scope @hanpu5838",
     "test": "node --experimental-strip-types --test source/*/test/*.test.ts",
     "doctor": "node --experimental-strip-types tools/doctor.mjs",
@@ -90,7 +90,8 @@
     "verify:pack": "node tools/verify-packed-install.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "eval:real": "node --experimental-strip-types tools/eval-real.mjs",
-    "bench:retrieval": "node --experimental-strip-types tools/bench-retrieval.mjs"
+    "bench:retrieval": "node --experimental-strip-types tools/bench-retrieval.mjs",
+    "bench:gate": "node tools/bench-gate.mjs"
   },
   "homepage": "https://hanpu5838.github.io/recallnest/",
   "bugs": {

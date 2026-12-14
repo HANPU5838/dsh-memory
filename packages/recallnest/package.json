@@ -1,6 +1,6 @@
 {
   "name": "@hanpu5838/recallnest",
-  "version": "3.6.1",
+  "version": "3.7.0",
   "description": "DeepSeek Harness 记忆系统（单包单入口）：16 个工具 + 4 个随包技能，JSONL 存储 + 本地向量检索（BGE-M3）+ 显式关系图 + 审计链与静态加密 + 自动召回注入 + 管理面板。",
   "icon": "./icon.png",
   "type": "module",
