@@ -1307,6 +1307,7 @@ export class LocalMemoryService                             {
                      meta                ;
             inject                ;
                      entityIndexCache = new Map                                                                 ();
+                     supersededCache = new Map                                               ();
                      entityCache = new Map          
                       
                            
@@ -1741,10 +1742,20 @@ export class LocalMemoryService                             {
             ? this.store.allScopes()
             : scopes.map((scope) => this.store.peek(scope)).filter((s)                             => s !== undefined);
         for (const store of stores) {
-            for (const record of store.records.values()) {
-                if (typeof record.supersedes === 'string' && record.supersedes.length > 0)
-                    ids.add(record.supersedes);
+            const cached = this.supersededCache.get(store.scope);
+            if (cached !== undefined && cached.version === store.version) {
+                for (const id of cached.ids)
+                    ids.add(id);
+                continue;
             }
+            const current = new Set        ();
+            for (const record of store.records.values()) {
+                if (typeof record.supersedes === 'string' && record.supersedes.length > 0) {
+                    current.add(record.supersedes);
+                    ids.add(record.supersedes);
+                }
+            }
+            this.supersededCache.set(store.scope, { version: store.version, ids: current });
         }
         return [...ids];
     }

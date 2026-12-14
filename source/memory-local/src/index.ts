@@ -1307,6 +1307,7 @@ export class LocalMemoryService implements MemoryServiceApi {
     private readonly meta: ScopeMetaStore;
     private inject: InjectSettings;
     private readonly entityIndexCache = new Map<string, { version: number; index: EntityIndex; dirty: boolean }>();
+    private readonly supersededCache = new Map<string, { version: number; ids: Set<string> }>();
     private readonly entityCache = new Map<string, {
         stamp: string;
         entities: Entity[];
@@ -1741,10 +1742,20 @@ export class LocalMemoryService implements MemoryServiceApi {
             ? this.store.allScopes()
             : scopes.map((scope) => this.store.peek(scope)).filter((s): s is NonNullable<typeof s> => s !== undefined);
         for (const store of stores) {
-            for (const record of store.records.values()) {
-                if (typeof record.supersedes === 'string' && record.supersedes.length > 0)
-                    ids.add(record.supersedes);
+            const cached = this.supersededCache.get(store.scope);
+            if (cached !== undefined && cached.version === store.version) {
+                for (const id of cached.ids)
+                    ids.add(id);
+                continue;
             }
+            const current = new Set<string>();
+            for (const record of store.records.values()) {
+                if (typeof record.supersedes === 'string' && record.supersedes.length > 0) {
+                    current.add(record.supersedes);
+                    ids.add(record.supersedes);
+                }
+            }
+            this.supersededCache.set(store.scope, { version: store.version, ids: current });
         }
         return [...ids];
     }

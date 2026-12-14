@@ -298,8 +298,13 @@ export class LexicalIndex {
         const unique = [...new Set(queryTokens)];
         if (unique.length === 0 || this.docs.size === 0)
             return [];
+        // 只用「有区分度」的词生成候选：df 超过一半文档的词 idf≈0，
+        // 让它们参与候选并集只会把全库拉进来。所有词都高频时才退回全量。
+        const n = this.docs.size;
+        const selective = unique.filter((token) => (this.postings.get(token)?.size ?? 0) <= Math.max(1, n * 0.5));
+        const used = selective.length > 0 ? selective : unique;
         const candidates = new Set<string>();
-        for (const token of unique) {
+        for (const token of used) {
             const ids = this.postings.get(token);
             if (ids === undefined)
                 continue;

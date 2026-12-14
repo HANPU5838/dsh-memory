@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LexicalIndex } from '../src/retrieval/lexical-index.ts';
+import { tokenize } from '../src/scoring.ts';
 test('倒排索引：标签可命中、更新与删除即时生效、通用词不算内容命中', () => {
     const idx = new LexicalIndex();
     idx.upsert({ id: 'a', content: '项目结论：发布前必须跑 verify:all', tags: ['release'] });
@@ -43,4 +44,13 @@ test('倒排索引：snapshot/restore 往返后检索与标签邻居一致', () 
     assert.deepEqual(restored.byTags(new Set(['audit']), 10), ['b']);
     assert.equal(restored.lexicalRatio('a', ['verify']), idx.lexicalRatio('a', ['verify']));
     assert.equal(new LexicalIndex().restore({ v: 2, docs: [] }), false, '版本不符应拒绝');
+});
+test('倒排索引：高频词不参与候选生成，稀有词命中不被淹没', () => {
+    const idx = new LexicalIndex();
+    for (let i = 0; i < 600; i += 1)
+        idx.upsert({ id: `c${i}`, content: `公共词 内容 ${i}`, tags: ['common'] });
+    idx.upsert({ id: 'rare', content: '公共词 稀有标记', tags: ['common'] });
+    const hits = idx.search(['common', ...tokenize('稀有标记')], 5);
+    assert.equal(hits[0]?.id, 'rare', '高频词不应把候选扩成全库并淹没稀有命中');
+    assert.equal(idx.search(['common'], 5).length, 5, '全部是高频词时仍可检索');
 });
