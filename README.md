@@ -19,6 +19,8 @@
 
 **当前版本：v3.7.2（正式版）** · [Release](https://github.com/HANPU5838/recallnest/releases) · [更新日志](CHANGELOG.md)
 
+> 本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
+
 <div align="center">
 
 <img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/sponsor-qr.png" width="280" alt="赞赏码 · 随手支持一下">

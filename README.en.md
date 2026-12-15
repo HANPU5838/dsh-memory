@@ -17,6 +17,8 @@
 
 **Current version: v3.7.2** · [Release](https://github.com/HANPU5838/recallnest/releases) · [Changelog](CHANGELOG.md)
 
+> This project is authorized to be listed by [DSH Plugin](https://dsh-plugin.org/), and its plugin information may be displayed on that site.
+
 <div align="center">
 
 <img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/sponsor-qr.png" width="280" alt="Donation QR · buy the author a coffee">
@@ -192,4 +194,3 @@ reports use [SECURITY.md](SECURITY.md). Translation help for this English README
 - Local embeddings are served by [llama.cpp](https://github.com/ggml-org/llama.cpp) with bge-m3.
 
 MIT License © RestRegular (original copyright) and HANPU5838 (this repository)
-
