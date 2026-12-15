@@ -1418,6 +1418,7 @@ export class LocalMemoryService implements MemoryServiceApi {
     private readonly meta: ScopeMetaStore;
     private inject: InjectSettings;
     private instanceLockAcquired = false;
+    private externalHealth = { at: 0, reachable: false, key: '' };
     private readonly entityIndexCache = new Map<string, { version: number; index: EntityIndex; dirty: boolean }>();
     private readonly supersededCache = new Map<string, { version: number; ids: Set<string> }>();
     private readonly entityCache = new Map<string, {
@@ -2193,7 +2194,8 @@ export class LocalMemoryService implements MemoryServiceApi {
             mode,
             endpoint: cfg.endpoint,
             model: cfg.model,
-            modelLabel: cfg.modelLabel,
+            // 外部端点没有预设模型，显示实际配置的模型名而不是本地预设标签。
+            modelLabel: cfg.provider === 'local' ? cfg.modelLabel : cfg.model,
             presetId: cfg.presetId,
             variantId: cfg.variantId,
             modelFile: cfg.installModel.file,
@@ -2220,8 +2222,19 @@ export class LocalMemoryService implements MemoryServiceApi {
             },
         } as const;
         if (!mgr) {
+            let externalReachable = false;
+            if (mode === 'external' && cfg.enabled && cfg.configured && cfg.provider !== 'off') {
+                const key = `${cfg.provider}|${cfg.endpoint}|${cfg.model}`;
+                if (this.externalHealth.key === key && Date.now() - this.externalHealth.at < 10_000) {
+                    externalReachable = this.externalHealth.reachable;
+                }
+                else {
+                    externalReachable = await this.embed.healthCheck(2000).catch(() => false);
+                    this.externalHealth = { at: Date.now(), reachable: externalReachable, key };
+                }
+            }
             return {
-                ...base, owned: false, pid: null, baseUrl: '', reachable: false,
+                ...base, owned: false, pid: null, baseUrl: '', reachable: externalReachable,
                 lastError: null, restarts: 0, unavailable: false, wrapped: false,
                 provider: cfg.provider,
                 platformSummary: describePlatform(detectPlatform(), {
