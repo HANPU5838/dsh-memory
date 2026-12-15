@@ -1,6 +1,6 @@
 {
   "name": "@hanpu5838/recallnest",
-  "version": "3.7.1",
+  "version": "3.7.2",
   "private": true,
   "description": "DeepSeek Harness 记忆系统（单包单入口）：16 个工具 + 4 个随包技能，JSONL + 本地 bge-m3 向量 + 显式关系图 + 审计链与静态加密；100k 稳态 2–36ms、1M p95 101ms；Android/Termux、Linux、macOS、Windows。",
   "icon": "./packages/recallnest/icon.png",
@@ -73,9 +73,9 @@
   },
   "license": "MIT",
   "scripts": {
-    "build": "node tools/build-single-package.mjs --scope @hanpu5838 --version 3.7.1 --repo https://github.com/HANPU5838/recallnest",
+    "build": "node tools/build-single-package.mjs --scope @hanpu5838 --version 3.7.2 --repo https://github.com/HANPU5838/recallnest",
     "build:split": "node tools/build-npm-packages.mjs --scope @hanpu5838 --version 0.1.0 --repo https://github.com/HANPU5838/recallnest --repo-dir packages/recallnest --out .build && node tools/place-built.mjs",
-    "verify": "node tools/build-single-package.mjs --scope @hanpu5838 --version 3.7.1 --out .verify --no-place",
+    "verify": "node tools/build-single-package.mjs --scope @hanpu5838 --version 3.7.2 --out .verify --no-place",
     "verify:split": "node tools/verify-installed-packages.mjs . --scope @hanpu5838",
     "test": "node --experimental-strip-types --test source/*/test/*.test.ts",
     "doctor": "node --experimental-strip-types tools/doctor.mjs",

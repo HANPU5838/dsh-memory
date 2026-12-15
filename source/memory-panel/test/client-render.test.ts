@@ -3922,8 +3922,8 @@ test('服务页底部赞赏卡：有说明文案、二维码可展开且离线�
     hooks.resetAll();
     const tree = await mountPanel(hooks, { scopes: [], embedServer: null }, undefined, '服务');
     const text = textOf(tree());
-    assert.ok(text.includes('如果它真的帮到了你'), '赞赏入口要有文案，不是裸二维码');
-    assert.ok(text.includes('不扫，也完全没关系'), '要写明不付费也完全没关系');
+    assert.ok(text.includes('想请作者喝杯奶茶'), '赞赏入口要有文案，不是裸二维码');
+    assert.ok(text.includes('不扫也真的没关系'), '要写明不付费也完全没关系');
     const img = collect(tree()).find((n) => n.tag === 'img' && String(n.props?.className ?? '') === 'footer-sponsor-qr');
     assert.ok(img, '赞赏码图片必须渲染');
     assert.ok(String(img!.props!.src).startsWith('data:image/png;base64,'), '赞赏码内嵌，断网也能显示');

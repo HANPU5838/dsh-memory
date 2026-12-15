@@ -73,11 +73,11 @@ test('supersedes 跨作用域：目标旧记录在别的 scope 也能修正，�
 test('state: default TTL, expired hidden from search/list, getByIds still returns it', async () => {
     const state = await svc.save({
         scope: PROJECT, kind: 'state', content: '当前部署在测试环境，验证后需要回滚',
-        ttlMs: 30,
+        ttlMs: 1000,
     } as never);
     assert.ok(state.expiredAt && state.expiredAt > Date.now() - 1000);
     assert.equal((await svc.list({ scope: PROJECT })).some((r) => r.id === state.id), true, '未过期时可见');
-    await new Promise((resolve) => setTimeout(resolve, 45));
+    await new Promise((resolve) => setTimeout(resolve, 1100));
     assert.equal((await svc.list({ scope: PROJECT })).some((r) => r.id === state.id), false, '过期后默认 list 隐藏');
     assert.equal((await svc.search({ text: '部署 测试环境 回滚', scope: PROJECT })).some((h) => h.record.id === state.id), false);
     assert.ok(svc.getByIds([state.id]).some((r) => r.id === state.id), 'memory_get 仍可取过期正文');

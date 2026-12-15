@@ -4,7 +4,7 @@
 
 **RecallNest — local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
-[![version](https://img.shields.io/badge/version-v3.7.1-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v3.7.2-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
 [![ci](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/HANPU5838/recallnest?style=flat&color=DAA520)](https://github.com/HANPU5838/recallnest/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
@@ -15,7 +15,16 @@
 
 </div>
 
-**Current version: v3.7.1** · [Release](https://github.com/HANPU5838/recallnest/releases) · [Changelog](CHANGELOG.md)
+**Current version: v3.7.2** · [Release](https://github.com/HANPU5838/recallnest/releases) · [Changelog](CHANGELOG.md)
+
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/sponsor-qr.png" width="280" alt="Donation QR · buy the author a coffee">
+
+**If it helps, scan the code and buy the author a boba tea 🧋**  
+No pressure at all — not scanning is totally fine. A Star is just as good 🙂
+</div>
+
 
 > This is the independently maintained edition of DSH Memory — the only source for code, releases,
 > issues, installs and updates. The package name `@hanpu5838/recallnest` exists to give this fork its own identity apart from the upstream `@restregular/dsh-memory`; it also satisfies the

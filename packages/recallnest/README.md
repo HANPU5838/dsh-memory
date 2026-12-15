@@ -4,7 +4,7 @@
 
 **RecallNest · 拾忆 —— 给 DeepSeek Harness 的本地长期记忆：16 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出版机**
 
-[![version](https://img.shields.io/badge/version-v3.7.1-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v3.7.2-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
 [![ci](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/HANPU5838/recallnest?style=flat&color=DAA520)](https://github.com/HANPU5838/recallnest/stargazers)
 [![issues](https://img.shields.io/github/issues/HANPU5838/recallnest)](https://github.com/HANPU5838/recallnest/issues)
@@ -17,7 +17,17 @@
 
 </div>
 
-**当前版本：v3.7.1（正式版）** · [Release](https://github.com/HANPU5838/recallnest/releases) · [更新日志](CHANGELOG.md)
+**当前版本：v3.7.2（正式版）** · [Release](https://github.com/HANPU5838/recallnest/releases) · [更新日志](CHANGELOG.md)
+
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/sponsor-qr.png" width="280" alt="赞赏码 · 随手支持一下">
+
+**觉得好用，就随手扫一下，请作者喝杯奶茶 🧋**  
+不扫也完全没关系，点个 Star 一样是支持 🙂 随缘就好～
+
+</div>
+
 
 ## 30 秒安装
 
@@ -29,14 +39,6 @@ dsh plugin --profile web add "github:HANPU5838/recallnest#main"
 要语义检索，在面板「服务 → 向量服务」点一次一键安装即可（Termux 走 `pkg install llama-cpp` + 自动下载 bge-m3）。
 
 <img src="preview/memory-records.png" width="880" alt="DSH 记忆系统面板 · 记录页">
-
-<div align="center">
-
-<a href="#支持这个项目"><img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/sponsor-qr.png" width="168" alt="赞赏码 · 感谢支持"></a>
-
-**如果它替你把「上次好像记过」变成了一次真正的命中，欢迎请作者喝杯咖啡。**
-
-</div>
 
 ---
 
@@ -509,31 +511,17 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 
 本仓库用 **tag + GitHub Release** 发布（不向 npm 发布）：推送 `v*` tag 后
 `.github/workflows/release.yml` 自动从 [CHANGELOG.md](CHANGELOG.md) 提取对应版本段落创建 Release。
-当前最新：**v3.7.1**（正式版）—— 新增 memory_repair / link / timeline / diff / pin 五个工具与三个新随包技能（共 4 个）、跨作用域去重、注入内容哈希去重、冷启动诊断、面板审计哈希链、静态加密、工作集、元记忆覆盖度、真实回放评估、ANN 增量与账本并发加固；v1.12.3 独立包名；v1.12.0 cross-encoder 本地重排；v1.0.0
+当前最新：**v3.7.2**（正式版）—— 新增 memory_repair / link / timeline / diff / pin 五个工具与三个新随包技能（共 4 个）、跨作用域去重、注入内容哈希去重、冷启动诊断、面板审计哈希链、静态加密、工作集、元记忆覆盖度、真实回放评估、ANN 增量与账本并发加固；v1.12.3 独立包名；v1.12.0 cross-encoder 本地重排；v1.0.0
 v0.82.0 图增强（类型边权 + 社区限流）；v0.81.0 召回 TextRank 摘要；v0.80.0 词法 PRF；
 v0.79.0 记录卡长作用域 UI 修复。
 
 ## 支持这个项目
 
-<div align="center">
+这个项目免费、本地、没有付费墙。
 
-<img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/sponsor-qr.png" width="240" alt="赞赏码 · 感谢支持">
-
-<br>
-
-**不扫，也完全没关系。**
-
-</div>
-
-DSH 记忆系统是免费的、本地的、没有付费墙的。写它的人没打算靠它赚钱，
-只是希望「换个会话就忘光」这件事，能少发生几次。
-
-如果你用它的时候，真的少翻了一次旧对话、少解释了一遍约定、少踩了一个
-「上次明明记过」的坑——那可以扫上面的码，请作者喝杯咖啡。这笔钱不换任何功能，
-只会换来一句「谢谢，我收到了」。
-
-更轻的支持一样算数：点个 **Star**、把仓库转给同样在用 DSH 的人、
-遇到问题时提一个能复现的 **Issue**。这些有时候比一杯咖啡更有用。
+觉得好用就**随手扫一下上面那个码**，请作者喝杯奶茶 🧋；不想扫也完全没关系，
+点个 **Star**、把仓库转给同样在用 DSH 的人、遇到问题时提一个能复现的 **Issue**，
+一样是支持。**扫一点是一点，随缘就好～**
 
 ---
 
