@@ -150,13 +150,25 @@ export class EmbedClient {
         const timeout = AbortSignal.timeout(timeoutMs);
         const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
         const doFetch = this.opts.fetch ?? fetch;
+        const send = () => doFetch(this.opts.endpoint, {
+            method: 'POST',
+            headers: this.headers(),
+            body: JSON.stringify({ input: texts, model: this.opts.model }),
+            signal: combined,
+        });
         try {
-            const res = await doFetch(this.opts.endpoint, {
-                method: 'POST',
-                headers: this.headers(),
-                body: JSON.stringify({ input: texts, model: this.opts.model }),
-                signal: combined,
-            });
+            let res = await send();
+            for (let attempt = 0; attempt < 60 && res.status === 503; attempt += 1) {
+                const peek = typeof res.clone === 'function' ? await res.clone().text().catch(() => '') : '';
+                if (!/loading model/i.test(peek))
+                    break;
+                if (combined.aborted)
+                    break;
+                await new Promise(resolve => setTimeout(resolve, 500));
+                if (combined.aborted)
+                    break;
+                res = await send();
+            }
             if (!res.ok) {
                 const body = await res.text().catch(() => '');
                 const reason = `嵌入失败 HTTP ${res.status}（${this.opts.endpoint}）：${body.slice(0, 200)}`;
