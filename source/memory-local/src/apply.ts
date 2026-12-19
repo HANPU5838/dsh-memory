@@ -203,6 +203,15 @@ export class CordisMemoryService extends Service {
     healthReport(): ReturnType<LocalMemoryService['healthReport']> {
         return this.impl.healthReport();
     }
+    candidateRecords(): ReturnType<LocalMemoryService['candidateRecords']> {
+        return this.impl.candidateRecords();
+    }
+    approveCandidate(id: string): ReturnType<LocalMemoryService['approveCandidate']> {
+        return this.impl.approveCandidate(id);
+    }
+    rejectCandidate(id: string): ReturnType<LocalMemoryService['rejectCandidate']> {
+        return this.impl.rejectCandidate(id);
+    }
     listConflicts(): ReturnType<LocalMemoryService['listConflicts']> {
         return this.impl.listConflicts();
     }

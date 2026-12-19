@@ -203,6 +203,15 @@ export class CordisMemoryService extends Service {
     healthReport()                                                 {
         return this.impl.healthReport();
     }
+    candidateRecords()                                                     {
+        return this.impl.candidateRecords();
+    }
+    approveCandidate(id        )                                                     {
+        return this.impl.approveCandidate(id);
+    }
+    rejectCandidate(id        )                                                    {
+        return this.impl.rejectCandidate(id);
+    }
     listConflicts()                                                  {
         return this.impl.listConflicts();
     }
