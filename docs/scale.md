@@ -30,6 +30,24 @@
 3. JSONL 载入 + 建索引仍随 N 线性增长（10k 约 3.3s、堆增 85MB；机器空闲时约 2.1s/+86MB）。
 4. SQLite 对照（同数据量单表）：10k 写入约 77–169ms、全表读 98–182ms、100 次主键点查 2–4ms；存储引擎不是当前 10k 规模瓶颈。
 
+## 向量 / 真实 LLM 延迟（eval:latency）
+
+`node --experimental-strip-types tools/eval/latency.mjs`（本机 Termux，bge-m3 1024 维本地 llama-server）：
+
+| 项 | 实测 |
+| --- | --- |
+| 查询嵌入（5 次，冷启动） | p50 **2,308.8 ms** / p95 **6,269.3 ms**（含模型加载；本机 llama-server CPU 推理） |
+| 查询嵌入（10 次，热身后） | p50 **49.6 ms** / p95 **304.2 ms** |
+| 真实 LLM chat | 未配置 `DSH_EVAL_LLM_ENDPOINT/MODEL` → SKIP |
+| 合成向量暴力扫描（2k×1024） | 建索引 147 ms；查询 p50 22.8 ms / p95 51.4 ms |
+| HNSW-lite（2k×1024） | 构建 14,965 ms；查询 p50 13.4 ms / p95 14.1 ms |
+
+**结论：** 本机向量路径冷启动贵在**嵌入模型加载**（秒级），热身后查询嵌入约 50ms（p95 约 300ms），不是余弦扫描；HNSW-lite 查询比暴力只快约 40%，但构建成本高（2k 条 15s），小库应优先缓存/复用 embedding，大库再考虑持久化 ANN 索引。真实模型 chat 未在 CI 跑（无端点自动 SKIP）。
+
+## LongMemEval / LoCoMo 风格评测（eval:longmem）
+
+内置可复现合成长对话（14 个日常 session × 6 条 + 单/多 session 证据、时间窗、知识更新、拒答问题），当前基线：**R@1 1 / R@5 1 / MRR 1 / evidenceRecall@5 1 / 拒答 1**（`tools/eval/longmemeval-baseline.json`）。`--dataset <json>` 可接外部 LongMemEval/LoCoMo 风格数据（schema：`corpus:[{id?,content,tags?,episodeId?,eventAt?,validFrom?,validUntil?,supersedes?,kind?,importance?}]`，`questions:[{id?,category,query,answerIds[],asOf?}]`）；外部数据的 `answerIds`/`supersedes` 支持 corpus 原 id 映射。合成集偏向词法可命中，难度低于真实 LongMemEval/LoCoMo，需用真实数据进一步评估。
+
 ## 存储演进评估
 
 | 方案 | 优点 | 成本 / 风险 | 建议 |
@@ -43,4 +61,5 @@
 1. 词法候选早裁/分块打分（10k 当前最大剩余开销）；
 2. 联想边 `neighbors` 改为邻接索引，避免边多时线性扫描；
 3. 数据量 >5 万时评估 SQLite 后端与增量索引，保留 JSONL 导出/导入；
-4. 把向量/真实 LLM 延迟与长对话记忆基准（LongMemEval/LoCoMo 类）纳入同一评估尺度。
+4. 真实 LongMemEval/LoCoMo 数据接入 `eval:longmem --dataset` 跑正式评测；
+5. 持久化/缓存 query embedding 与 ANN 索引（当前本机 bge-m3 冷启动 2.3s/热身后 p50 ~50ms，HNSW-lite 2k 构建 15s）。

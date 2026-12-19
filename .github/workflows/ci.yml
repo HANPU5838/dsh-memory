@@ -86,6 +86,14 @@ jobs:
       - name: 规模性能评估（eval:scale）
         run: npm run eval:scale -- --records 2000 --queries 20
 
+      # 向量/真实 LLM 延迟冒烟（真实端点不可用时 SKIP；HNSW 只跑 500 条）。
+      - name: 向量/LLM 延迟评估（eval:latency）
+        run: npm run eval:latency -- --vectors 500 --queries 5
+
+      # LongMemEval/LoCoMo 风格长记忆评测（合成集，确定性）。
+      - name: 长记忆评测（eval:longmem）
+        run: npm run eval:longmem -- --check
+
       # 检索质量门禁：合成集、无嵌入服务，几秒内完成（评测器退出码恒 0，不阻塞 CI）。
       - name: 检索评测（合成集）
         run: node tools/eval/run.mjs --mode synthetic --no-public --quiet

@@ -32,6 +32,8 @@
 - `eval:security` 写入侧安全评估（注入 3/3、PII 4/4、干净零误报、凭据 2/2、加密覆盖率与读回解密）
 - `eval:cognition` 认知基准 v1（干扰/延迟/冲突/时间/候选/前瞻/语义改写/联想/惊奇/回放/元认知/事件图谱/类比/归纳）接入 CI 基线门禁
 - `eval:scale` 规模/性能基准（2k/10k 记录、JSONL vs SQLite 微基准）与 `docs/scale.md` 存储演进评估；CI 冒烟
+- `eval:latency` 向量/真实 LLM 延迟基准（嵌入 p50 2.3s/暴力扫描 22.8ms/HNSW-lite 构建 15s；无端点自动 SKIP）
+- `eval:longmem` LongMemEval/LoCoMo 风格长记忆评测（合成集+外部 `--dataset` 接入、基线检查）
 - PPR 图增强优化：图种子收敛到 top `seedCount`、标签/实体邻域帽 200→40；2k 热查 p50 37→5.7–20ms、10k 80→55ms（本机波动区间），质量基准不回退
 - 全量测试 1594 例 / 1593 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
 
