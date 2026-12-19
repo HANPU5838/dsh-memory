@@ -298,6 +298,7 @@ export interface MemoryLocalConfig {
         keyFile?: string;
         encryptTags?: string[];
         encryptPii?: boolean;
+        encryptAll?: boolean;
     };
     hooks?: Partial<HookSettings> | boolean;
 }
@@ -387,6 +388,7 @@ export interface ResolvedConfig {
         keyFile: string;
         encryptTags: string[];
         encryptPii: boolean;
+        encryptAll: boolean;
     };
     shaping: {
         floor: number;
@@ -809,6 +811,7 @@ export function resolveConfig(config: MemoryLocalConfig = {}): ResolvedConfig {
             encryptSecrets: config.security?.encryptSecrets ?? true,
             keyFile: config.security?.keyFile ?? '',
             encryptPii: config.security?.encryptPii ?? true,
+            encryptAll: config.security?.encryptAll ?? false,
             encryptTags: [...new Set([
                 ...(config.security?.encryptTags ?? ['secret']),
                 ...((config.security?.encryptPii ?? true) ? ['pii'] : []),
@@ -1521,6 +1524,7 @@ export class LocalMemoryService implements MemoryServiceApi {
             onWarn: (m) => console.warn(`[dsh-memory-local] ${m}`),
             ...(encryptKey !== undefined ? { encryptKey } : {}),
             encryptTags: this.cfg.security.encryptTags,
+            encryptAll: this.cfg.security.encryptAll,
         });
         this.ledger = new MemoryLedger(this.cfg.storeDir);
         const lock = acquireInstanceLock(this.cfg.storeDir);
@@ -7048,6 +7052,31 @@ export class LocalMemoryService implements MemoryServiceApi {
             tagged: dryRun ? 0 : ids.length,
             ids: ids.slice(0, 50),
         };
+    }
+    migrateEncryptionAll(options: {
+        dryRun?: boolean;
+    } = {}): {
+        scopes: number;
+        records: number;
+        rewritten: number;
+        skipped?: 'encryption_disabled' | 'encrypt_all_disabled';
+    } {
+        if (!this.cfg.security.encryptSecrets)
+            return { scopes: 0, records: 0, rewritten: 0, skipped: 'encryption_disabled' };
+        if (!this.cfg.security.encryptAll)
+            return { scopes: 0, records: 0, rewritten: 0, skipped: 'encrypt_all_disabled' };
+        this.discoverScopes();
+        const scopes = this.store.allScopes();
+        let records = 0;
+        for (const scopeStore of scopes)
+            records += scopeStore.records.size;
+        if (options.dryRun !== true) {
+            for (const scopeStore of scopes) {
+                if (scopeStore.records.size > 0)
+                    this.store.compactScope(scopeStore.scope);
+            }
+        }
+        return { scopes: scopes.length, records, rewritten: options.dryRun === true ? 0 : records };
     }
     healthReport(): HealthReport {
         this.discoverScopes();

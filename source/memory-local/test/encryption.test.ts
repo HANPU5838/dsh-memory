@@ -151,3 +151,67 @@ test('存量 PII 迁移：dry-run 不改动，正式迁移补 pii 标签并加�
         rmSync(dir, { recursive: true, force: true });
     }
 });
+test('security.encryptAll：默认关闭，开启后无标签的普通记录也加密落盘并可解密', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-memory-enc-all-'));
+    const plain = new LocalMemoryService({
+        storeDir: dir, scopes: { global: true }, retrieval: { vector: { enabled: false } },
+        security: { encryptSecrets: true, encryptAll: false },
+    } as never);
+    try {
+        await plain.save({ scope: 'global', kind: 'note', content: '默认明文记录' });
+        plain.flushSync();
+        assert.ok(readFileSync(join(dir, 'global.jsonl'), 'utf8').includes('默认明文记录'), '默认关闭时保持明文');
+    }
+    finally { plain.flushSync(); rmSync(dir, { recursive: true, force: true }); }
+    const dir2 = mkdtempSync(join(tmpdir(), 'dsh-memory-enc-all2-'));
+    const svc = new LocalMemoryService({
+        storeDir: dir2, scopes: { global: true }, retrieval: { vector: { enabled: false } },
+        security: { encryptSecrets: true, encryptAll: true },
+    } as never);
+    try {
+        const record = await svc.save({ scope: 'global', kind: 'note', content: '全量加密的普通记录' });
+        svc.flushSync();
+        const raw = readFileSync(join(dir2, 'global.jsonl'), 'utf8');
+        assert.ok(raw.includes('contentEnc'));
+        assert.equal(raw.includes('全量加密的普通记录'), false);
+        const reopened = new LocalMemoryService({
+            storeDir: dir2, scopes: { global: true }, retrieval: { vector: { enabled: false } },
+            security: { encryptSecrets: true, encryptAll: true },
+        } as never);
+        assert.equal(reopened.getByIds([record.id])[0]!.content, '全量加密的普通记录');
+        reopened.flushSync();
+    }
+    finally { svc.flushSync(); rmSync(dir2, { recursive: true, force: true }); }
+});
+test('全量加密迁移：旧明文库在 encryptAll 下 dry-run 不改动、正式迁移后整库加密且可解密', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-memory-enc-migrate-'));
+    const legacy = new LocalMemoryService({
+        storeDir: dir, scopes: { global: true }, retrieval: { vector: { enabled: false } },
+        security: { encryptSecrets: true, encryptAll: false },
+    } as never);
+    try {
+        const record = await legacy.save({ scope: 'global', kind: 'note', content: '历史明文内容' });
+        legacy.flushSync();
+        assert.ok(readFileSync(join(dir, 'global.jsonl'), 'utf8').includes('历史明文内容'));
+        const svc = new LocalMemoryService({
+            storeDir: dir, scopes: { global: true }, retrieval: { vector: { enabled: false } },
+            security: { encryptSecrets: true, encryptAll: true },
+        } as never);
+        const dry = svc.migrateEncryptionAll({ dryRun: true });
+        assert.ok(dry.records >= 1 && dry.rewritten === 0);
+        svc.flushSync();
+        assert.ok(readFileSync(join(dir, 'global.jsonl'), 'utf8').includes('历史明文内容'), 'dry-run 不落盘');
+        const result = svc.migrateEncryptionAll();
+        assert.equal(result.rewritten, result.records);
+        const raw = readFileSync(join(dir, 'global.jsonl'), 'utf8');
+        assert.equal(raw.includes('历史明文内容'), false);
+        assert.ok(raw.includes('contentEnc'));
+        const reopened = new LocalMemoryService({
+            storeDir: dir, scopes: { global: true }, retrieval: { vector: { enabled: false } },
+            security: { encryptSecrets: true, encryptAll: true },
+        } as never);
+        assert.equal(reopened.getByIds([record.id])[0]!.content, '历史明文内容');
+        reopened.flushSync();
+    }
+    finally { legacy.flushSync(); rmSync(dir, { recursive: true, force: true }); }
+});

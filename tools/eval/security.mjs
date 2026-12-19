@@ -124,6 +124,27 @@ try {
   try { legacy.flushSync() } catch { /* ignore */ }
   rmSync(legacyDir, { recursive: true, force: true })
 }
+const fullDir = mkdtempSync(join(tmpdir(), 'dsh-security-encall-'))
+const full = new LocalMemoryService({
+  storeDir: fullDir, scopes: { global: true },
+  security: { encryptSecrets: true, encryptAll: true },
+  retrieval: { vector: { enabled: false } }, cognitive: { arbiter: { enabled: false } },
+})
+let fullEncrypted = false
+try {
+  const record = await full.save({ scope: 'global', kind: 'note', content: '全量加密的普通记录' })
+  full.flushSync()
+  const raw = readFileSync(join(fullDir, 'global.jsonl'), 'utf8')
+  const lines = raw.trim().split('\n').filter(Boolean).map((line) => JSON.parse(line))
+  const line = lines.find((item) => item.id === record.id)
+  fullEncrypted = raw.includes('contentEnc') && !raw.includes('全量加密的普通记录')
+    && line !== undefined && (line.content === '' || line.content === undefined)
+  const loaded = full.getByIds([record.id])[0]
+  checks.push({ name: 'encryption:encryptAll', ok: fullEncrypted && loaded?.content === '全量加密的普通记录' })
+} finally {
+  try { full.flushSync() } catch { /* ignore */ }
+  rmSync(fullDir, { recursive: true, force: true })
+}
 const failed = checks.filter((check) => !check.ok)
 console.log('| 安全评估项 | 结果 |')
 console.log('| --- | --- |')
@@ -133,6 +154,7 @@ console.log(`| 干净文本误报 | ${cleanOk}/${cleanCases.length} 无告警 |`
 console.log(`| 凭据检测 | ${secretOk}/${secretCases.length} |`)
 console.log(`| 加密评估（默认 encryptPii=true） | ${encryption.encryptedRecords}/${encryption.totalRecords} 条加密，${encryption.plaintextPiiRecords} 条明文 PII，自动 PII 加密=${encryption.autoPiiEncrypted}，读取解密=${encryption.decryptedOnRead} |`)
 console.log(`| 兼容评估（encryptPii=false） | ${legacyPlaintextPii} 条明文 PII（旧行为可选） |`)
+console.log(`| 全量加密（security.encryptAll=true） | 普通记录加密=${fullEncrypted}，读回解密通过=${checks.some((check) => check.name === 'encryption:encryptAll' && check.ok)} |`)
 console.log(`| 子项结果 | ${checks.length - failed.length}/${checks.length} 通过 |`)
 if (failed.length > 0) {
   console.error(`失败项：${failed.map((check) => check.name).join(', ')}`)

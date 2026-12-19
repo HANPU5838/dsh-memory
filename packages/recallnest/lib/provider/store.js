@@ -272,22 +272,22 @@ function withScopeLock   (lockPath        , fn         , onWarn                 
 function tmpPathFor(file        )         {
     return `${file}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
 }
-function serializeRecord(record              , encryptKey                    , encryptTags                   )         {
+function serializeRecord(record              , encryptKey                    , encryptTags                   , encryptAll = false)         {
     const locked = record                                          ;
     if (typeof locked.contentEnc === 'string' && locked.contentEnc !== '')
         return JSON.stringify({ ...record, contentEnc: locked.contentEnc });
     if (encryptKey === undefined || typeof record.content !== 'string' || record.content === '')
         return JSON.stringify(record);
     const tags = Array.isArray(record.tags) ? record.tags.map(String) : [];
-    if (!tags.some((tag) => encryptTags.includes(tag)))
+    if (!encryptAll && !tags.some((tag) => encryptTags.includes(tag)))
         return JSON.stringify(record);
     const { content, ...rest } = record;
     return JSON.stringify({ ...rest, content: '', contentEnc: encryptContent(encryptKey, content) });
 }
-function writeJsonlAtomic(file        , records                           , encryptKey         , encryptTags                    = ['secret'])       {
+function writeJsonlAtomic(file        , records                           , encryptKey         , encryptTags                    = ['secret'], encryptAll = false)       {
     mkdirSync(dirname(file), { recursive: true });
     const tmp = tmpPathFor(file);
-    const lines = [...records.values()].map((r) => serializeRecord(r, encryptKey, encryptTags));
+    const lines = [...records.values()].map((r) => serializeRecord(r, encryptKey, encryptTags, encryptAll));
     const data = lines.length ? `${lines.join('\n')}\n` : '';
     const fd = openSync(tmp, 'w');
     try {
@@ -875,6 +875,7 @@ function decodeVec(text        )                      {
                           
                         
                            
+                         
  
 export class MemoryStore {
              root        ;
@@ -1132,6 +1133,8 @@ export class MemoryStore {
     }
     compactScope(scope             )       {
         const s = this.scope(scope);
+        for (const record of s.records.values())
+            s.upserts.set(record.id, record);
         s.noteAppend(512);
         this.flush();
     }
@@ -1164,7 +1167,7 @@ export class MemoryStore {
         withScopeLock(s.lockPath, () => {
             if (appendable) {
                 try {
-                    const lines = [...s.upserts.values()].map((r) => serializeRecord(r, this.events.encryptKey, this.events.encryptTags));
+                    const lines = [...s.upserts.values()].map((r) => serializeRecord(r, this.events.encryptKey, this.events.encryptTags, this.events.encryptAll === true));
                     appendFileSync(file, `${lines.join('\n')}\n`, 'utf8');
                     for (const id of s.upserts.keys())
                         s.upserts.delete(id);
@@ -1203,7 +1206,7 @@ export class MemoryStore {
                 s.lineCount = 0;
             }
             else {
-                writeJsonlAtomic(file, merged, this.events.encryptKey, this.events.encryptTags);
+                writeJsonlAtomic(file, merged, this.events.encryptKey, this.events.encryptTags, this.events.encryptAll === true);
                 this.rememberScopeFile(s.scope);
             }
             s.replaceRecords(merged);

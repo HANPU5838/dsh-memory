@@ -39,7 +39,8 @@
 - 查询向量持久化到 `embed-cache.jsonl`（`q:` 前缀行，identity/dims 校验、LRU 上限 512）；`eval:scale --warm-index` 实测 10k 持久化索引二次载入 1830→524ms、首查 687→170ms
 - 隐私默认策略：新写入含 PII（邮箱/手机/身份证/银行卡）自动加 `pii` 标签并 AES-256-GCM 加密落盘，`security.encryptPii=false` 可回退旧行为；`eval:security` 覆盖两种模式
 - 存量 PII 迁移：`migratePiiEncryption({dryRun})` 与 `npm run migrate:pii -- --store <dir> [--dry-run]`，补 `pii` 标签并强制整写压实（旧明文行从 JSONL 移除），支持跨重启解密与幂等重跑
-- 全量测试 1598 例 / 1597 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
+- 可选全量加密：`security.encryptAll`（默认 false）让所有记录无论标签都 AES-256-GCM 落盘（序列化层 encryptAll 旁路标签判断）；`migrateEncryptionAll({dryRun})` 与 `npm run migrate:encrypt -- --store <dir> [--dry-run]` 整库重写，`eval:security` 覆盖；不改变默认 secret/pii 策略
+- 全量测试 1600 例 / 1599 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
 
 ### 默认关闭与说明
 - LLM 自动抽取、自动调参、回放巩固、重复经历归纳默认关闭；激活场/联想/事件图谱随检索默认开启（`graph.enabled` 可关）
