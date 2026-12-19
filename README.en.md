@@ -35,7 +35,7 @@ No pressure at all — not scanning is totally fine. A Star is just as good 🙂
 ## Install in 30 seconds
 
 ```bash
-dsh plugin --profile web add "github:HANPU5838/recallnest#main"
+dsh plugin --profile web add "github:HANPU5838/recallnest#v0.0.1"
 ```
 
 Restart `dsh web` once. It works with **zero configuration**: without a vector backend it falls back to

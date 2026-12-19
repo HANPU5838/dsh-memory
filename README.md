@@ -34,7 +34,7 @@
 ## 30 秒安装
 
 ```bash
-dsh plugin --profile web add "github:HANPU5838/recallnest#main"
+dsh plugin --profile web add "github:HANPU5838/recallnest#v0.0.1"
 ```
 
 装完重启一次 `dsh web` 即生效。**零配置可用**（没有向量后端时自动退化为纯词法检索，不联网）；
@@ -209,16 +209,18 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 ### 安装
 
 ```bash
-dsh plugin --profile web add "github:HANPU5838/recallnest#main"
+dsh plugin --profile web add "github:HANPU5838/recallnest#v0.0.1"
 ```
 
 或者用面板的插件管理器：添加 bundle → `github:HANPU5838/recallnest`。
 
 ### 更新到最新版（只走本仓库）
 
+面板「服务」页底部有「检查更新」会对比本仓库最新的 Release Tag；也可以手动升级：
+
 ```bash
 dsh plugin --profile web remove @hanpu5838/recallnest
-dsh plugin --profile web add "github:HANPU5838/recallnest#main"
+dsh plugin --profile web add "github:HANPU5838/recallnest#v0.0.1"
 ```
 
 面板插件管理器同理：先移除 `@hanpu5838/recallnest`，再安装上面的 GitHub 地址。升级不会动

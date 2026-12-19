@@ -10,6 +10,7 @@ function notePanelError(op, error) {
     } catch { void error; }
 }
 import { normalizeScopeInput, resolveCurrentScopes, scopeDisplayName, sessionShortId } from '../../memory-local/src/scope.ts';
+import { createRequire } from 'node:module';
 function writeJson(res, body, status = 200) {
     try {
         res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
@@ -35,6 +36,64 @@ class ApiError extends Error {
         this.status = status;
         this.code = code;
     }
+}
+const UPDATE_REPO = 'HANPU5838/recallnest';
+const UPDATE_CACHE_MS = 10 * 60 * 1000;
+let updateCache = null;
+const panelRequire = createRequire(import.meta.url);
+let panelVersion = null;
+function panelSelfVersion() {
+    if (panelVersion !== null)
+        return panelVersion;
+    try {
+        const pkg = panelRequire('../package.json');
+        panelVersion = typeof pkg.version === 'string' ? pkg.version : '';
+    }
+    catch {
+        panelVersion = '';
+    }
+    return panelVersion;
+}
+function compareVersionText(left, right) {
+    const parse = (text) => String(text).replace(/^v/, '').split(/[^0-9]+/).filter((part) => part !== '').map((part) => Number(part));
+    const a = parse(left);
+    const b = parse(right);
+    const len = Math.max(a.length, b.length);
+    for (let i = 0; i < len; i += 1) {
+        const x = a[i] ?? 0;
+        const y = b[i] ?? 0;
+        if (x !== y)
+            return x > y ? 1 : -1;
+    }
+    return 0;
+}
+async function checkForUpdate() {
+    const current = panelSelfVersion();
+    const now = Date.now();
+    if (updateCache !== null && now - updateCache.at < UPDATE_CACHE_MS)
+        return updateCache.value;
+    const result = { current, latest: '', htmlUrl: '', publishedAt: '', updateAvailable: false, error: '' };
+    try {
+        const res = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
+            headers: { accept: 'application/vnd.github+json', 'user-agent': 'recallnest-panel' },
+            signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok)
+            throw new Error(`GitHub HTTP ${res.status}`);
+        const data = await res.json();
+        const tag = typeof data?.tag_name === 'string' ? data.tag_name.trim() : '';
+        if (tag === '')
+            throw new Error('GitHub release 缺少 tag_name');
+        result.latest = tag.replace(/^v/, '');
+        result.htmlUrl = typeof data.html_url === 'string' ? data.html_url : '';
+        result.publishedAt = typeof data.published_at === 'string' ? data.published_at : '';
+        result.updateAvailable = current !== '' && compareVersionText(result.latest, current) > 0;
+    }
+    catch (error) {
+        result.error = error instanceof Error ? error.message : String(error);
+    }
+    updateCache = { at: now, value: result };
+    return result;
 }
 const LOOPBACK_AUTHORITY = /^(?:127(?:\.\d{1,3}){3}|\[::1\]|::1|localhost)(?::\d+)?$/i;
 function hostHeader(req) {
@@ -1596,6 +1655,10 @@ async function handle(ctx, routePath, req, res) {
             if (typeof memory.healthReport !== 'function')
                 throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供健康度接口（请升级 @hanpu5838/recallnest）');
             writeJson(res, { ok: true, value: memory.healthReport() });
+            return;
+        }
+        if (method === 'GET' && path === '/update-check') {
+            writeJson(res, { ok: true, value: await checkForUpdate() });
             return;
         }
         if (method === 'GET' && path === '/conflicts') {
