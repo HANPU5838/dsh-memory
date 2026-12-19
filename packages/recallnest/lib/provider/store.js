@@ -1237,6 +1237,12 @@ export class MemoryStore {
         const hash = contentHash(input.scope, input.content);
         const deduped = s.findByContentHash(hash);
         if (deduped !== undefined && !isTombstonedRecord(deduped)) {
+            if ((input                       
+                                    
+             ).candidate === true && (deduped                    
+                                    
+             ).candidate !== true)
+                return { record: deduped, deduped: true };
             const rec = deduped;
             {
                 rec.updatedAt = Date.now();
@@ -1265,6 +1271,12 @@ export class MemoryStore {
                  ).dueAt;
                 if (typeof recDueAt === 'number' && Number.isFinite(recDueAt))
                     (rec                                     ).dueAt = recDueAt;
+                if ((input                       
+                                        
+                 ).candidate === true)
+                    (rec                                          ).candidate = true;
+                else
+                    delete (rec                                          ).candidate;
                 if ((input                       
                                       
                  ).initial === true) {
@@ -1316,6 +1328,9 @@ export class MemoryStore {
                 : {}),
             ...(input.expiredAt ? { expiredAt: input.expiredAt } : {}),
             ...(typeof recordDueAt === 'number' && Number.isFinite(recordDueAt) ? { dueAt: recordDueAt } : {}),
+            ...((input                       
+                                    
+             ).candidate === true ? { candidate: true } : {}),
             ...(Array.isArray((input                       
                                    
              ).triggers)

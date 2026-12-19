@@ -6426,6 +6426,40 @@ export class LocalMemoryService implements MemoryServiceApi {
     } {
         return this.buildAnalysisGraph();
     }
+    candidateRecords(): MemoryRecord[] {
+        this.discoverScopes();
+        const out: MemoryRecord[] = [];
+        for (const scopeStore of this.store.allScopes()) {
+            for (const rec of scopeStore.records.values()) {
+                if ((rec as MemoryRecord & { candidate?: unknown }).candidate === true && !isTombstonedRecord(rec))
+                    out.push(rec);
+            }
+        }
+        out.sort((a, b) => b.updatedAt - a.updatedAt);
+        return out;
+    }
+    approveCandidate(id: string): MemoryRecord | undefined {
+        const located = this.store.scopeOf(id);
+        if (located === undefined || (located.record as MemoryRecord & { candidate?: unknown }).candidate !== true)
+            return undefined;
+        const target = located.store.records.get(id);
+        if (target === undefined)
+            return undefined;
+        delete (target as MemoryRecord & { candidate?: boolean }).candidate;
+        target.updatedAt = Date.now();
+        located.store.insert(target);
+        this.store.scheduleFlush();
+        return target;
+    }
+    rejectCandidate(id: string): { removed: number } {
+        const located = this.store.scopeOf(id);
+        if (located === undefined || (located.record as MemoryRecord & { candidate?: unknown }).candidate !== true)
+            return { removed: 0 };
+        const removed = located.store.remove(id) ? 1 : 0;
+        if (removed > 0)
+            this.store.scheduleFlush();
+        return { removed };
+    }
     healthReport(): HealthReport {
         this.discoverScopes();
         const records: MemoryRecord[] = [];

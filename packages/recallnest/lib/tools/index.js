@@ -781,6 +781,7 @@ function resolveScope(opts                    , service                   , exec
                    
                    
                         
+                        
                               
                        
                       
@@ -836,6 +837,7 @@ export function memorySaveTool(opts                    )                        
             expiresAt: { type: 'number', description: '过期时间(毫秒时间戳)。kind=state 不传时按设置里的默认 TTL(7 天)' },
             ttlMs: { type: 'number', description: '相对有效期(毫秒)。与 expiresAt 二选一，expiresAt 优先' },
             dueAt: { type: 'number', description: '前瞻记忆/待办的到期时间（毫秒时间戳）。kind=todo 时，到期或临近到期的待办会在上下文注入里优先展示' },
+            candidate: { type: 'boolean', description: '候选记忆：先保存但不参与检索/注入，用户在面板「记录 → 待确认」批准后才成为正式记忆；拒绝会删除' },
             triggers: { type: 'array', items: { type: 'string' }, description: '流程触发词(kind=procedure)：工具名/关键词/路径；缺省用 tags' },
             scopeDescription: { type: 'string', description: '新建自定义作用域时必填：一句话说明这个作用域用来做什么（已有作用域带上它 = 更新用途）' },
             scopeRule: { type: 'string', description: '初始化时可选写一条初始规则(kind=rule)：只对新自定义作用域生效，用于约定该作用域只记录什么、不记录什么' },
@@ -940,6 +942,7 @@ export function memorySaveTool(opts                    )                        
                     ...(typeof args.expiresAt === 'number' ? { expiresAt: args.expiresAt } : {}),
                     ...(typeof args.ttlMs === 'number' ? { ttlMs: args.ttlMs } : {}),
                     ...(typeof args.dueAt === 'number' ? { dueAt: args.dueAt } : {}),
+                    ...(args.candidate === true ? { candidate: true } : {}),
                     ...(Array.isArray(args.triggers) ? { triggers: args.triggers.map(String) } : {}),
                     ...(typeof args.scopeDescription === 'string' && args.scopeDescription.trim() !== ''
                         ? { scopeDescription: args.scopeDescription }

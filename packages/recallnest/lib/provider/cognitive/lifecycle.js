@@ -18,18 +18,23 @@ export function shouldSkipRecord(record              , options
         return true;
     return false;
 }
-                                                                                                  
+                                                                                                                
                                     
                              
                                 
                              
                                  
+                                
                  
  
 export function recordInvisibility(record              , options                    = {})                                 {
     const now = options.now ?? Date.now();
     if (options.includeQuarantined !== true && isQuarantinedRecord(record))
         return 'quarantined';
+    if (options.includeCandidates !== true && (record                    
+                            
+     ).candidate === true)
+        return 'candidate';
     if (options.includeTombstoned !== true && isTombstonedRecord(record))
         return 'tombstoned';
     if (options.includeDormant !== true && isDormantRecord(record))

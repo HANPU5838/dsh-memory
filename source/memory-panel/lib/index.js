@@ -1690,6 +1690,30 @@ async function handle(ctx, routePath, req, res) {
             writeJson(res, { ok: true, value: await checkForUpdate() });
             return;
         }
+        if (method === 'GET' && path === '/candidates') {
+            const records = typeof memory.candidateRecords === 'function' ? memory.candidateRecords() : [];
+            writeJson(res, { ok: true, value: { candidates: records.map((rec) => ({ id: rec.id, scope: rec.scope, kind: rec.kind, content: rec.content, createdAt: rec.createdAt, updatedAt: rec.updatedAt })) } });
+            return;
+        }
+        if (method === 'POST' && path === '/candidates/resolve') {
+            const body = await readJsonBody(req);
+            const id = String(body?.id ?? '');
+            const action = body?.action === 'approve' ? 'approve' : body?.action === 'reject' ? 'reject' : '';
+            if (id === '' || action === '')
+                throw new ApiError(400, 'CANDIDATE_INVALID', '需要 id 与 action=approve|reject');
+            if (action === 'approve') {
+                const approved = typeof memory.approveCandidate === 'function' ? memory.approveCandidate(id) : undefined;
+                if (approved === undefined)
+                    throw new ApiError(404, 'CANDIDATE_NOT_FOUND', '候选记忆不存在或已处理');
+            }
+            else {
+                const rejected = typeof memory.rejectCandidate === 'function' ? memory.rejectCandidate(id) : { removed: 0 };
+                if (rejected.removed === 0)
+                    throw new ApiError(404, 'CANDIDATE_NOT_FOUND', '候选记忆不存在或已处理');
+            }
+            writeJson(res, { ok: true, value: { ok: true } });
+            return;
+        }
         if (method === 'GET' && path === '/conflicts') {
             if (typeof memory.listConflicts !== 'function')
                 throw new ApiError(501, 'NOT_SUPPORTED', 'provider 未提供冲突接口（请升级 @pu-han/recallnest）');

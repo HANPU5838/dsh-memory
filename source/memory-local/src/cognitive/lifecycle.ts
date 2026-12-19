@@ -18,18 +18,23 @@ export function shouldSkipRecord(record: MemoryRecord, options: {
         return true;
     return false;
 }
-export type RecordInvisibility = 'tombstoned' | 'dormant' | 'expired' | 'invalid' | 'quarantined';
+export type RecordInvisibility = 'tombstoned' | 'dormant' | 'expired' | 'invalid' | 'quarantined' | 'candidate';
 export interface VisibilityOptions {
     includeDormant?: boolean;
     includeTombstoned?: boolean;
     includeExpired?: boolean;
     includeQuarantined?: boolean;
+    includeCandidates?: boolean;
     now?: number;
 }
 export function recordInvisibility(record: MemoryRecord, options: VisibilityOptions = {}): RecordInvisibility | undefined {
     const now = options.now ?? Date.now();
     if (options.includeQuarantined !== true && isQuarantinedRecord(record))
         return 'quarantined';
+    if (options.includeCandidates !== true && (record as MemoryRecord & {
+        candidate?: unknown;
+    }).candidate === true)
+        return 'candidate';
     if (options.includeTombstoned !== true && isTombstonedRecord(record))
         return 'tombstoned';
     if (options.includeDormant !== true && isDormantRecord(record))

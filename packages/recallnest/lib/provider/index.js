@@ -6426,6 +6426,40 @@ export class LocalMemoryService                             {
       {
         return this.buildAnalysisGraph();
     }
+    candidateRecords()                 {
+        this.discoverScopes();
+        const out                 = [];
+        for (const scopeStore of this.store.allScopes()) {
+            for (const rec of scopeStore.records.values()) {
+                if ((rec                                          ).candidate === true && !isTombstonedRecord(rec))
+                    out.push(rec);
+            }
+        }
+        out.sort((a, b) => b.updatedAt - a.updatedAt);
+        return out;
+    }
+    approveCandidate(id        )                           {
+        const located = this.store.scopeOf(id);
+        if (located === undefined || (located.record                                          ).candidate !== true)
+            return undefined;
+        const target = located.store.records.get(id);
+        if (target === undefined)
+            return undefined;
+        delete (target                                          ).candidate;
+        target.updatedAt = Date.now();
+        located.store.insert(target);
+        this.store.scheduleFlush();
+        return target;
+    }
+    rejectCandidate(id        )                      {
+        const located = this.store.scopeOf(id);
+        if (located === undefined || (located.record                                          ).candidate !== true)
+            return { removed: 0 };
+        const removed = located.store.remove(id) ? 1 : 0;
+        if (removed > 0)
+            this.store.scheduleFlush();
+        return { removed };
+    }
     healthReport()               {
         this.discoverScopes();
         const records                 = [];

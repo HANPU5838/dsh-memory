@@ -2459,6 +2459,51 @@ window.__ModuleLoader__.load({
                 info && !info.error && !info.updateAvailable && latest !== '' ? h('div', { className: 'muted' }, latest === current ? '已是最新版本' : `最新版本 v${latest}`) : null,
                 error ? h('div', { className: 'hint err' }, error) : null);
         }
+        function CandidatesCard({ api, onChanged }) {
+            const [items, setItems] = React.useState(null);
+            const [busy, setBusy] = React.useState('');
+            const [error, setError] = React.useState('');
+            const load = async () => {
+                try {
+                    const value = await api('candidates');
+                    setItems(Array.isArray(value && value.candidates) ? value.candidates : []);
+                    setError('');
+                }
+                catch (e) {
+                    setError(String((e && e.message) || e));
+                    setItems([]);
+                }
+            };
+            React.useEffect(() => { void load(); }, []);
+            const resolve = async (id, action) => {
+                setBusy(id + action);
+                setError('');
+                try {
+                    await api('candidates/resolve', { id, action });
+                    await load();
+                    if (onChanged)
+                        onChanged();
+                }
+                catch (e) {
+                    setError(String((e && e.message) || e));
+                }
+                setBusy('');
+            };
+            if (items === null || (items.length === 0 && error === ''))
+                return null;
+            return h('div', { className: 'selfcheck' },
+                h('div', { className: 'selfcheck-head' }, h('b', null, `待确认候选记忆（${items.length}）`),
+                    h('span', { className: 'server-spacer' }),
+                    h('button', { onClick: () => { void load(); } }, '刷新')),
+                h('div', { className: 'hint' }, '候选记忆默认不参与检索与注入；批准后才成为正式记忆，拒绝会删除。'),
+                items.map((item) => h('div', { key: item.id, className: 'selfcheck-row' },
+                    h('span', { className: 'mono' }, String(item.id).slice(0, 8)), ' · ', h('span', { className: 'pill' }, String(item.kind || 'note')), ' · ', h('span', { className: 'muted' }, String(item.scope || '')),
+                    h('div', null, String(item.content || '')),
+                    h('div', { className: 'acts' },
+                        h('button', { disabled: busy !== '', onClick: () => { void resolve(item.id, 'approve'); } }, busy === item.id + 'approve' ? '处理中…' : '批准'),
+                        h('button', { disabled: busy !== '', onClick: () => { void resolve(item.id, 'reject'); } }, busy === item.id + 'reject' ? '处理中…' : '拒绝')))),
+                error ? h('div', { className: 'hint err' }, error) : null);
+        }
         function ModelPicker({ busy, installing, installedBackend, current, onInstall }) {
             const [open, setOpen] = React.useState(false);
             const [report, setReport] = React.useState(null);
@@ -5046,7 +5091,7 @@ window.__ModuleLoader__.load({
                 }));
             const scopeDescriptionMissing = scopes.length > 0
                 && scopes.every((s) => !(typeof s.description === 'string' && s.description.trim() !== ''));
-            const dataBody = h('div', { className: 'memp-body' }, viewSwitch, statsCard, dataView === 'scopes' ? scopeToolbar : toolbar, dataView === 'scopes' ? null : searchNoteNode, dataView === 'scopes'
+            const dataBody = h('div', { className: 'memp-body' }, viewSwitch, statsCard, h(CandidatesCard, { api, onChanged: () => { setPendingTick(0); load('', ''); } }), dataView === 'scopes' ? scopeToolbar : toolbar, dataView === 'scopes' ? null : searchNoteNode, dataView === 'scopes'
                 ? (scopeDescriptionMissing
                     ? h('div', { className: 'hint' }, '当前 provider 没有返回作用域用途（升级 @pu-han/recallnest 后即可显示）。')
                     : null)
