@@ -1,4 +1,4 @@
-export type AuditChannel = 'digest' | 'recall' | 'rules' | 'rules_delta' | 'policy' | 'nudge' | 'signal' | 'lifecycle' | 'extract';
+export type AuditChannel = 'digest' | 'recall' | 'rules' | 'rules_delta' | 'policy' | 'nudge' | 'signal' | 'lifecycle' | 'extract' | 'tune';
 export type AuditKind = 'signal' | 'evaluation' | 'delivery' | 'lifecycle' | 'error';
 export type AuditOutcome = 'success' | 'failed' | 'skipped' | 'partial' | 'unknown';
 export type AuditDeliveryStatus = 'appended' | 'suppressed' | 'rejected' | 'unknown' | 'not_attempted';

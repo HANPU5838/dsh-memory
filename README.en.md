@@ -61,7 +61,7 @@ conflicts — it is not an append-only pile of text.
 | Memory kinds | **10**: fact / decision / preference / procedure / note / rule / state / profile / reflection / todo |
 | Scopes | global / project / session / custom, with per-scope grants and user approval |
 | Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
-| Verification | **1556 tests, 0 failures** (1555 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1559 tests, 0 failures** (1558 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 
@@ -149,6 +149,7 @@ grant itself access; approval always comes from the user.
 | `retrieval.strengthRanking` | `true` | FSRS-style strength ranking |
 | `inject.recall.tokenBudget` | `500` | Injection budget per turn |
 | `inject.extract.*` | off / empty / project / 3 / 300 / 20 | LLM auto-extraction: `enabled` (default false), `model` (empty = current default model, or `provider/model`), `scope` (project/global), `maxItems`, `minChars`, `maxPerDay` (daily call cap) |
+| `inject.selfTune.*` | off / empty / 24 / 5 | LLM auto-tuning: `enabled` (default false), `model`, `intervalHours`, `maxChanges`; only whitelisted numeric settings, clamped and audited |
 | `limits.maxRecordsPerScope` | `2000` | Per-scope capacity |
 | `secrets.mode` | `refuse` | Refuse to write credentials, or `redact` |
 
@@ -160,7 +161,7 @@ External edits to `settings.json` are hot-reloaded on the next read (mtime+size)
 Seven pages: **Service** (vector backend, environment check, one-click install, health), **Records**
 (browse/search/edit/delete/import/export), **Knowledge tree** (scope → kind → records with lineage),
 **Relations** (potential links, conflicts, clustering, timeline), **Rule code** (review and test hook
-scripts), **Settings** (recall / summary / impression / policy / rules / auto-recall / graph / LLM extraction / budget),
+scripts), **Settings** (recall / summary / impression / policy / rules / auto-recall / graph / LLM extraction / LLM auto-tuning / budget),
 **Audit** (the full decision chain of every injection).
 
 ## Data and privacy

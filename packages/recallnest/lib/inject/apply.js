@@ -31,6 +31,7 @@ import { createSessionStateStore } from './session-state-store.js';
 import { InjectAuditStore, auditBudget, hashAuditText, sanitizeAuditTags, sanitizeAuditText,                                                     } from './audit.js';
 import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure, visibleTextContent,                      } from './signals.js';
 import { runExtraction,                           } from './extract.js';
+import { buildTunePatch, buildTunePrompt, TUNE_SYSTEM_PROMPT } from './tune.js';
                                      
                       
                          
@@ -810,6 +811,167 @@ export function apply(ctx         , config                     = {}) {
         })();
     };
 
+    let tuneInFlight = false;
+    let lastTuneAt = 0;
+    const maybeSelfTune = (sessionId        )       => {
+        const cfg = settingsOf().selfTune;
+        if (!cfg.enabled || tuneInFlight)
+            return;
+        const now = Date.now();
+        if (lastTuneAt > 0 && now - lastTuneAt < cfg.intervalHours * 3600000)
+            return;
+        const llm = ctx.get('llm')     
+                                                          
+                              
+                              
+                          
+                                  
+                  
+               
+                     ;
+        const memory = ctx.get('memory')                                ;
+        if (typeof llm?.stream !== 'function' || typeof memory?.updateInjectSettings !== 'function')
+            return;
+        lastTuneAt = now;
+        tuneInFlight = true;
+        void (async () => {
+            const auditTune = (outcome                                  , reasonCode        )       => {
+                try {
+                    recordAudit({ kind: 'evaluation', channel: 'tune', stage: 'tune', outcome, reasonCode, sessionId });
+                }
+                catch { /* 审计失败不影响调参 */ }
+            };
+            try {
+                let provider = '';
+                let model = '';
+                if (cfg.model !== '' && cfg.model !== 'default') {
+                    const cut = cfg.model.indexOf('/');
+                    if (cut <= 0 || cut >= cfg.model.length - 1) {
+                        auditTune('skipped', 'bad_model');
+                        return;
+                    }
+                    provider = cfg.model.slice(0, cut).trim();
+                    model = cfg.model.slice(cut + 1).trim();
+                }
+                else {
+                    const selection = (ctx.get('agentDefaultModel')     
+                                                  
+                                               
+                                            
+                          
+                                 )?.currentSelection?.();
+                    if (typeof selection?.provider !== 'string' || typeof selection?.model !== 'string') {
+                        auditTune('skipped', 'no_model');
+                        return;
+                    }
+                    provider = selection.provider;
+                    model = selection.model;
+                }
+                const settings = settingsOf()                                      ;
+                let health                                     ;
+                try {
+                    const report = memory.healthReport?.()                                       ;
+                    if (report !== undefined) {
+                        health = {
+                            score: report.score,
+                            total: report.total,
+                            live: report.live,
+                            conflicted: report.conflicted,
+                            duplicateRate: report.duplicateRate,
+                            dormantRate: report.dormantRate,
+                            quarantined: report.quarantined,
+                            pending: report.pending,
+                        };
+                    }
+                }
+                catch { /* health unavailable */ }
+                let pendingCandidates = 0;
+                try {
+                    const candidates = memory.candidateRecords?.();
+                    pendingCandidates = Array.isArray(candidates) ? candidates.length : 0;
+                }
+                catch { /* ignore */ }
+                const channelOutcomes                         = {};
+                const skipReasons                         = {};
+                try {
+                    for (const entry of audit.list()) {
+                        const channel = typeof entry.channel === 'string' ? entry.channel : 'unknown';
+                        const outcomeKey = `${channel}:${entry.outcome}`;
+                        channelOutcomes[outcomeKey] = (channelOutcomes[outcomeKey] ?? 0) + 1;
+                        if (entry.outcome === 'skipped' && typeof entry.reasonCode === 'string') {
+                            const reasonKey = `${channel}:${entry.reasonCode}`;
+                            skipReasons[reasonKey] = (skipReasons[reasonKey] ?? 0) + 1;
+                        }
+                    }
+                }
+                catch { /* ignore */ }
+                const input = {
+                    current: {
+                        recall: settings.recall,
+                        digest: settings.digest,
+                        impression: settings.impression,
+                        procedures: settings.procedures,
+                        rules: settings.rules,
+                        autoRecall: settings.autoRecall,
+                        extract: settings.extract,
+                        state: settings.state,
+                        graph: settings.graph,
+                    },
+                    health,
+                    pendingCandidates,
+                    audit: { stats: audit.stats(), channelOutcomes, skipReasons },
+                    maxChanges: cfg.maxChanges,
+                };
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 60000);
+                timer.unref?.();
+                let raw = '';
+                try {
+                    for await (const chunk of llm.stream({
+                        provider,
+                        model,
+                        system: TUNE_SYSTEM_PROMPT,
+                        messages: [{ role: 'user', content: [{ type: 'text', text: buildTunePrompt(input) }] }],
+                        maxTokens: 1000,
+                        signal: controller.signal,
+                    })) {
+                        if (chunk?.type === 'text-delta' && typeof chunk.text === 'string')
+                            raw += chunk.text;
+                        else if (chunk?.type === 'finish' && chunk.reason?.kind === 'error') {
+                            auditTune('failed', 'tune_failed');
+                            return;
+                        }
+                    }
+                }
+                finally {
+                    clearTimeout(timer);
+                }
+                const result = buildTunePatch(settings, raw, cfg.maxChanges);
+                if (!result.ok) {
+                    auditTune('failed', 'bad_output');
+                    return;
+                }
+                if (result.changes.length === 0) {
+                    auditTune('success', 'no_change');
+                    return;
+                }
+                memory.updateInjectSettings(result.patch);
+                try {
+                    memory.recordPanelAction?.('ai-tune', { changes: result.changes, summary: result.summary, rejected: result.rejected });
+                }
+                catch (error) { noteError("source/memory-inject/src/apply.ts:tune", error); }
+                auditTune('success', 'applied');
+            }
+            catch (error) {
+                noteError("source/memory-inject/src/apply.ts:tune", error);
+                auditTune('failed', 'tune_failed');
+            }
+            finally {
+                tuneInFlight = false;
+            }
+        })();
+    };
+
     const rulesDelta = new RulesDeltaInjector();
     try {
         ctx.on('session/event', (session         , event         ) => {
@@ -836,6 +998,8 @@ export function apply(ctx         , config                     = {}) {
                 }
                 if (type === 'turn/end')
                     scheduleExtraction(sessionId, workspaceOf(session));
+                if (type === 'turn/end')
+                    maybeSelfTune(sessionId);
                 if (type === 'tool/call')
                     rememberMemoryToolCall(sessionId, data);
                 if (type === 'compaction/start' || type === 'compaction/end') {

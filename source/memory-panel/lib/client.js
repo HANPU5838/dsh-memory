@@ -2763,6 +2763,16 @@ window.__ModuleLoader__.load({
                     { k: 'maxPerDay', label: '每日最多抽取', type: 'num', min: 1, max: 200, step: 1, hint: '当天最多调用几次提取模型（进程重启会重新计数）。' },
                 ],
             },
+            {
+                key: 'selfTune', title: 'LLM 自动调参',
+                desc: '让模型根据健康报告、审计统计与候选积压自动调整召回/摘要/抽取等参数；只允许白名单参数，越界会夹紧，改动写入审计。',
+                fields: [
+                    { k: 'enabled', label: '启用', type: 'bool', hint: '默认关闭；启用后按间隔自动运行一次参数调整。' },
+                    { k: 'model', label: '模型', type: 'text', hint: '留空 = 当前接入的默认模型；也可填 provider/model。' },
+                    { k: 'intervalHours', label: '调整间隔（小时）', type: 'num', min: 1, max: 168, step: 1, hint: '两次自动调参的最小间隔（进程内计时，重启后重新开始）。' },
+                    { k: 'maxChanges', label: '每次最多调整项', type: 'num', min: 1, max: 10, step: 1, hint: '一次最多改几个参数。' },
+                ],
+            },
         ];
         function AutoRecallTagsEditor({ tags, onSave }) {
             const [text, setText] = React.useState((tags ?? []).join('\n'));
@@ -3611,7 +3621,7 @@ window.__ModuleLoader__.load({
         }
         const AUDIT_CHANNEL_META = {
             digest: '摘要', recall: '召回', rules: '规则', rules_delta: '规则增量',
-            policy: '策略', nudge: '提醒', signal: '信号', lifecycle: '生命周期', extract: '自动抽取',
+            policy: '策略', nudge: '提醒', signal: '信号', lifecycle: '生命周期', extract: '自动抽取', tune: 'AI 调参',
         };
         const AUDIT_OUTCOME_META = {
             success: { label: '成功', tone: 'ok' },

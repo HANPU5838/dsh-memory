@@ -10,6 +10,8 @@
 - README 补充 `inject.extract.*` 配置表与 `settings.json` 热加载说明
 - 修复保存注入设置时覆盖 `settings.json` 中 `hooks` 小节的问题；外部编辑 `hooks` 也会热加载
 - 设置页「LLM 自动抽取 → 写入作用域」改为 project / global 下拉选择
+- 新增 LLM 自动调参（`inject.selfTune`，默认关闭）：turn/end 时按间隔读取健康报告、审计统计、候选积压，模型只输出白名单数值参数的调整，越界夹紧、本次最多 maxChanges 项，随即调用 `updateInjectSettings` 即时生效；改动写入注入审计（新增 `tune` 通道）与面板审计（`ai-tune`）
+- 面板审计新增 `tune` 通道标签「AI 调参」；设置页新增「LLM 自动调参」分组
 - 文档修正：测试数 1551、记忆类型 10 种、隐私口径（启用 LLM 自动抽取或远程向量端点时会调用模型服务）
 - npm：0.0.1 是早期测试构建；本版 0.0.2 同步发布到 npm（含 issue #9 预检与 W5 全部能力）
 

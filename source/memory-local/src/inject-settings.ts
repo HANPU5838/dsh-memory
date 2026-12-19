@@ -66,6 +66,12 @@ export interface ExtractSettings {
     minChars: number;
     maxPerDay: number;
 }
+export interface SelfTuneSettings {
+    enabled: boolean;
+    model: string;
+    intervalHours: number;
+    maxChanges: number;
+}
 export interface InjectSettings {
     recall: RecallSettings;
     digest: DigestSettings;
@@ -79,11 +85,13 @@ export interface InjectSettings {
     sidebar: SidebarSettings;
     graph: GraphSettings;
     extract: ExtractSettings;
+    selfTune: SelfTuneSettings;
 }
 export const DEFAULT_STATE_TTL_MS = 7 * 86400000;
 export const defaultInjectSettings: InjectSettings = {
     graph: { enabled: true, weight: 0.8 },
     extract: { enabled: false, model: '', scope: 'project', maxItems: 3, minChars: 300, maxPerDay: 20 },
+    selfTune: { enabled: false, model: '', intervalHours: 24, maxChanges: 5 },
     recall: { enabled: true, topK: 5, tokenBudget: 500 },
     digest: { enabled: true, topK: 8, tokenBudget: 800, hintBudget: 160, hintMaxItems: 6 },
     impression: { enabled: true, chars: 120, dynamic: true },
@@ -146,6 +154,7 @@ export function normalizeInjectSettings(raw: unknown, base: InjectSettings = def
     const turnEnd = section('turnEnd');
     const sidebar = section('sidebar');
     const extract = section('extract');
+    const selfTune = section('selfTune');
     const legacyStateTtl = (r as {
         stateTtlMs?: unknown;
     }).stateTtlMs;
@@ -218,6 +227,12 @@ export function normalizeInjectSettings(raw: unknown, base: InjectSettings = def
             maxItems: clampInt(extract.maxItems, 1, 10, base.extract.maxItems),
             minChars: clampInt(extract.minChars, 100, 5000, base.extract.minChars),
             maxPerDay: clampInt(extract.maxPerDay, 1, 200, base.extract.maxPerDay),
+        },
+        selfTune: {
+            enabled: bool(selfTune.enabled, base.selfTune.enabled),
+            model: typeof selfTune.model === 'string' ? selfTune.model.trim().slice(0, 200) : base.selfTune.model,
+            intervalHours: clampInt(selfTune.intervalHours, 1, 168, base.selfTune.intervalHours),
+            maxChanges: clampInt(selfTune.maxChanges, 1, 10, base.selfTune.maxChanges),
         },
     };
 }

@@ -63,7 +63,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 记忆类型 | **10 种**：fact / decision / preference / procedure / note / rule / state / profile / reflection / todo（前瞻记忆，可带 dueAt） |
 | 作用域 | global / project / session / 自定义，按作用域授权与审批 |
 | 面板 | **7 页**：服务 / 记录 / 记忆图 / 关系分析 / 规则代码 / 设置 / 审计 |
-| 自动化验收 | **1556 例测试 0 失败**（1555 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 自动化验收 | **1559 例测试 0 失败**（1558 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | 默认零配置：不装向量后端就退化为纯词法，不发请求；**启用 LLM 自动抽取**或配置远程向量端点时才会调用对应模型服务（对话内容会发给该服务） |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 
@@ -81,6 +81,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 记忆被乱写 / 写进凭据 | 规则代码钩子三阶段（保存前可直接拒绝）+ 凭据命中即拒绝 |
 | 不知道系统健不健康 | `memory_insight` 七类信号 + 健康分；`memory_maintain` 一键维护 |
 | 想让系统自己从对话里提炼记忆（默认关） | 设置 →「LLM 自动抽取」启用；模型留空 = 当前接入的默认模型，也可填 `provider/model`；每轮只产生候选，进待确认队列批准后才生效 |
+| 让 AI 自动调参（默认关） | 设置 →「LLM 自动调参」启用；按间隔读取健康报告、审计统计与候选积压，调整召回/摘要/抽取等白名单数值参数，越界夹紧，改动写入审计 |
 
 | 场景 | 用法 |
 | --- | --- |
@@ -326,6 +327,7 @@ config:
 | `inject.recall.tokenBudget` | 500 | 每轮召回注入 token 预算 |
 | `inject.impression.chars` / `dynamic` | 120 / true | 每条印象字数 / 按相关度动态分配 |
 | `inject.extract.*` | 关 / 空 / project / 3 / 300 / 20 | LLM 自动抽取：`enabled`（默认 false）、`model`（空 = 当前接入模型，也可写 `provider/model`）、`scope`（project/global）、`maxItems`、`minChars`、`maxPerDay`（每日调用上限） |
+| `inject.selfTune.*` | 关 / 空 / 24 / 5 | LLM 自动调参：`enabled`（默认 false）、`model`、`intervalHours`、`maxChanges`；只改白名单数值参数，改动即时生效并写入审计 |
 | `limits.maxRecordsPerScope` | 2000 | 单作用域容量上限（淘汰最弱） |
 | `secrets.mode` | `refuse` | 命中凭据时拒绝写入或 `redact` 脱敏 |
 
