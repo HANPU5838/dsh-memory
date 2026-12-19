@@ -5245,7 +5245,8 @@ export class LocalMemoryService                             {
                 }
             }
         }
-        const hybrid = hybridWeights(queryProfile(query.text));
+        const profile = queryProfile(query.text);
+        const hybrid = hybridWeights(profile);
         for (const cand of candidates.values()) {
             const lex = cand.lexScore;
             const vec = cand.vecScore;
@@ -5260,7 +5261,7 @@ export class LocalMemoryService                             {
         const graphSettings = this.injectSettings().graph;
         let graphWeight = graphSettings.weight;
         if (this.cfg.graphExpansion.enabled && graphSettings.enabled) {
-            graphWeight = graphSettings.weight * graphWeightFactor(queryProfile(query.text));
+            graphWeight = graphSettings.weight * graphWeightFactor(profile);
             // 图扩展只看「命中候选 + 显式关联邻居 + 标签邻居」，避免每次查询都全量建图。
             const graphSeedLimit = Math.max(1, this.cfg.graphExpansion.seedCount);
             const graphSeeds = new Set        (

@@ -35,6 +35,7 @@
 - `eval:latency` 向量/真实 LLM 延迟基准（嵌入 p50 2.3s/暴力扫描 22.8ms/HNSW-lite 构建 15s；无端点自动 SKIP）
 - `eval:longmem` LongMemEval/LoCoMo 风格长记忆评测（合成集+外部 `--dataset` 接入、基线检查）
 - PPR 图增强优化：图种子收敛到 top `seedCount`、标签/实体邻域帽 200→40；2k 热查 p50 37→5.7–20ms、10k 80→55ms（本机波动区间），质量基准不回退
+- 词法候选早裁（n>2000 只由强区分度词生成候选并集、高频词仍参与打分）+ 查询画像单次计算 + 联想邻接索引；10k 热查 p50 55→18.5ms、2k→7.5ms，质量基准不回退
 - 全量测试 1594 例 / 1593 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
 
 ### 默认关闭与说明

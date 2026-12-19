@@ -20,6 +20,7 @@ function pairKey(a: string, b: string): string {
 }
 export class AssociationStore {
     private edges = new Map<string, AssociationEdge>();
+    private adjacency = new Map<string, Set<string>>();
     private dirty = false;
     private saveTimer: ReturnType<typeof setTimeout> | null = null;
     private readonly filePath: string;
@@ -43,6 +44,35 @@ export class AssociationStore {
         const ageDays = Math.max(0, now - lastAt) / DAY;
         return weight * Math.pow(0.5, ageDays / this.halfLifeDays);
     }
+    private link(key: string, a: string, b: string): void {
+        let left = this.adjacency.get(a);
+        if (left === undefined) {
+            left = new Set<string>();
+            this.adjacency.set(a, left);
+        }
+        left.add(key);
+        let right = this.adjacency.get(b);
+        if (right === undefined) {
+            right = new Set<string>();
+            this.adjacency.set(b, right);
+        }
+        right.add(key);
+    }
+    private deleteEdge(key: string): boolean {
+        const edge = this.edges.get(key);
+        if (edge === undefined)
+            return false;
+        this.edges.delete(key);
+        for (const node of [edge.a, edge.b]) {
+            const set = this.adjacency.get(node);
+            if (set === undefined)
+                continue;
+            set.delete(key);
+            if (set.size === 0)
+                this.adjacency.delete(node);
+        }
+        return true;
+    }
     private load(): void {
         if (!existsSync(this.filePath))
             return;
@@ -57,15 +87,18 @@ export class AssociationStore {
                     continue;
                 if (typeof edge.weight !== 'number' || !Number.isFinite(edge.weight) || edge.weight <= 0)
                     continue;
-                this.edges.set(pairKey(edge.a, edge.b), {
+                const key = pairKey(edge.a, edge.b);
+                this.edges.set(key, {
                     a: edge.a, b: edge.b, weight: Math.min(1, edge.weight),
                     lastAt: Number.isFinite(edge.lastAt) ? edge.lastAt : Date.now(),
                     hits: Number.isFinite(edge.hits) ? edge.hits : 1,
                 });
+                this.link(key, edge.a, edge.b);
             }
         }
         catch {
             this.edges.clear();
+            this.adjacency.clear();
         }
     }
     strengthen(ids: readonly string[], reward = 1, now = Date.now()): void {
@@ -87,6 +120,8 @@ export class AssociationStore {
                     lastAt: now,
                     hits: (existing?.hits ?? 0) + 1,
                 });
+                if (existing === undefined)
+                    this.link(key, a, b);
             }
         }
         if (this.edges.size > this.maxEdges)
@@ -101,7 +136,7 @@ export class AssociationStore {
                 continue;
             const weight = this.decay(edge.weight, edge.lastAt, now) * factor;
             if (weight < this.minWeight)
-                this.edges.delete(key);
+                this.deleteEdge(key);
             else {
                 edge.weight = weight;
                 edge.lastAt = now;
@@ -113,9 +148,9 @@ export class AssociationStore {
     }
     forget(ids: readonly string[]): void {
         const targets = new Set(ids);
-        for (const [key, edge] of this.edges) {
+        for (const edge of [...this.edges.values()]) {
             if (targets.has(edge.a) || targets.has(edge.b)) {
-                this.edges.delete(key);
+                this.deleteEdge(pairKey(edge.a, edge.b));
                 this.dirty = true;
             }
         }
@@ -130,8 +165,12 @@ export class AssociationStore {
             id: string;
             weight: number;
         }> = [];
-        for (const edge of this.edges.values()) {
-            if (edge.a !== id && edge.b !== id)
+        const keys = this.adjacency.get(id);
+        if (keys === undefined)
+            return [];
+        for (const key of keys) {
+            const edge = this.edges.get(key);
+            if (edge === undefined)
                 continue;
             const weight = this.decay(edge.weight, edge.lastAt, now);
             if (weight < this.minWeight)
@@ -163,13 +202,13 @@ export class AssociationStore {
             if (weight >= this.minWeight)
                 live.push({ key, edge, weight });
             else
-                this.edges.delete(key);
+                this.deleteEdge(key);
         }
         if (live.length <= this.maxEdges)
             return;
         live.sort((x, y) => y.weight - x.weight);
         for (const entry of live.slice(this.maxEdges))
-            this.edges.delete(entry.key);
+            this.deleteEdge(entry.key);
     }
     private scheduleSave(): void {
         if (this.saveTimer !== null)

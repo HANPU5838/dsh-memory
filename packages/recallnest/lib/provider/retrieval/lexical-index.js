@@ -302,7 +302,14 @@ export class LexicalIndex {
         // 让它们参与候选并集只会把全库拉进来。所有词都高频时才退回全量。
         const n = this.docs.size;
         const selective = unique.filter((token) => (this.postings.get(token)?.size ?? 0) <= Math.max(1, n * 0.5));
-        const used = selective.length > 0 ? selective : unique;
+        let used = selective.length > 0 ? selective : unique;
+        // 中型以上库：若存在强区分度词（df ≤ 5% 或 ≤8），只由它们生成候选并集；
+        // 高频词仍参与 BM25 打分，但不把海量仅靠常见词命中的文档拉进来。
+        if (n > 2000) {
+            const strong = used.filter((token) => (this.postings.get(token)?.size ?? 0) <= Math.max(8, n * 0.05));
+            if (strong.length > 0)
+                used = strong;
+        }
         const candidates = new Set        ();
         // 超大库（>20 万条）从 df 最小的词开始取候选，凑够 limit×50 就停：
         // 避免常见词把候选并集拉到几十万。小库保持原语义（全并集），不影响既有召回与测试。

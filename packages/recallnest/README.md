@@ -484,7 +484,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 | `npm run eval:cognition` | 认知基准 v1：干扰/延迟/冲突/时间/候选/前瞻/语义改写/联想/惊奇/回放/元认知/事件图谱/类比/归纳/自动结构化抽取/元认知反哺；`--check` 回退才失败 | 除语义改写 recall@5 **0.3333** 外均 1/通过（基线 `tools/eval/cognition-baseline.json`） |
 | `npm run eval:llm` | 真实模型端到端：抽取（惊奇门控→候选）+ 自动调参（白名单补丁→生效）；需要 `DSH_EVAL_LLM_ENDPOINT` / `DSH_EVAL_LLM_MODEL` | 未配置端点自动 SKIP；OpenAI 兼容 mock 端点验证通过（抽取保存 1 条候选、调参 `recall.topK` 5→6） |
 | `npm run eval:security` | 写入侧安全评估：提示注入/PII/凭据检测 + `secret` 标签加密覆盖率；用例失败即 exit 1 | 注入 3/3、PII 4/4、干净文本零误报、凭据 2/2；加密 1/3 条、明文 PII 1 条、读回解密通过 |
-| `npm run eval:scale` | 规模/性能基准：合成 N 条记录测载入/冷热检索/内存，并做 SQLite 微基准对照（`--records`、`--queries`、`--no-ppr`、`--baseline`） | 2k：热查 p50 5.7–20ms（PPR 优化后）；10k：p50 55ms；详见 [docs/scale.md](docs/scale.md) |
+| `npm run eval:scale` | 规模/性能基准：合成 N 条记录测载入/冷热检索/内存，并做 SQLite 微基准对照（`--records`、`--queries`、`--no-ppr`、`--baseline`） | 2k：热查 p50 ~7.5ms；10k：p50 ~18.5ms（PPR/词法/邻接优化后）；详见 [docs/scale.md](docs/scale.md) |
 | `npm run eval:latency` | 向量/真实 LLM 延迟：嵌入端点查询延迟（可 SKIP）、真实 chat 延迟（可 SKIP）、合成 1024 维向量的 brute vs HNSW-lite 构建/查询 | 本机 bge-m3 查询嵌入冷启动 p50 2.3s，热身后 p50 ~50ms/p95 300–560ms；2k×1024 brute 查询 p50 22.8ms、HNSW-lite 构建 15s/查询 13.4ms |
 | `npm run eval:longmem` | LongMemEval/LoCoMo 风格长记忆评测：单会话/多会话/时间窗/知识更新/拒答；`--dataset` 可接外部 JSON，`--write`/`--check` 基线 | 合成集 R@1 1 · R@5 1 · MRR 1 · evidence@5 1 · 拒答 1（基线 `tools/eval/longmemeval-baseline.json`） |
 
