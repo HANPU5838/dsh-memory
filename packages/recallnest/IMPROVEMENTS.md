@@ -3,6 +3,11 @@
 > 原作者：**RestRegular**（原始项目 [RestRegular/dsh-memory](https://github.com/RestRegular/dsh-memory)，MIT，版权与署名保留）。
 > 本项目 **[pu-han/recallnest](https://github.com/pu-han/recallnest)** 是独立维护版；安装、发布、更新**只以本仓库为准**。
 
+## 0.0.4（文档与元数据一致性修正）
+
+- GitHub 仓库描述/homepage、README、官网、架构/对比/平台/验证文档统一到 0.0.4；清理旧版本与过期结论；deleted 旧审计快照；npm 包描述与包内 README 随本版刷新
+- 补作用域隔离回归测试（显式 scope 不重试、不跨域）
+
 ## 0.0.3（自研内核版）
 
 - MDK 四原语：激活场 v1、Hebbian 联想可塑性、惊奇门控编码、回放巩固调度、元认知控制器（Brier/ECE/来源可靠性、selfTune 验证与回滚）

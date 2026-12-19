@@ -1,4 +1,4 @@
-# 架构说明（本仓库独立维护版 0.0.3）
+# 架构说明（本仓库独立维护版 0.0.4）
 
 > 本文说明这套记忆插件「为什么是插件」：哪些属于宿主、哪些属于插件、平台差异放在哪里。
 > 本仓库 **[pu-han/recallnest](https://github.com/pu-han/recallnest)** 是 DSH 记忆系统的独立维护版
@@ -199,7 +199,7 @@ Personalized PageRank（带重启随机游走，alpha=0.85，最多 24 次幂迭
   （重要度→更新时间→id 确定性），败者保留不删、审计 reason=conflict。
 - **图边权与社区**：边权乘实体类型因子（具体对象 > 泛标签）；`detectCommunities()`
   标签传播划分主题社区，补充候选按社区限流（`maxPerCommunity`，默认 3）。
-### 0.0.3 当前能力（自研内核版）
+### 0.0.4 当前能力（自研内核版）
 
 - **MDK 认知内核**：激活场 v1（保持/效用/重要度/置信/联想/时间/退役分解 + 侧抑制）、Hebbian 联想可塑性（共激活/取用强化、30 天半衰期、邻接索引与持久化）、惊奇门控编码（预测误差/目标相关性/证据强度）、回放巩固调度、元认知控制器（Brier/ECE/来源可靠性；selfTune 健康基线验证/回滚）。
 - **事件图谱**：Episode→Event→Fact（`episodeId`/`eventAt`/`causes`/`validFrom`/`validUntil`），检索按同情景、因果与类比补召回；`eventGraph`/`eventTimeline` 服务方法。
