@@ -1,0 +1,267 @@
+#!/usr/bin/env node
+/**
+ * 认知基准 v1：干扰回忆、延迟回忆、冲突消解、时间有效期、候选隔离、前瞻记忆。
+ * 全部用 LocalMemoryService 跑真实检索/存储路径（向量关闭，固定数据），无网络、可复现。
+ */
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { LocalMemoryService } from '../../source/memory-local/src/index.ts'
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+const args = process.argv.slice(2)
+const has = (name) => args.includes(name)
+const flag = (name, fallback) => {
+  const index = args.indexOf(name)
+  return index >= 0 && args[index + 1] !== undefined ? args[index + 1] : fallback
+}
+const baselinePath = flag('--baseline', join(ROOT, 'tools/eval/cognition-baseline.json'))
+const writePath = flag('--write', undefined)
+const tolerance = Number(flag('--tolerance', '0.05'))
+const DAY = 86400000
+
+async function withService(fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-cognition-'))
+  const svc = new LocalMemoryService({
+    storeDir: dir,
+    scopes: { global: true },
+    retrieval: { vector: { enabled: false } },
+    cognitive: { arbiter: { enabled: false } },
+  })
+  try {
+    return await fn(svc)
+  }
+  finally {
+    try { svc.flushSync() } catch { /* ignore */ }
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+const rankOf = (hits, id) => {
+  const index = hits.findIndex((hit) => hit.record.id === id)
+  return index < 0 ? null : index + 1
+}
+const summarizeRanks = (ranks) => {
+  const total = ranks.length
+  const hit1 = ranks.filter((rank) => rank === 1).length
+  const hit5 = ranks.filter((rank) => rank !== null && rank <= 5).length
+  const mrr = ranks.reduce((sum, rank) => sum + (rank === null ? 0 : 1 / rank), 0) / Math.max(1, total)
+  return {
+    queries: total,
+    recallAt1: Number((hit1 / Math.max(1, total)).toFixed(4)),
+    recallAt5: Number((hit5 / Math.max(1, total)).toFixed(4)),
+    mrr: Number(mrr.toFixed(4)),
+    ranks,
+  }
+}
+
+async function interferenceScenario() {
+  return withService(async (svc) => {
+    const projects = ['蓝鲸', '星图', '极光', '霜叶', '青岚', '白桦', '赤霄', '玄武', '朱雀', '长庚', '启明', '天枢', '摇光', '云岫', '松涛', '竹影', '梅坞', '兰亭', '菊篱', '荷塘', '星河', '烟雨', '朝露', '暮雪']
+    const targets = []
+    for (const [index, project] of projects.entries()) {
+      const content = `项目「${project}」的部署窗口是周五晚上九点，值班负责人是第${index + 1}组。`
+      const record = await svc.save({ scope: 'global', kind: 'fact', content, importance: 0.6, tags: ['认知基准', '干扰'] })
+      targets.push({ id: record.id, project })
+    }
+    for (let i = 0; i < 96; i += 1) {
+      await svc.save({
+        scope: 'global', kind: 'fact', importance: 0.6, tags: ['认知基准', '干扰'],
+        content: `项目临时公告第${i + 1}号：本周进行例行维护与日志归档，部署窗口与负责人安排见值班表。`,
+      })
+    }
+    const ranks = []
+    for (const target of targets) {
+      const hits = await svc.search({ text: `部署窗口 ${target.project} 值班负责人`, scopes: ['global'], topK: 5 })
+      ranks.push(rankOf(hits, target.id))
+    }
+    return summarizeRanks(ranks)
+  })
+}
+
+async function delayedRecallScenario() {
+  return withService(async (svc) => {
+    const target = await svc.save({
+      scope: 'global', kind: 'fact', importance: 0.7, tags: ['认知基准', '延迟'],
+      content: '发布窗口改到周四凌晨两点，负责人林澈，变更单号 CHG-2048。',
+    })
+    for (let i = 0; i < 29; i += 1) {
+      await svc.save({
+        scope: 'global', kind: 'fact', importance: 0.7, tags: ['认知基准', '延迟'],
+        content: `发布窗口惯例记录第${i + 1}号：周四凌晨有例行发布安排，负责人与变更单见值班表。`,
+      })
+    }
+    const now = Date.now()
+    const ages = [0, 7, 30, 90]
+    const byAge = {}
+    const ranks = []
+    for (const age of ages) {
+      const hits = await svc.search({
+        text: '发布窗口 周四 凌晨 负责人 变更单 CHG-2048',
+        scopes: ['global'], topK: 5, asOf: now + age * DAY,
+      })
+      const rank = rankOf(hits, target.id)
+      ranks.push(rank)
+      byAge[`${age}d`] = { rank, topScore: Number((hits[0]?.score ?? 0).toFixed(4)) }
+    }
+    return { ...summarizeRanks(ranks), byAge }
+  })
+}
+
+async function conflictScenario() {
+  return withService(async (svc) => {
+    const old = await svc.save({ scope: 'global', kind: 'fact', content: '服务端口是 8080。', importance: 0.7, tags: ['认知基准', '冲突'] })
+    const next = await svc.save({ scope: 'global', kind: 'fact', content: '服务端口是 8443。', importance: 0.7, tags: ['认知基准', '冲突'], supersedes: old.id })
+    const hits = await svc.search({ text: '服务端口', scopes: ['global'], topK: 5 })
+    const ids = hits.map((hit) => hit.record.id)
+    return { correct: ids[0] === next.id && !ids.includes(old.id) ? 1 : 0, topId: ids[0] ?? null, expectedId: next.id }
+  })
+}
+
+async function temporalScenario() {
+  return withService(async (svc) => {
+    const now = Date.now()
+    const expiring = await svc.save({
+      scope: 'global', kind: 'fact', content: '限时活动报名截止周五，过期自动失效。', importance: 0.7,
+      tags: ['认知基准', '时间'], expiresAt: now + 1000,
+    })
+    const before = await svc.search({ text: '限时活动 报名截止', scopes: ['global'], topK: 5, asOf: now + 500 })
+    const after = await svc.search({ text: '限时活动 报名截止', scopes: ['global'], topK: 5, asOf: now + 1500 })
+    const correct = (before.some((hit) => hit.record.id === expiring.id) ? 1 : 0) + (after.some((hit) => hit.record.id === expiring.id) ? 0 : 1)
+    return { correct, checks: 2 }
+  })
+}
+
+async function candidateScenario() {
+  return withService(async (svc) => {
+    const cand = await svc.save({ scope: 'global', kind: 'fact', content: '候选记忆：新版本代号是青岚。', importance: 0.6, candidate: true, tags: ['认知基准', '候选'] })
+    const before = await svc.search({ text: '新版本代号 青岚', scopes: ['global'], topK: 5 })
+    svc.approveCandidate(cand.id)
+    const after = await svc.search({ text: '新版本代号 青岚', scopes: ['global'], topK: 5 })
+    const correct = (before.some((hit) => hit.record.id === cand.id) ? 0 : 1) + (after.some((hit) => hit.record.id === cand.id) ? 1 : 0)
+    return { correct, checks: 2 }
+  })
+}
+
+async function prospectiveScenario() {
+  return withService(async (svc) => {
+    const now = Date.now()
+    const due = await svc.save({ scope: 'global', kind: 'todo', content: '明天上午九点前提交发布复盘。', importance: 0.8, dueAt: now + 3600000, tags: ['认知基准', '前瞻'] })
+    await svc.save({ scope: 'global', kind: 'todo', content: '很久以后才需要处理的事项。', importance: 0.6, dueAt: now + 30 * DAY, tags: ['认知基准', '前瞻'] })
+    const dueNow = svc.prospectiveRecords({ now, horizonMs: 3 * DAY, scopes: ['global'] })
+    const ids = dueNow.map((record) => record.id)
+    return { correct: ids.includes(due.id) && dueNow.length === 1 ? 1 : 0, checks: 1, dueCount: dueNow.length }
+  })
+}
+async function paraphraseScenario() {
+  return withService(async (svc) => {
+    const pairs = [
+      {
+        content: '每次发版都在周五晚上九点进行，值班负责人是陈默。',
+        query: '周末前最后一个工作日天黑后要上线，谁盯着？',
+      },
+      {
+        content: '项目代号蓝鲸使用 PostgreSQL 作为主数据库。',
+        query: '那个蓝色大鲸鱼系统的底层存储选型是什么？',
+      },
+      {
+        content: '报销流程：先填单，再由部门主管审批，最后财务打款。',
+        query: '公司怎么走报销审批和打款？',
+      },
+      {
+        content: '用户偏好中文回答，不喜欢收到多余的下一步提示。',
+        query: '跟这个人交流有什么习惯要注意？',
+      },
+      {
+        content: 'bge-m3 是本地嵌入模型，向量维度是 1024。',
+        query: '离线算语义向量用的是哪个模型、多少维？',
+      },
+      {
+        content: '候选记忆默认不参与检索，批准之后才会生效。',
+        query: '没确认的记忆能不能被想起来？',
+      },
+    ]
+    for (let i = 0; i < 24; i += 1) {
+      await svc.save({
+        scope: 'global', kind: 'fact', importance: 0.4, tags: ['认知基准', '改写'],
+        content: `库存盘点记录第${i + 1}号：本周仓库货架与出入库台账已完成核对。`,
+      })
+    }
+    const targets = []
+    for (const pair of pairs) {
+      const record = await svc.save({ scope: 'global', kind: 'fact', importance: 0.6, tags: ['认知基准', '改写'], content: pair.content })
+      targets.push({ record, query: pair.query })
+    }
+    const ranks = []
+    for (const target of targets) {
+      const hits = await svc.search({ text: target.query, scopes: ['global'], topK: 5 })
+      ranks.push(rankOf(hits, target.record.id))
+    }
+    return summarizeRanks(ranks)
+  })
+}
+
+const report = {
+  name: 'cognition-v1',
+  generatedAt: new Date().toISOString(),
+  scenarios: {
+    interference: await interferenceScenario(),
+    delayedRecall: await delayedRecallScenario(),
+    conflictResolution: await conflictScenario(),
+    temporalValidity: await temporalScenario(),
+    candidateIsolation: await candidateScenario(),
+    prospectiveMemory: await prospectiveScenario(),
+    paraphrase: await paraphraseScenario(),
+  },
+}
+report.metrics = {
+  interferenceRecallAt5: report.scenarios.interference.recallAt5,
+  delayedRecallAt5: report.scenarios.delayedRecall.recallAt5,
+  delayedRecallMrr: report.scenarios.delayedRecall.mrr,
+  conflictAccuracy: report.scenarios.conflictResolution.correct,
+  temporalAccuracy: Number((report.scenarios.temporalValidity.correct / report.scenarios.temporalValidity.checks).toFixed(4)),
+  candidateAccuracy: Number((report.scenarios.candidateIsolation.correct / report.scenarios.candidateIsolation.checks).toFixed(4)),
+  prospectiveAccuracy: Number((report.scenarios.prospectiveMemory.correct / report.scenarios.prospectiveMemory.checks).toFixed(4)),
+  paraphraseRecallAt5: report.scenarios.paraphrase.recallAt5,
+}
+
+const lines = [
+  '# 认知基准 v1',
+  '',
+  '| 场景 | 指标 | 结果 |',
+  '| --- | --- | --- |',
+  `| 干扰回忆 | recall@1 / recall@5 / MRR | ${report.scenarios.interference.recallAt1} / ${report.scenarios.interference.recallAt5} / ${report.scenarios.interference.mrr} |`,
+  `| 延迟回忆 | recall@5（0/7/30/90 天） | ${report.scenarios.delayedRecall.recallAt5}（${Object.entries(report.scenarios.delayedRecall.byAge).map(([age, entry]) => `${age}:${entry.rank ?? 'miss'}`).join(' ')}） |`,
+  `| 冲突消解 | 最新事实优先、旧事实退役 | ${report.scenarios.conflictResolution.correct ? '对' : '错'} |`,
+  `| 时间有效期 | 过期前可见 / 过期后隐藏 | ${report.scenarios.temporalValidity.correct}/${report.scenarios.temporalValidity.checks} |`,
+  `| 候选隔离 | 候选不检索 / 批准后检索 | ${report.scenarios.candidateIsolation.correct}/${report.scenarios.candidateIsolation.checks} |`,
+  `| 前瞻记忆 | 到期待办进入时间窗 / 远期不进入 | ${report.scenarios.prospectiveMemory.correct}/${report.scenarios.prospectiveMemory.checks} |`,
+  `| 语义改写 | recall@1 / recall@5 / MRR | ${report.scenarios.paraphrase.recallAt1} / ${report.scenarios.paraphrase.recallAt5} / ${report.scenarios.paraphrase.mrr} |`,
+  '',
+]
+if (writePath !== undefined) {
+  mkdirSync(dirname(writePath), { recursive: true })
+  writeFileSync(writePath, `${JSON.stringify(report, null, 2)}\n`, 'utf8')
+  lines.push(`报告已写入：${writePath}`, '')
+}
+console.log(lines.join('\n'))
+
+let failed = false
+if (has('--check')) {
+  if (!existsSync(baselinePath)) {
+    console.error(`基线不存在：${baselinePath}`)
+    failed = true
+  }
+  else {
+    const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
+    for (const [key, value] of Object.entries(baseline.metrics ?? {})) {
+      const current = report.metrics[key]
+      const floor = Number((Number(value) - tolerance).toFixed(4))
+      if (typeof current !== 'number' || current < floor) {
+        console.error(`指标回退：${key} 当前 ${current}，基线 ${value}，下限 ${floor}`)
+        failed = true
+      }
+    }
+  }
+}
+process.exit(failed ? 1 : 0)
