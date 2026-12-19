@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { LocalMemoryService } from '../../source/memory-local/src/index.ts'
 import { runExtraction } from '../../source/memory-inject/src/extract.ts'
 import { runReplay } from '../../source/memory-inject/src/replay.ts'
+import { runInduction } from '../../source/memory-inject/src/induction.ts'
 import { evaluateTuningOutcome } from '../../source/memory-local/src/cognitive/metacognition.ts'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
@@ -207,6 +208,44 @@ async function paraphraseScenario() {
 
 
 
+
+async function analogyScenario() {
+  return withService(async (svc) => {
+    const a = await svc.save({ scope: 'global', kind: 'fact', content: '星图项目 redis 故障复盘', episodeId: 'ep-a', tags: ['发布', '部署'] })
+    const b = await svc.save({ scope: 'global', kind: 'fact', content: '值班负责人陈默 联系方式见值班表', episodeId: 'ep-b', tags: ['发布', '回滚'] })
+    const c = await svc.save({ scope: 'global', kind: 'fact', content: '完全无关的库存盘点', episodeId: 'ep-c', tags: ['库存'] })
+    const hits = await svc.search({ text: 'redis 故障复盘', scopes: ['global'], topK: 5 })
+    const correct = hits.some((hit) => hit.record.id === a.id)
+      && hits.some((hit) => hit.record.id === b.id)
+      && !hits.some((hit) => hit.record.id === c.id) ? 1 : 0
+    return { correct, checks: 1 }
+  })
+}
+async function inductionScenario() {
+  const saves = []
+  await runInduction({
+    cfg: { enabled: true, model: 'p/m', intervalHours: 24, minEpisodes: 3, maxItems: 2 },
+    records: [
+      { id: 'p-a1', episodeId: 'ep-a', kind: 'procedure', tags: ['部署', '发布'], content: '周五晚部署' },
+      { id: 'p-b1', episodeId: 'ep-b', kind: 'procedure', tags: ['部署', '发布'], content: '周五晚部署' },
+      { id: 'p-c1', episodeId: 'ep-c', kind: 'procedure', tags: ['部署', '发布'], content: '周五晚部署' },
+    ],
+    scope: 'global',
+    defaultSelection: () => ({ provider: 'p', model: 'm' }),
+    stream: () => (async function* () {
+      yield { type: 'text-delta', text: '[{"content":"部署类任务：先跑全量测试再发布","kind":"rule","derivedFrom":["p-a1","p-b1","p-c1"],"confidence":0.85}]' }
+    })(),
+    save: async (input) => {
+      saves.push(input)
+      return { id: `i${saves.length}` }
+    },
+  })
+  const record = saves[0]
+  const correct = saves.length === 1 && record.candidate === true && record.kind === 'rule'
+    && record.tags.includes('induction') && record.derivedFrom.length === 3 ? 1 : 0
+  return { correct, checks: 1 }
+}
+
 async function eventGraphScenario() {
   return withService(async (svc) => {
     const a = await svc.save({ scope: 'global', kind: 'fact', content: '事件图谱-星图使用 redis 缓存', episodeId: 'ep', eventAt: 1000 })
@@ -310,6 +349,8 @@ const report = {
     replay: await replayScenario(),
     metacognition: await metacognitionScenario(),
     eventGraph: await eventGraphScenario(),
+    analogy: await analogyScenario(),
+    induction: await inductionScenario(),
   },
 }
 report.metrics = {
@@ -326,6 +367,8 @@ report.metrics = {
   replayProposalAccuracy: Number((report.scenarios.replay.correct / report.scenarios.replay.checks).toFixed(4)),
   metacognitionAccuracy: Number((report.scenarios.metacognition.correct / report.scenarios.metacognition.checks).toFixed(4)),
   eventGraphAccuracy: Number((report.scenarios.eventGraph.correct / report.scenarios.eventGraph.checks).toFixed(4)),
+  analogyAccuracy: Number((report.scenarios.analogy.correct / report.scenarios.analogy.checks).toFixed(4)),
+  inductionAccuracy: Number((report.scenarios.induction.correct / report.scenarios.induction.checks).toFixed(4)),
 }
 
 const lines = [
@@ -345,6 +388,8 @@ const lines = [
   `| 回放巩固 | 提案保存为候选并带 derivedFrom/replay 标签 | ${report.scenarios.replay.correct}/${report.scenarios.replay.checks} |`,
   `| 元认知 | 候选审批形成校准样本 / 健康分下降触发回滚判定 | ${report.scenarios.metacognition.correct}/${report.scenarios.metacognition.checks} |`,
   `| 事件图谱 | 同 episode 联想补召回 / validFrom 生效边界 | ${report.scenarios.eventGraph.correct}/${report.scenarios.eventGraph.checks} |`,
+  `| 类比检索 | 同标签/类型 episode 跨情景补召回 | ${report.scenarios.analogy.correct}/${report.scenarios.analogy.checks} |`,
+  `| 重复经历归纳 | 重复 episode 聚类 → 规则候选带 derivedFrom/induction 标签 | ${report.scenarios.induction.correct}/${report.scenarios.induction.checks} |`,
   '',
 ]
 if (writePath !== undefined) {

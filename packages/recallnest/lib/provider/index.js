@@ -5697,6 +5697,8 @@ export class LocalMemoryService                             {
               ();
             const byEpisode = new Map                  ();
             const effects = new Map                  ();
+            const episodeTags = new Map                     ();
+            const episodeKinds = new Map                     ();
             for (const { store } of stores) {
                 for (const record of store.records.values()) {
                     locatedById.set(record.id, { record, store });
@@ -5708,6 +5710,18 @@ export class LocalMemoryService                             {
                         const list = byEpisode.get(structured.episodeId) ?? [];
                         list.push(record.id);
                         byEpisode.set(structured.episodeId, list);
+                        const tags = episodeTags.get(structured.episodeId) ?? new Set        ();
+                        if (Array.isArray(record.tags)) {
+                            for (const tag of record.tags) {
+                                if (typeof tag === 'string' && tag.trim() !== '')
+                                    tags.add(tag.trim().toLowerCase());
+                            }
+                        }
+                        episodeTags.set(structured.episodeId, tags);
+                        const kinds = episodeKinds.get(structured.episodeId) ?? new Set        ();
+                        if (typeof record.kind === 'string' && record.kind.trim() !== '')
+                            kinds.add(record.kind.trim().toLowerCase());
+                        episodeKinds.set(structured.episodeId, kinds);
                     }
                     if (Array.isArray(structured.causes)) {
                         for (const cause of structured.causes) {
@@ -5758,6 +5772,46 @@ export class LocalMemoryService                             {
                 }
                 for (const effect of effects.get(seed.record.id) ?? [])
                     addNeighbor(seed.recallScore, effect);
+            }
+            const jaccard = (a                     , b                     )         => {
+                if (a.size === 0 || b.size === 0)
+                    return 0;
+                let intersection = 0;
+                for (const item of a) {
+                    if (b.has(item))
+                        intersection += 1;
+                }
+                const union = a.size + b.size - intersection;
+                return union > 0 ? intersection / union : 0;
+            };
+            for (const seed of seeds) {
+                const seedEpisode = (seed.record                    
+                                        
+                 ).episodeId;
+                if (typeof seedEpisode !== 'string' || seedEpisode === '')
+                    continue;
+                const seedTags = episodeTags.get(seedEpisode) ?? new Set        ();
+                const seedKinds = episodeKinds.get(seedEpisode) ?? new Set        ();
+                const analogies         
+                               
+                                  
+                   = [];
+                for (const otherId of byEpisode.keys()) {
+                    if (otherId === seedEpisode)
+                        continue;
+                    const tagSim = jaccard(seedTags, episodeTags.get(otherId) ?? new Set        ());
+                    if (tagSim <= 0)
+                        continue;
+                    const kindSim = jaccard(seedKinds, episodeKinds.get(otherId) ?? new Set        ());
+                    const score = 0.7 * tagSim + 0.3 * kindSim;
+                    if (score >= 0.3)
+                        analogies.push({ id: otherId, score });
+                }
+                analogies.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+                for (const analog of analogies.slice(0, 2)) {
+                    for (const id of byEpisode.get(analog.id) ?? [])
+                        addNeighbor(seed.recallScore, id);
+                }
             }
             for (const id of eventExpandedIds)
                 associationAffinity.set(id, Math.max(associationAffinity.get(id) ?? 0, 0.6));

@@ -12,5 +12,7 @@ export { calibrationReport, evaluateTuningOutcome,                              
 
 export { buildEventGraph, queryEventTimeline, causalDescendants, isTemporallyValid,                                                                                                                } from './cognitive/event-graph.js';
 
+export { findRepeatedPatterns, analogousEpisodes,                                                                        } from './cognitive/abstraction.js';
+
 
 //# sourceURL=source/memory-local/src/kernel.ts

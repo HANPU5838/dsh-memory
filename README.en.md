@@ -72,7 +72,8 @@ conflicts — it is not an append-only pile of text.
 | Replay consolidation | samples by utility × instability × conflict × recency; LLM merge/abstraction only produces candidates (derivedFrom, auditable rollback) |
 | Metacognition / state | candidate approvals feed Brier/ECE/source-reliability calibration; selfTune changes carry a health baseline and roll back on health drop; extract/selfTune/replay runtime state persists across restarts |
 | Event graph | Episode→Event→Fact (`episodeId`/`eventAt`/`causes`) + `validFrom`/`validUntil`; retrieval expands by shared episode/causal links and `memory_save` accepts these fields |
-| Verification | **1582 tests, 0 failures** (1581 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Induction / analogy | repeated episodes are clustered by shared tags/kinds into patterns and LLM-inducted into rule/procedure candidates; retrieval expands across episodes by tag/kind similarity |
+| Verification | **1587 tests, 0 failures** (1586 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 
@@ -163,6 +164,7 @@ grant itself access; approval always comes from the user.
 | `inject.extract.*` | off / empty / project / 3 / 300 / 20 | LLM auto-extraction: `enabled` (default false), `model` (empty = current default model, or `provider/model`), `scope` (project/global), `maxItems`, `minChars`, `maxPerDay` (daily call cap) |
 | `inject.selfTune.*` | off / empty / 24 / 5 | LLM auto-tuning: `enabled` (default false), `model`, `intervalHours`, `maxChanges`; only whitelisted numeric settings, clamped and audited |
 | `inject.replay.*` | off / empty / 24 / 3 / 8 | LLM replay consolidation: `enabled`, `model`, `intervalHours`, `maxItems`, `batchSize`; candidates only |
+| `inject.induction.*` | off / empty / 24 / 3 / 2 | LLM repeated-experience induction: `enabled`, `model`, `intervalHours`, `minEpisodes`, `maxItems`; candidates only |
 | `limits.maxRecordsPerScope` | `2000` | Per-scope capacity |
 | `secrets.mode` | `refuse` | Refuse to write credentials, or `redact` |
 

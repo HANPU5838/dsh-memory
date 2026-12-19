@@ -74,7 +74,8 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 回放巩固 | 按 utility×不稳定×冲突×新鲜度采样，LLM 合并/抽象只产出候选（带 derivedFrom，可审计回滚） |
 | 元认知 / 状态持久化 | 候选审批形成 Brier/ECE/来源可靠性校准；selfTune 变更带健康基线、健康分下降自动回滚；extract/selfTune/replay 运行状态跨重启保存 |
 | 事件图谱 | Episode→Event→Fact（`episodeId`/`eventAt`/`causes`）+ `validFrom`/`validUntil`；检索按同情景/因果补召回，`memory_save` 支持这些字段 |
-| 自动化验收 | **1582 例测试 0 失败**（1581 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 归纳 / 类比检索 | 重复 episode 按共享标签/类型聚类为模式，LLM 归纳出规则/流程候选；检索按 episode 标签/类型相似度跨情景类比补召回 |
+| 自动化验收 | **1587 例测试 0 失败**（1586 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | 默认零配置：不装向量后端就退化为纯词法，不发请求；**启用 LLM 自动抽取 / 自动调参**或配置远程向量端点时才会调用对应模型服务（抽取发对话内容，自动调参发设置摘要与统计） |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 
@@ -341,6 +342,7 @@ config:
 | `inject.extract.*` | 关 / 空 / project / 3 / 300 / 20 | LLM 自动抽取：`enabled`（默认 false）、`model`（空 = 当前接入模型，也可写 `provider/model`）、`scope`（project/global）、`maxItems`、`minChars`、`maxPerDay`（每日调用上限） |
 | `inject.selfTune.*` | 关 / 空 / 24 / 5 | LLM 自动调参：`enabled`（默认 false）、`model`、`intervalHours`、`maxChanges`；只改白名单数值参数，改动即时生效并写入审计 |
 | `inject.replay.*` | 关 / 空 / 24 / 3 / 8 | LLM 回放巩固：`enabled`、`model`、`intervalHours`、`maxItems`、`batchSize`；只产出候选 |
+| `inject.induction.*` | 关 / 空 / 24 / 3 / 2 | LLM 重复经历归纳：`enabled`、`model`、`intervalHours`、`minEpisodes`、`maxItems`；只产出候选 |
 | `limits.maxRecordsPerScope` | 2000 | 单作用域容量上限（淘汰最弱） |
 | `secrets.mode` | `refuse` | 命中凭据时拒绝写入或 `redact` 脱敏 |
 

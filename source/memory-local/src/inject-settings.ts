@@ -66,6 +66,13 @@ export interface ExtractSettings {
     minChars: number;
     maxPerDay: number;
 }
+export interface InductionSettings {
+    enabled: boolean;
+    model: string;
+    intervalHours: number;
+    minEpisodes: number;
+    maxItems: number;
+}
 export interface ReplaySettings {
     enabled: boolean;
     model: string;
@@ -94,6 +101,7 @@ export interface InjectSettings {
     extract: ExtractSettings;
     selfTune: SelfTuneSettings;
     replay: ReplaySettings;
+    induction: InductionSettings;
 }
 export const DEFAULT_STATE_TTL_MS = 7 * 86400000;
 export const defaultInjectSettings: InjectSettings = {
@@ -101,6 +109,7 @@ export const defaultInjectSettings: InjectSettings = {
     extract: { enabled: false, model: '', scope: 'project', maxItems: 3, minChars: 300, maxPerDay: 20 },
     selfTune: { enabled: false, model: '', intervalHours: 24, maxChanges: 5 },
     replay: { enabled: false, model: '', intervalHours: 24, maxItems: 3, batchSize: 8 },
+    induction: { enabled: false, model: '', intervalHours: 24, minEpisodes: 3, maxItems: 2 },
     recall: { enabled: true, topK: 5, tokenBudget: 500 },
     digest: { enabled: true, topK: 8, tokenBudget: 800, hintBudget: 160, hintMaxItems: 6 },
     impression: { enabled: true, chars: 120, dynamic: true },
@@ -165,6 +174,7 @@ export function normalizeInjectSettings(raw: unknown, base: InjectSettings = def
     const extract = section('extract');
     const selfTune = section('selfTune');
     const replay = section('replay');
+    const induction = section('induction');
     const legacyStateTtl = (r as {
         stateTtlMs?: unknown;
     }).stateTtlMs;
@@ -250,6 +260,13 @@ export function normalizeInjectSettings(raw: unknown, base: InjectSettings = def
             intervalHours: clampInt(replay.intervalHours, 1, 168, base.replay.intervalHours),
             maxItems: clampInt(replay.maxItems, 1, 10, base.replay.maxItems),
             batchSize: clampInt(replay.batchSize, 2, 30, base.replay.batchSize),
+        },
+        induction: {
+            enabled: bool(induction.enabled, base.induction.enabled),
+            model: typeof induction.model === 'string' ? induction.model.trim().slice(0, 200) : base.induction.model,
+            intervalHours: clampInt(induction.intervalHours, 1, 168, base.induction.intervalHours),
+            minEpisodes: clampInt(induction.minEpisodes, 2, 10, base.induction.minEpisodes),
+            maxItems: clampInt(induction.maxItems, 1, 5, base.induction.maxItems),
         },
     };
 }

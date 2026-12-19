@@ -11,3 +11,5 @@ export { replayPriority, selectReplayBatch, DEFAULT_REPLAY_WEIGHTS, type ReplayP
 export { calibrationReport, evaluateTuningOutcome, type CalibrationReport, type MetacognitionSample, type SourceCalibration, type TuningObservation, type TuningOutcome } from './cognitive/metacognition.ts';
 
 export { buildEventGraph, queryEventTimeline, causalDescendants, isTemporallyValid, type EventGraph, type EventGraphFact, type EventGraphEpisode, type EventGraphCausalEdge, type EventGraphRecord } from './cognitive/event-graph.ts';
+
+export { findRepeatedPatterns, analogousEpisodes, type AbstractionPattern, type AbstractionRecord, type AnalogousEpisode } from './cognitive/abstraction.ts';

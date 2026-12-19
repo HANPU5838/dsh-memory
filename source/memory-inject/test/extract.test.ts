@@ -7,6 +7,13 @@ test('LLM 自动抽取：默认关闭，并按边界归一化配置', () => {
     assert.equal(defaultInjectSettings.extract.maxPerDay, 20);
     assert.equal(defaultInjectSettings.replay.enabled, false);
     assert.equal(defaultInjectSettings.replay.batchSize, 8);
+    assert.equal(defaultInjectSettings.induction.enabled, false);
+    assert.equal(defaultInjectSettings.induction.minEpisodes, 3);
+    const inductionNormalized = normalizeInjectSettings({ induction: { enabled: true, intervalHours: 999, minEpisodes: 99, maxItems: 99 } }).induction;
+    assert.equal(inductionNormalized.enabled, true);
+    assert.equal(inductionNormalized.intervalHours, 168);
+    assert.equal(inductionNormalized.minEpisodes, 10);
+    assert.equal(inductionNormalized.maxItems, 5);
     const replayNormalized = normalizeInjectSettings({ replay: { enabled: true, intervalHours: 999, maxItems: 99, batchSize: 1 } }).replay;
     assert.equal(replayNormalized.enabled, true);
     assert.equal(replayNormalized.intervalHours, 168);

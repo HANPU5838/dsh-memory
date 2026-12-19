@@ -33,6 +33,7 @@ import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, fa
 import { runExtraction, type ExtractionDailyState } from './extract.ts';
 import { buildTunePatch, buildTunePrompt, inverseTunePatch, TUNE_SYSTEM_PROMPT } from './tune.ts';
 import { runReplay } from './replay.ts';
+import { runInduction } from './induction.ts';
 export interface MemoryInjectConfig {
     enabled?: boolean;
     tokenBudget?: number;
@@ -1188,6 +1189,101 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
             }
         })();
     };
+    let inductionInFlight = false;
+    let lastInductionAt = 0;
+    const maybeInduction = (sessionId: string, workspace: string | undefined): void => {
+        const cfg = settingsOf().induction;
+        if (!cfg.enabled || inductionInFlight)
+            return;
+        const llm = ctx.get('llm') as {
+            stream?: (options: unknown) => AsyncIterable<{
+                type?: string;
+                text?: string;
+                reason?: {
+                    kind?: string;
+                };
+            }>;
+        } | undefined;
+        const memory = ctx.get('memory') as MemoryWithInject | undefined;
+        if (typeof llm?.stream !== 'function' || typeof memory?.save !== 'function' || typeof memory?.list !== 'function')
+            return;
+        const now = Date.now();
+        let persistedAt = 0;
+        try {
+            const stored = memory.readRuntimeState?.('induction') as {
+                lastAt?: unknown;
+            } | undefined;
+            if (typeof stored?.lastAt === 'number' && Number.isFinite(stored.lastAt))
+                persistedAt = stored.lastAt;
+        }
+        catch { /* ignore */ }
+        if (Math.max(lastInductionAt, persistedAt) > 0 && now - Math.max(lastInductionAt, persistedAt) < cfg.intervalHours * 3600000)
+            return;
+        lastInductionAt = now;
+        try { memory.writeRuntimeState?.('induction', { lastAt: now }); } catch (error) { noteError("source/memory-inject/src/apply.ts:induction", error); }
+        inductionInFlight = true;
+        void (async () => {
+            try {
+                const scopes = ['global'];
+                if (workspace !== undefined) {
+                    try {
+                        const canonical = canonicalWorkspacePath(workspace);
+                        if (canonical !== '')
+                            scopes.push(`project:${canonical}`);
+                    }
+                    catch { /* ignore bad workspace */ }
+                }
+                const groups: Array<{ scope: string; records: unknown[] }> = [];
+                for (const scope of scopes) {
+                    try {
+                        const listed = await memory.list!({ scopes: [scope], limit: 200, includeCandidates: false, includeExpired: true } as never);
+                        if (Array.isArray(listed))
+                            groups.push({ scope, records: listed });
+                    }
+                    catch { /* ignore scope */ }
+                }
+                groups.sort((a, b) => b.records.length - a.records.length);
+                const group = groups[0];
+                if (group === undefined) {
+                    recordAudit({ kind: 'evaluation', channel: 'induction', stage: 'induction', outcome: 'skipped', reasonCode: 'no_pattern', sessionId });
+                    return;
+                }
+                await runInduction({
+                    cfg,
+                    records: group.records as never[],
+                    now: Date.now(),
+                    scope: group.scope,
+                    defaultSelection: () => (ctx.get('agentDefaultModel') as {
+                        currentSelection?: () => {
+                            provider?: unknown;
+                            model?: unknown;
+                        };
+                    } | undefined)?.currentSelection?.() as {
+                        provider?: string;
+                        model?: string;
+                    } | undefined,
+                    stream: (options) => llm.stream!(options),
+                    save: (input) => memory.save!(input),
+                    audit: (entry) => {
+                        recordAudit({
+                            kind: 'evaluation',
+                            channel: 'induction',
+                            stage: 'induction',
+                            outcome: entry.outcome,
+                            reasonCode: entry.reasonCode,
+                            sessionId,
+                            ...(entry.candidates !== undefined ? { candidates: entry.candidates } : {}),
+                            ...(entry.selected !== undefined ? { selected: entry.selected } : {}),
+                        });
+                    },
+                });
+            }
+            catch (error) { noteError("source/memory-inject/src/apply.ts:induction", error); }
+            finally {
+                inductionInFlight = false;
+            }
+        })();
+    };
     const rulesDelta = new RulesDeltaInjector();
     try {
         ctx.on('session/event', (session: unknown, event: unknown) => {
@@ -1218,6 +1314,8 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
                     maybeSelfTune(sessionId);
                 if (type === 'turn/end')
                     maybeReplay(sessionId, workspaceOf(session));
+                if (type === 'turn/end')
+                    maybeInduction(sessionId, workspaceOf(session));
                 if (type === 'tool/call')
                     rememberMemoryToolCall(sessionId, data);
                 if (type === 'compaction/start' || type === 'compaction/end') {
