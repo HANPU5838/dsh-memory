@@ -34,6 +34,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { writeClientBundle } from './assemble-client.mjs'
+import { sourceDigest } from './build-inputs.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -279,6 +280,7 @@ writeJson(join(OUT, 'package.json'), {
   keywords: ['dsh-category-memory', 'dsh-plugin', 'deepseek-harness', 'memory', 'bge-m3', 'embeddings', 'recall', 'panel'],
   engines: { node: '>=22.13.0' },
   license: 'MIT',
+  sourceDigest: sourceDigest(ROOT),
 })
 writeFileSync(join(OUT, 'cordis.patch.yml'), PATCH, 'utf8')
 writeFileSync(join(OUT, 'README.md'), README, 'utf8')

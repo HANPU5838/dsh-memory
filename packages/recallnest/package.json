@@ -82,5 +82,6 @@
   "engines": {
     "node": ">=22.13.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "sourceDigest": "0bec30ac61ef0aa5e58c54276c48a83d2b24e2c585a5bc5b2d5b1a069cbd3354"
 }
