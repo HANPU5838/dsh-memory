@@ -74,6 +74,10 @@ jobs:
       - name: 认知基准（eval:cognition）
         run: npm run eval:cognition -- --check
 
+      # LLM 真实模型端到端（无 DSH_EVAL_LLM_ENDPOINT/MODEL 时自动 SKIP）。
+      - name: LLM 真实模型端到端（eval:llm）
+        run: npm run eval:llm
+
       # 检索质量门禁：合成集、无嵌入服务，几秒内完成（评测器退出码恒 0，不阻塞 CI）。
       - name: 检索评测（合成集）
         run: node tools/eval/run.mjs --mode synthetic --no-public --quiet

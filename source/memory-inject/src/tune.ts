@@ -151,3 +151,96 @@ export function inverseTunePatch(changes: readonly TuneChange[]): Record<string,
     }
     return patch;
 }
+export interface TuneRunDeps {
+    cfg: {
+        model: string;
+        maxChanges: number;
+    };
+    settings: Record<string, unknown>;
+    input: Record<string, unknown>;
+    defaultSelection?: () => {
+        provider?: string;
+        model?: string;
+    } | undefined;
+    stream?: (options: {
+        provider: string;
+        model: string;
+        system: string;
+        messages: Array<{
+            role: 'user';
+            content: Array<{
+                type: 'text';
+                text: string;
+            }>;
+        }>;
+        maxTokens: number;
+        signal: AbortSignal;
+    }) => AsyncIterable<{
+        type?: string;
+        text?: string;
+        reason?: {
+            kind?: string;
+        };
+    }>;
+}
+export interface TuneRunOutcome {
+    status: 'proposed' | 'no_change' | 'skipped' | 'failed';
+    reasonCode: string;
+    result?: TuneResult;
+    provider?: string;
+    model?: string;
+}
+export async function runTune(deps: TuneRunDeps): Promise<TuneRunOutcome> {
+    if (typeof deps.stream !== 'function')
+        return { status: 'skipped', reasonCode: 'llm_unavailable' };
+    let provider = '';
+    let model = '';
+    if (deps.cfg.model !== '' && deps.cfg.model !== 'default') {
+        const cut = deps.cfg.model.indexOf('/');
+        if (cut <= 0 || cut >= deps.cfg.model.length - 1)
+            return { status: 'skipped', reasonCode: 'bad_model' };
+        provider = deps.cfg.model.slice(0, cut).trim();
+        model = deps.cfg.model.slice(cut + 1).trim();
+    }
+    else {
+        const selection = deps.defaultSelection?.();
+        if (typeof selection?.provider !== 'string' || typeof selection?.model !== 'string')
+            return { status: 'skipped', reasonCode: 'no_model' };
+        provider = selection.provider;
+        model = selection.model;
+    }
+    try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 60000);
+        timer.unref?.();
+        let raw = '';
+        try {
+            for await (const chunk of deps.stream({
+                provider,
+                model,
+                system: TUNE_SYSTEM_PROMPT,
+                messages: [{ role: 'user', content: [{ type: 'text', text: buildTunePrompt({ ...deps.input, maxChanges: deps.cfg.maxChanges }) }] }],
+                maxTokens: 1000,
+                signal: controller.signal,
+            })) {
+                if (chunk?.type === 'text-delta' && typeof chunk.text === 'string')
+                    raw += chunk.text;
+                else if (chunk?.type === 'finish' && chunk.reason?.kind === 'error') {
+                    return { status: 'failed', reasonCode: 'tune_failed', provider, model };
+                }
+            }
+        }
+        finally {
+            clearTimeout(timer);
+        }
+        const result = buildTunePatch(deps.settings, raw, deps.cfg.maxChanges);
+        if (!result.ok)
+            return { status: 'failed', reasonCode: 'bad_output', provider, model };
+        if (result.changes.length === 0)
+            return { status: 'no_change', reasonCode: 'no_change', result, provider, model };
+        return { status: 'proposed', reasonCode: 'applied', result, provider, model };
+    }
+    catch {
+        return { status: 'failed', reasonCode: 'tune_failed', provider, model };
+    }
+}

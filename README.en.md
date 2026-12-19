@@ -73,7 +73,7 @@ conflicts — it is not an append-only pile of text.
 | Metacognition / state | candidate approvals feed Brier/ECE/source-reliability calibration; selfTune changes carry a health baseline and roll back on health drop; extract/selfTune/replay runtime state persists across restarts |
 | Event graph | Episode→Event→Fact (`episodeId`/`eventAt`/`causes`) + `validFrom`/`validUntil`; retrieval expands by shared episode/causal links and `memory_save` accepts these fields |
 | Induction / analogy | repeated episodes are clustered by shared tags/kinds into patterns and LLM-inducted into rule/procedure candidates; retrieval expands across episodes by tag/kind similarity |
-| Verification | **1587 tests, 0 failures** (1586 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1588 tests, 0 failures** (1587 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 

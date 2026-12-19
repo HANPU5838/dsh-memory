@@ -31,7 +31,7 @@ import { createSessionStateStore } from './session-state-store.js';
 import { InjectAuditStore, auditBudget, hashAuditText, sanitizeAuditTags, sanitizeAuditText,                                                     } from './audit.js';
 import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure, visibleTextContent,                      } from './signals.js';
 import { runExtraction,                           } from './extract.js';
-import { buildTunePatch, buildTunePrompt, inverseTunePatch, TUNE_SYSTEM_PROMPT } from './tune.js';
+import { inverseTunePatch, runTune } from './tune.js';
 import { runReplay } from './replay.js';
 import { runInduction } from './induction.js';
                                      
@@ -944,31 +944,6 @@ export function apply(ctx         , config                     = {}) {
                 catch { /* 审计失败不影响调参 */ }
             };
             try {
-                let provider = '';
-                let model = '';
-                if (cfg.model !== '' && cfg.model !== 'default') {
-                    const cut = cfg.model.indexOf('/');
-                    if (cut <= 0 || cut >= cfg.model.length - 1) {
-                        auditTune('skipped', 'bad_model');
-                        return;
-                    }
-                    provider = cfg.model.slice(0, cut).trim();
-                    model = cfg.model.slice(cut + 1).trim();
-                }
-                else {
-                    const selection = (ctx.get('agentDefaultModel')     
-                                                  
-                                               
-                                            
-                          
-                                 )?.currentSelection?.();
-                    if (typeof selection?.provider !== 'string' || typeof selection?.model !== 'string') {
-                        auditTune('skipped', 'no_model');
-                        return;
-                    }
-                    provider = selection.provider;
-                    model = selection.model;
-                }
                 const settings = settingsOf()                                      ;
                 let health                                     ;
                 try {
@@ -1032,35 +1007,30 @@ export function apply(ctx         , config                     = {}) {
                     })(),
                     maxChanges: cfg.maxChanges,
                 };
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 60000);
-                timer.unref?.();
-                let raw = '';
-                try {
-                    for await (const chunk of llm.stream({
-                        provider,
-                        model,
-                        system: TUNE_SYSTEM_PROMPT,
-                        messages: [{ role: 'user', content: [{ type: 'text', text: buildTunePrompt(input) }] }],
-                        maxTokens: 1000,
-                        signal: controller.signal,
-                    })) {
-                        if (chunk?.type === 'text-delta' && typeof chunk.text === 'string')
-                            raw += chunk.text;
-                        else if (chunk?.type === 'finish' && chunk.reason?.kind === 'error') {
-                            auditTune('failed', 'tune_failed');
-                            return;
-                        }
-                    }
-                }
-                finally {
-                    clearTimeout(timer);
-                }
-                const result = buildTunePatch(settings, raw, cfg.maxChanges);
-                if (!result.ok) {
-                    auditTune('failed', 'bad_output');
+                const tuneOutcome = await runTune({
+                    cfg: { model: cfg.model, maxChanges: cfg.maxChanges },
+                    settings,
+                    input,
+                    defaultSelection: () => (ctx.get('agentDefaultModel')     
+                                                  
+                                               
+                                            
+                          
+                                 )?.currentSelection?.()     
+                                          
+                                       
+                                 ,
+                    stream: (options) => llm.stream (options),
+                });
+                if (tuneOutcome.status === 'skipped') {
+                    auditTune('skipped', tuneOutcome.reasonCode);
                     return;
                 }
+                if (tuneOutcome.status === 'failed' || tuneOutcome.result === undefined) {
+                    auditTune('failed', tuneOutcome.reasonCode);
+                    return;
+                }
+                const result = tuneOutcome.result;
                 if (result.changes.length === 0) {
                     try { memory.writeRuntimeState?.('selfTune', { lastAt: now }); } catch (error) { noteError("source/memory-inject/src/apply.ts:tune", error); }
                     auditTune('success', 'no_change');

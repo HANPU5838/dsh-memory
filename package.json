@@ -88,6 +88,7 @@
     "probe:flake": "node --experimental-strip-types tools/flake-probe.mjs",
     "eval:graph": "node --experimental-strip-types tools/eval/graph-multihop.mjs",
     "eval:cognition": "node --experimental-strip-types tools/eval/cognition.mjs",
+    "eval:llm": "node --experimental-strip-types tools/eval/llm-e2e.mjs",
     "eval:tune": "node --experimental-strip-types tools/eval/retrieval-tune.mjs",
     "eval:summarize": "node --experimental-strip-types tools/eval/summarize-eval.mjs",
     "verify:all": "node tools/verify-all.mjs",

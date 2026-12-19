@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildTunePatch, buildTunePrompt, inverseTunePatch, TUNE_SPEC } from '../src/tune.ts';
+import { buildTunePatch, buildTunePrompt, inverseTunePatch, runTune, TUNE_SPEC } from '../src/tune.ts';
 import { defaultInjectSettings, normalizeInjectSettings } from '../../memory-local/src/inject-settings.ts';
 import { LocalMemoryService } from '../../memory-local/src/index.ts';
 test('LLM 自动调参：默认关闭并按边界归一化配置', () => {
@@ -91,4 +91,49 @@ test('LLM 自动调参：回滚补丁把每项恢复到 from 值', () => {
         graph: { weight: 0.8 },
         extract: { maxPerDay: 20 },
     });
+});
+
+test('runTune：真实调用可注入模型流并产出白名单补丁；无模型/坏输出/流失败分别上报', async () => {
+    const settings = {
+        recall: { topK: 5, tokenBudget: 500 },
+        digest: { tokenBudget: 800 },
+        graph: { weight: 0.8 },
+        extract: { maxPerDay: 20 },
+    };
+    let seen = { provider: '', model: '' };
+    const ok = await runTune({
+        cfg: { model: '', maxChanges: 5 }, settings,
+        input: { current: { recall: settings.recall }, health: { score: 0.8 }, audit: {}, maxChanges: 5 },
+        defaultSelection: () => ({ provider: 'deepseek-official', model: 'deepseek-chat' }),
+        stream: (options) => {
+            seen = options;
+            return (async function* () {
+                yield { type: 'text-delta', text: '{"changes":[{"path":"recall.topK","value":9,"reason":"提高召回"},{"path":"unknown.x","value":1}],"summary":"ok"}' };
+            })();
+        },
+    });
+    assert.equal(ok.status, 'proposed');
+    assert.equal(seen.provider, 'deepseek-official');
+    assert.equal(seen.model, 'deepseek-chat');
+    assert.deepEqual(ok.result?.patch, { recall: { topK: 9 } });
+    const noChange = await runTune({
+        cfg: { model: 'p/m', maxChanges: 5 }, settings, input: {},
+        stream: () => (async function* () { yield { type: 'text-delta', text: '{"changes":[]}' }; })(),
+    });
+    assert.equal(noChange.status, 'no_change');
+    const badOutput = await runTune({
+        cfg: { model: 'p/m', maxChanges: 5 }, settings, input: {},
+        stream: () => (async function* () { yield { type: 'text-delta', text: '不是 JSON' }; })(),
+    });
+    assert.equal(badOutput.status, 'failed');
+    assert.equal(badOutput.reasonCode, 'bad_output');
+    const failed = await runTune({
+        cfg: { model: 'p/m', maxChanges: 5 }, settings, input: {},
+        stream: () => (async function* () { throw new Error('boom'); })(),
+    });
+    assert.equal(failed.status, 'failed');
+    assert.equal(failed.reasonCode, 'tune_failed');
+    const noModel = await runTune({ cfg: { model: '', maxChanges: 5 }, settings, input: {} });
+    assert.equal(noModel.status, 'skipped');
+    assert.equal(noModel.reasonCode, 'llm_unavailable');
 });
