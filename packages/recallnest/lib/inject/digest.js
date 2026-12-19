@@ -70,7 +70,22 @@ export function rankForDigest(records                         , now = Date.now()
             return 0;
         return 1;
     };
-    const score = (record              )         => Math.pow(0.5, Math.max(0, now - record.updatedAt) / 86400000 / 30) * (0.1 + record.importance);
+    const dueBoost = (record              )         => {
+        const due = (record                    
+                            
+         ).dueAt;
+        if (typeof due !== 'number' || !Number.isFinite(due))
+            return 0;
+        const left = due - now;
+        if (left <= 0)
+            return 1.2;
+        if (left <= 24 * 3600000)
+            return 1;
+        if (left <= 3 * 86400000)
+            return 0.6;
+        return 0.1;
+    };
+    const score = (record              )         => Math.pow(0.5, Math.max(0, now - record.updatedAt) / 86400000 / 30) * (0.1 + record.importance) + dueBoost(record);
     return [...records].sort((a, b) => {
         const ra = score(a);
         const rb = score(b);
@@ -116,6 +131,8 @@ function hintPriority(record              )         {
         score += 60;
     if (record.kind === 'procedure' || record.kind === 'rule')
         score += 20;
+    if (record.kind === 'todo')
+        score += 30;
     return score;
 }
 function prioritizeHints(records                         )                 {

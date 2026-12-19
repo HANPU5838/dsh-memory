@@ -1260,6 +1260,11 @@ export class MemoryStore {
                     rec.expiredAt = input.expiredAt;
                 else
                     delete rec.expiredAt;
+                const recDueAt = (input as MemorySaveInput & {
+                    dueAt?: unknown;
+                }).dueAt;
+                if (typeof recDueAt === 'number' && Number.isFinite(recDueAt))
+                    (rec as MemoryRecord & { dueAt?: number }).dueAt = recDueAt;
                 if ((input as MemorySaveInput & {
                     initial?: unknown;
                 }).initial === true) {
@@ -1286,6 +1291,9 @@ export class MemoryStore {
             : undefined;
         const supersededTarget = input.supersedes !== undefined ? s.records.get(input.supersedes) : undefined;
         const generation = explicitGeneration ?? (supersededTarget !== undefined ? generationOf(supersededTarget) + 1 : 1);
+        const recordDueAt = (input as MemorySaveInput & {
+            dueAt?: unknown;
+        }).dueAt;
         const record: MemoryRecord = {
             id: newId(),
             scope: input.scope,
@@ -1307,6 +1315,7 @@ export class MemoryStore {
                 }
                 : {}),
             ...(input.expiredAt ? { expiredAt: input.expiredAt } : {}),
+            ...(typeof recordDueAt === 'number' && Number.isFinite(recordDueAt) ? { dueAt: recordDueAt } : {}),
             ...(Array.isArray((input as MemorySaveInput & {
                 triggers?: unknown;
             }).triggers)

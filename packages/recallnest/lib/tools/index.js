@@ -779,6 +779,7 @@ function resolveScope(opts                    , service                   , exec
                         
                        
                    
+                   
                         
                               
                        
@@ -820,12 +821,12 @@ function resolveWorkspacePath(raw        , agent         )         {
 export function memorySaveTool(opts                    )                                 {
     return {
         name: 'memory_save',
-        description: 'Save a durable memory (fact, decision, preference, procedure, rule, state) for future sessions.',
+        description: 'Save a durable memory (fact, decision, preference, procedure, rule, state, todo) for future sessions.',
         parameters: {
             content: { type: 'string', description: 'Self-contained declarative sentence, readable without context', required: true },
             scope: { type: 'string', description: `${SCOPE_DESCRIPTION};配合 path 时表示该工作区作用域的显示名（别名）` },
             path: { type: 'string', description: '工作区目录路径；给出后写入 project:<路径>，此时 scope 用作该作用域的显示名（别名，可省略 = 用路径本身）' },
-            kind: { type: 'string', enum: ['fact', 'decision', 'preference', 'procedure', 'note', 'rule', 'state', 'profile', 'reflection'] },
+            kind: { type: 'string', enum: ['fact', 'decision', 'preference', 'procedure', 'note', 'rule', 'state', 'profile', 'reflection', 'todo'] },
             memoryType: { type: 'string', enum: ['episodic', 'semantic', 'procedural', 'preference'], description: '可选：记忆类型；缺省时按 kind/tags 推断（一般不传）' },
             tags: { type: 'array', items: { type: 'string' } },
             profile: { type: 'string', description: 'kind=profile 时的结构化元数据（JSON 字符串）：{type, topic, statement, confidence, evidence[]}。type 取值 preference/trait/habit/constraint/skill/event。' },
@@ -834,6 +835,7 @@ export function memorySaveTool(opts                    )                        
             supersedes: { type: 'string', description: SUPERSEDES_PARAM_DESCRIPTION },
             expiresAt: { type: 'number', description: '过期时间(毫秒时间戳)。kind=state 不传时按设置里的默认 TTL(7 天)' },
             ttlMs: { type: 'number', description: '相对有效期(毫秒)。与 expiresAt 二选一，expiresAt 优先' },
+            dueAt: { type: 'number', description: '前瞻记忆/待办的到期时间（毫秒时间戳）。kind=todo 时，到期或临近到期的待办会在上下文注入里优先展示' },
             triggers: { type: 'array', items: { type: 'string' }, description: '流程触发词(kind=procedure)：工具名/关键词/路径；缺省用 tags' },
             scopeDescription: { type: 'string', description: '新建自定义作用域时必填：一句话说明这个作用域用来做什么（已有作用域带上它 = 更新用途）' },
             scopeRule: { type: 'string', description: '初始化时可选写一条初始规则(kind=rule)：只对新自定义作用域生效，用于约定该作用域只记录什么、不记录什么' },
@@ -937,6 +939,7 @@ export function memorySaveTool(opts                    )                        
                     ...(args.supersedes ? { supersedes: args.supersedes } : {}),
                     ...(typeof args.expiresAt === 'number' ? { expiresAt: args.expiresAt } : {}),
                     ...(typeof args.ttlMs === 'number' ? { ttlMs: args.ttlMs } : {}),
+                    ...(typeof args.dueAt === 'number' ? { dueAt: args.dueAt } : {}),
                     ...(Array.isArray(args.triggers) ? { triggers: args.triggers.map(String) } : {}),
                     ...(typeof args.scopeDescription === 'string' && args.scopeDescription.trim() !== ''
                         ? { scopeDescription: args.scopeDescription }

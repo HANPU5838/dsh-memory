@@ -60,7 +60,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | --- | --- |
 | 模型工具 | **16 个**：save / search / list / get / forget / scopes / block / hooks / core / insight / maintain / repair / link / timeline / diff / pin |
 | 检索通道 | **4 路**：BM25 词法 + bge-m3 向量 + PPR 图增强多跳 + PRF 查询扩展，RRF 融合，可选 cross-encoder 重排 |
-| 记忆类型 | **9 种**：fact / decision / preference / procedure / note / rule / state / profile / reflection |
+| 记忆类型 | **10 种**：fact / decision / preference / procedure / note / rule / state / profile / reflection / todo（前瞻记忆，可带 dueAt） |
 | 作用域 | global / project / session / 自定义，按作用域授权与审批 |
 | 面板 | **7 页**：服务 / 记录 / 记忆图 / 关系分析 / 规则代码 / 设置 / 审计 |
 | 自动化验收 | **1538 例测试 0 失败**（1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
@@ -169,7 +169,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 
 | 工具 | 用途 |
 | --- | --- |
-| `memory_save` | 写入一条记忆（内容 / 作用域 / 类型 / 标签 / 重要度 / 有效期 / 触发词） |
+| `memory_save` | 写入一条记忆（内容 / 作用域 / 类型 / 标签 / 重要度 / 有效期 / 触发词；todo 可带 `dueAt` 到期时间） |
 | `memory_search` | 检索：只回印象（8 位 id / 作用域 / 类型 / 标签 / 短摘要），需要正文用 `get` |
 | `memory_list` | 按作用域 / 类型列出记忆 |
 | `memory_get` | 取正文与元数据（`fields` 按需选择；同一会话已出现过的条目只回 id） |

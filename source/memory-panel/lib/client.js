@@ -851,7 +851,7 @@ window.__ModuleLoader__.load({
             const room = Math.max(1, max - prefix.length - 1);
             return `${prefix}${body.slice(0, room)}…`;
         }
-        const KIND_ORDER = ['fact', 'decision', 'preference', 'procedure', 'note', 'rule', 'state', 'profile', 'reflection'];
+        const KIND_ORDER = ['fact', 'decision', 'preference', 'procedure', 'note', 'rule', 'state', 'todo', 'profile', 'reflection'];
         const KIND_META = {
             fact: { label: '事实', color: '#5B8DEF' },
             decision: { label: '决策', color: '#D99A2B' },
@@ -860,6 +860,7 @@ window.__ModuleLoader__.load({
             note: { label: '笔记', color: '#7C8AA0' },
             rule: { label: '规则', color: '#9B6BE0' },
             state: { label: '状态', color: '#4AA3B8' },
+            todo: { label: '待办', color: '#D96C3B' },
         };
         function kindMeta(kind) {
             return KIND_META[kind] || { label: String(kind), color: '#8B93A7' };
