@@ -73,7 +73,8 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 惊奇门控 | LLM 抽取前按预测误差×目标相关性×证据强度门控；候选持久化 evidence / confidence / trust / encoding |
 | 回放巩固 | 按 utility×不稳定×冲突×新鲜度采样，LLM 合并/抽象只产出候选（带 derivedFrom，可审计回滚） |
 | 元认知 / 状态持久化 | 候选审批形成 Brier/ECE/来源可靠性校准；selfTune 变更带健康基线、健康分下降自动回滚；extract/selfTune/replay 运行状态跨重启保存 |
-| 自动化验收 | **1580 例测试 0 失败**（1579 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 事件图谱 | Episode→Event→Fact（`episodeId`/`eventAt`/`causes`）+ `validFrom`/`validUntil`；检索按同情景/因果补召回，`memory_save` 支持这些字段 |
+| 自动化验收 | **1582 例测试 0 失败**（1581 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | 默认零配置：不装向量后端就退化为纯词法，不发请求；**启用 LLM 自动抽取 / 自动调参**或配置远程向量端点时才会调用对应模型服务（抽取发对话内容，自动调参发设置摘要与统计） |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 

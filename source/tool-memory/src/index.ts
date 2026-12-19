@@ -780,6 +780,11 @@ export interface SaveArgs {
     expiresAt?: number;
     ttlMs?: number;
     dueAt?: number;
+    episodeId?: string;
+    eventAt?: number;
+    validFrom?: number;
+    validUntil?: number;
+    causes?: string[];
     candidate?: boolean;
     triggers?: string[];
     scopeDescription?: string;
@@ -837,6 +842,11 @@ export function memorySaveTool(opts: MemoryToolsOptions): ToolSpec<SaveArgs, Sav
             expiresAt: { type: 'number', description: '过期时间(毫秒时间戳)。kind=state 不传时按设置里的默认 TTL(7 天)' },
             ttlMs: { type: 'number', description: '相对有效期(毫秒)。与 expiresAt 二选一，expiresAt 优先' },
             dueAt: { type: 'number', description: '前瞻记忆/待办的到期时间（毫秒时间戳）。kind=todo 时，到期或临近到期的待办会在上下文注入里优先展示' },
+            episodeId: { type: 'string', description: '情景/事件分组 id：同一 episodeId 的记忆会在检索时互相补召回' },
+            eventAt: { type: 'number', description: '事件发生时间（毫秒时间戳）；与记录写入时间 createdAt 分开，用于事件时间线' },
+            validFrom: { type: 'number', description: '事实有效期开始（毫秒时间戳，含）' },
+            validUntil: { type: 'number', description: '事实有效期结束（毫秒时间戳，不含）' },
+            causes: { type: 'array', items: { type: 'string' }, description: '导致这条记忆的先行记忆 id（形成因果边，检索时互相补召回）' },
             candidate: { type: 'boolean', description: '候选记忆：先保存但不参与检索/注入，用户在面板「记录 → 待确认」批准后才成为正式记忆；拒绝会删除' },
             triggers: { type: 'array', items: { type: 'string' }, description: '流程触发词(kind=procedure)：工具名/关键词/路径；缺省用 tags' },
             scopeDescription: { type: 'string', description: '新建自定义作用域时必填：一句话说明这个作用域用来做什么（已有作用域带上它 = 更新用途）' },
@@ -942,6 +952,11 @@ export function memorySaveTool(opts: MemoryToolsOptions): ToolSpec<SaveArgs, Sav
                     ...(typeof args.expiresAt === 'number' ? { expiresAt: args.expiresAt } : {}),
                     ...(typeof args.ttlMs === 'number' ? { ttlMs: args.ttlMs } : {}),
                     ...(typeof args.dueAt === 'number' ? { dueAt: args.dueAt } : {}),
+                    ...(typeof args.episodeId === 'string' && args.episodeId.trim() !== '' ? { episodeId: args.episodeId.trim() } : {}),
+                    ...(typeof args.eventAt === 'number' ? { eventAt: args.eventAt } : {}),
+                    ...(typeof args.validFrom === 'number' ? { validFrom: args.validFrom } : {}),
+                    ...(typeof args.validUntil === 'number' ? { validUntil: args.validUntil } : {}),
+                    ...(Array.isArray(args.causes) ? { causes: args.causes.map(String) } : {}),
                     ...(args.candidate === true ? { candidate: true } : {}),
                     ...(Array.isArray(args.triggers) ? { triggers: args.triggers.map(String) } : {}),
                     ...(typeof args.scopeDescription === 'string' && args.scopeDescription.trim() !== ''

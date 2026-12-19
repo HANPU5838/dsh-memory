@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildEventGraph, causalDescendants, queryEventTimeline } from '../src/cognitive/event-graph.ts';
+import { LocalMemoryService } from '../src/index.ts';
+test('事件图谱：Episode/Event/Fact、因果边、有效期与时间线查询', () => {
+    const graph = buildEventGraph([
+        { id: 'a', content: '发布失败', kind: 'fact', episodeId: 'ep-1', eventAt: 1000, createdAt: 1000, validFrom: 1000, validUntil: 5000 },
+        { id: 'b', content: '回滚发布', kind: 'fact', episodeId: 'ep-1', eventAt: 2000, createdAt: 1000, causes: ['a'] },
+        { id: 'c', content: '值班通知', kind: 'fact', episodeId: 'ep-2', createdAt: 3000 },
+    ]);
+    assert.equal(graph.facts.length, 3);
+    assert.equal(graph.episodes.length, 2);
+    assert.equal(graph.episodes[0]?.eventIds.length, 2);
+    assert.deepEqual(graph.causalEdges, [{ from: 'a', to: 'b' }]);
+    assert.deepEqual(causalDescendants(graph, 'a').map((fact) => fact.id), ['b']);
+    assert.deepEqual(queryEventTimeline(graph, { episodeId: 'ep-1' }).map((fact) => fact.id), ['a', 'b']);
+    assert.deepEqual(queryEventTimeline(graph, { at: 2000 }).map((fact) => fact.id), ['a', 'b', 'c']);
+    assert.deepEqual(queryEventTimeline(graph, { at: 6000 }).map((fact) => fact.id), ['b', 'c']);
+    assert.deepEqual(queryEventTimeline(graph, { causesOf: 'a' }).map((fact) => fact.id), ['b']);
+    assert.deepEqual(queryEventTimeline(graph, { from: 1500, to: 2500 }).map((fact) => fact.id), ['b']);
+    assert.deepEqual(queryEventTimeline(graph, { limit: 1 }).map((fact) => fact.id), ['a']);
+});
+test('事件图谱：save 支持 episodeId/eventAt/causes/validFrom/validUntil，检索按有效期与情景/因果补召回', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-eventgraph-'));
+    const svc = new LocalMemoryService({
+        storeDir: dir, scopes: { global: true },
+        retrieval: { vector: { enabled: false } },
+        cognitive: { arbiter: { enabled: false } },
+    });
+    try {
+        const a = await svc.save({ scope: 'global', kind: 'fact', content: '星图项目使用 redis 缓存', episodeId: 'ep-1', eventAt: 1000 });
+        const b = await svc.save({ scope: 'global', kind: 'fact', content: '值班负责人陈默 联系方式见值班表', episodeId: 'ep-1', eventAt: 2000 });
+        const c = await svc.save({ scope: 'global', kind: 'fact', content: '完全无关的天气记录', episodeId: 'ep-2' });
+        const d = await svc.save({ scope: 'global', kind: 'fact', content: '发布失败后的回滚动作', causes: [a.id], eventAt: 3000 });
+        const hits = await svc.search({ text: 'redis 缓存', scopes: ['global'], topK: 5 });
+        const ids = hits.map((hit) => hit.record.id);
+        assert.ok(ids.includes(a.id), '词法真命中保留');
+        assert.ok(ids.includes(b.id), '同一 episode 的记忆被补召回');
+        assert.ok(ids.includes(d.id), '因果后继被补召回');
+        assert.equal(ids.includes(c.id), false, '无关 episode 不补召回');
+        const graph = svc.eventGraph();
+        assert.ok(graph.episodes.some((episode) => episode.id === 'ep-1' && episode.factIds.length === 2));
+        const timeline = svc.eventTimeline({ episodeId: 'ep-1' });
+        assert.deepEqual(timeline.map((fact) => fact.id), [a.id, b.id]);
+        const now = Date.now();
+        const future = await svc.save({ scope: 'global', kind: 'fact', content: '未来才生效的规则', validFrom: now + 5000 });
+        const expired = await svc.save({ scope: 'global', kind: 'fact', content: '已经过期的规则', validUntil: now + 1000 });
+        const before = await svc.search({ text: '未来才生效', scopes: ['global'], topK: 5, asOf: now + 1000 });
+        assert.equal(before.some((hit) => hit.record.id === future.id), false, 'validFrom 之前不可见');
+        const active = await svc.search({ text: '未来才生效', scopes: ['global'], topK: 5, asOf: now + 6000 });
+        assert.equal(active.some((hit) => hit.record.id === future.id), true, '有效期内可见');
+        const expiredAfter = await svc.search({ text: '已经过期', scopes: ['global'], topK: 5, asOf: now + 2000 });
+        assert.equal(expiredAfter.some((hit) => hit.record.id === expired.id), false, 'validUntil 之后不可见');
+    }
+    finally {
+        svc.flushSync();
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

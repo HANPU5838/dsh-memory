@@ -32,6 +32,7 @@ import { explainCandidate } from './retrieval/rank.js';
 import { activationFieldSelect,                                                } from './cognitive/activation-field.js';
 import { AssociationStore } from './cognitive/association-store.js';
 import { calibrationReport,                                                  } from './cognitive/metacognition.js';
+import { buildEventGraph, queryEventTimeline,                                      } from './cognitive/event-graph.js';
 import { EntityIndex } from './retrieval/entity-index.js';
 import { acquireInstanceLock, releaseInstanceLock } from './instance-lock.js';
 import { inferMemoryType, parseMemoryType, typeIntentBoost,                 } from './cognitive/memory-type.js';
@@ -5688,6 +5689,79 @@ export class LocalMemoryService                             {
                     associationAffinity.set(id, Math.min(1, sum));
             }
         }
+        const eventExpandedIds = new Set        ();
+        if (candidates.size > 0 && graphSettings.enabled) {
+            const locatedById = new Map          
+                                     
+                                  
+              ();
+            const byEpisode = new Map                  ();
+            const effects = new Map                  ();
+            for (const { store } of stores) {
+                for (const record of store.records.values()) {
+                    locatedById.set(record.id, { record, store });
+                    const structured = record                    
+                                            
+                                         
+                     ;
+                    if (typeof structured.episodeId === 'string' && structured.episodeId !== '') {
+                        const list = byEpisode.get(structured.episodeId) ?? [];
+                        list.push(record.id);
+                        byEpisode.set(structured.episodeId, list);
+                    }
+                    if (Array.isArray(structured.causes)) {
+                        for (const cause of structured.causes) {
+                            if (typeof cause !== 'string' || cause === '')
+                                continue;
+                            const list = effects.get(cause) ?? [];
+                            list.push(record.id);
+                            effects.set(cause, list);
+                        }
+                    }
+                }
+            }
+            const addNeighbor = (seedScore        , neighborId        )       => {
+                if (candidates.has(neighborId) || eventExpandedIds.has(neighborId))
+                    return;
+                const located = locatedById.get(neighborId);
+                if (located === undefined)
+                    return;
+                if (!isRecordVisible(located.record, { includeDormant, includeTombstoned, includeExpired, now }))
+                    return;
+                if (kindFilter !== undefined && !kindFilter(located.record.scope, located.record.kind))
+                    return;
+                if (blockedFilter !== undefined && blockedFilter({ id: located.record.id, scope: located.record.scope }))
+                    return;
+                candidates.set(located.record.id, {
+                    record: located.record,
+                    recallScore: Math.min(1, Math.max(0, seedScore)) * 0.45,
+                    isGlobal: located.record.scope === 'global',
+                    vector: located.store.vectors.get(located.record.id) ?? null,
+                });
+                eventExpandedIds.add(located.record.id);
+            };
+            const seeds = [...candidates.values()].sort((a, b) => b.recallScore - a.recallScore).slice(0, 5);
+            for (const seed of seeds) {
+                const structured = seed.record                    
+                                        
+                                     
+                 ;
+                if (typeof structured.episodeId === 'string' && structured.episodeId !== '') {
+                    for (const id of byEpisode.get(structured.episodeId) ?? [])
+                        addNeighbor(seed.recallScore, id);
+                }
+                if (Array.isArray(structured.causes)) {
+                    for (const cause of structured.causes) {
+                        if (typeof cause === 'string')
+                            addNeighbor(seed.recallScore, cause);
+                    }
+                }
+                for (const effect of effects.get(seed.record.id) ?? [])
+                    addNeighbor(seed.recallScore, effect);
+            }
+            for (const id of eventExpandedIds)
+                associationAffinity.set(id, Math.max(associationAffinity.get(id) ?? 0, 0.6));
+        }
         const rankBreakdownOf = (c      ) => {
             const rec = c.record                    
                                    
@@ -5803,7 +5877,7 @@ export class LocalMemoryService                             {
         const activationBreakdowns = new Map                             ();
         if (shapingEnabled) {
             if (this.cfg.shaping.floor > 0)
-                shaped = shaped.filter((c) => c.recallScore >= this.cfg.shaping.floor || fallbackIdSet.has(c.id) || associationExpandedIds.has(c.id));
+                shaped = shaped.filter((c) => c.recallScore >= this.cfg.shaping.floor || fallbackIdSet.has(c.id) || associationExpandedIds.has(c.id) || eventExpandedIds.has(c.id));
             if (this.cfg.shaping.dedupeThreshold > 0 && shaped.length > 1) {
                 const dedupe = semanticDedupe(shaped, this.cfg.shaping.dedupeThreshold);
                 shaped = dedupe.hits;
@@ -6954,6 +7028,28 @@ export class LocalMemoryService                             {
         }
         catch (error) { noteError("source/memory-local/src/index.ts", error); }
         return out;
+    }
+    eventGraph(scopes                )             {
+        this.discoverScopes();
+        const stores = scopes === undefined
+            ? this.store.allScopes()
+            : scopes.map((scope) => this.store.peek(this.canonicalScope(scope))).filter((store)                                     => store !== undefined);
+        const records                 = [];
+        for (const store of stores)
+            for (const record of store.records.values())
+                records.push(record);
+        return buildEventGraph(records);
+    }
+    eventTimeline(query   
+                               
+                           
+                      
+                    
+                    
+                          
+                       
+      = {})                   {
+        return queryEventTimeline(this.eventGraph(query.scopes), query);
     }
     insightReport()                                       {
         this.discoverScopes();

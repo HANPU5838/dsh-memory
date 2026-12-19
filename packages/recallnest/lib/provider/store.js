@@ -1383,6 +1383,31 @@ export class MemoryStore {
                                               
                      ).derivedFrom             ).map(String).slice(0, 20) }
                 : {}),
+            ...(typeof (input                       
+                                    
+             ).episodeId === 'string' && ((input                       
+                                    
+             ).episodeId          ).trim() !== ''
+                ? { episodeId: ((input                       
+                                            
+                     ).episodeId          ).trim().slice(0, 120) }
+                : {}),
+            ...(typeof (input                       
+                                  
+             ).eventAt === 'number' && Number.isFinite((input                       
+                                  
+             ).eventAt)
+                ? { eventAt: (input                       
+                                          
+                     ).eventAt }
+                : {}),
+            ...(Array.isArray((input                       
+                                 
+             ).causes)
+                ? { causes: [...new Set(((input                       
+                                         
+                     ).causes             ).filter((item)                 => typeof item === 'string' && item !== ''))].slice(0, 20) }
+                : {}),
             ...((input                       
                                      
              ).reflection !== undefined

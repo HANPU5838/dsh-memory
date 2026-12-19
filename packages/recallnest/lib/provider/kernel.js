@@ -10,5 +10,7 @@ export { replayPriority, selectReplayBatch, DEFAULT_REPLAY_WEIGHTS,             
 
 export { calibrationReport, evaluateTuningOutcome,                                                                                                                      } from './cognitive/metacognition.js';
 
+export { buildEventGraph, queryEventTimeline, causalDescendants, isTemporallyValid,                                                                                                                } from './cognitive/event-graph.js';
+
 
 //# sourceURL=source/memory-local/src/kernel.ts

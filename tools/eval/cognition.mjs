@@ -206,6 +206,26 @@ async function paraphraseScenario() {
 
 
 
+
+async function eventGraphScenario() {
+  return withService(async (svc) => {
+    const a = await svc.save({ scope: 'global', kind: 'fact', content: '事件图谱-星图使用 redis 缓存', episodeId: 'ep', eventAt: 1000 })
+    const b = await svc.save({ scope: 'global', kind: 'fact', content: '事件图谱-值班负责人陈默', episodeId: 'ep', eventAt: 2000 })
+    const now = Date.now()
+    const future = await svc.save({ scope: 'global', kind: 'fact', content: '事件图谱-未来生效规则', validFrom: now + 5000 })
+    const hits = await svc.search({ text: 'redis 缓存', scopes: ['global'], topK: 5 })
+    const before = await svc.search({ text: '未来生效规则', scopes: ['global'], topK: 5, asOf: now + 1000 })
+    const active = await svc.search({ text: '未来生效规则', scopes: ['global'], topK: 5, asOf: now + 6000 })
+    const timeline = svc.eventTimeline({ episodeId: 'ep' }).map((fact) => fact.id)
+    const correct = hits.some((hit) => hit.record.id === a.id)
+      && hits.some((hit) => hit.record.id === b.id)
+      && !before.some((hit) => hit.record.id === future.id)
+      && active.some((hit) => hit.record.id === future.id)
+      && timeline.length === 2 ? 1 : 0
+    return { correct, checks: 1 }
+  })
+}
+
 async function metacognitionScenario() {
   return withService(async (svc) => {
     const a = await svc.save({ scope: 'global', kind: 'fact', content: '元认知-批准样本', candidate: true, confidence: 0.9, trust: 'inferred' })
@@ -289,6 +309,7 @@ const report = {
     surpriseGate: await surpriseGateScenario(),
     replay: await replayScenario(),
     metacognition: await metacognitionScenario(),
+    eventGraph: await eventGraphScenario(),
   },
 }
 report.metrics = {
@@ -304,6 +325,7 @@ report.metrics = {
   surpriseGateAccuracy: Number((report.scenarios.surpriseGate.correct / report.scenarios.surpriseGate.checks).toFixed(4)),
   replayProposalAccuracy: Number((report.scenarios.replay.correct / report.scenarios.replay.checks).toFixed(4)),
   metacognitionAccuracy: Number((report.scenarios.metacognition.correct / report.scenarios.metacognition.checks).toFixed(4)),
+  eventGraphAccuracy: Number((report.scenarios.eventGraph.correct / report.scenarios.eventGraph.checks).toFixed(4)),
 }
 
 const lines = [
@@ -322,6 +344,7 @@ const lines = [
   `| 惊奇门控 | 已知内容被过滤 / 新颖内容保存并带证据置信 | ${report.scenarios.surpriseGate.correct}/${report.scenarios.surpriseGate.checks} |`,
   `| 回放巩固 | 提案保存为候选并带 derivedFrom/replay 标签 | ${report.scenarios.replay.correct}/${report.scenarios.replay.checks} |`,
   `| 元认知 | 候选审批形成校准样本 / 健康分下降触发回滚判定 | ${report.scenarios.metacognition.correct}/${report.scenarios.metacognition.checks} |`,
+  `| 事件图谱 | 同 episode 联想补召回 / validFrom 生效边界 | ${report.scenarios.eventGraph.correct}/${report.scenarios.eventGraph.checks} |`,
   '',
 ]
 if (writePath !== undefined) {

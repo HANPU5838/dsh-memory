@@ -9,3 +9,5 @@ export { evaluateSurprise, goalRelevanceScore, predictionErrorFromSimilarity, ty
 export { replayPriority, selectReplayBatch, DEFAULT_REPLAY_WEIGHTS, type ReplayPriorityBreakdown, type ReplayRecord, type ReplayWeights } from './cognitive/replay-scheduler.ts';
 
 export { calibrationReport, evaluateTuningOutcome, type CalibrationReport, type MetacognitionSample, type SourceCalibration, type TuningObservation, type TuningOutcome } from './cognitive/metacognition.ts';
+
+export { buildEventGraph, queryEventTimeline, causalDescendants, isTemporallyValid, type EventGraph, type EventGraphFact, type EventGraphEpisode, type EventGraphCausalEdge, type EventGraphRecord } from './cognitive/event-graph.ts';

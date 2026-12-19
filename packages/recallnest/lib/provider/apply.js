@@ -212,6 +212,12 @@ export class CordisMemoryService extends Service {
     readRuntimeState(key        )          {
         return this.impl.readRuntimeState(key);
     }
+    eventGraph(scopes                                                  )                                               {
+        return this.impl.eventGraph(scopes);
+    }
+    eventTimeline(query                                                     )                                                  {
+        return this.impl.eventTimeline(query);
+    }
     writeRuntimeState(key        , value         )       {
         this.impl.writeRuntimeState(key, value);
     }

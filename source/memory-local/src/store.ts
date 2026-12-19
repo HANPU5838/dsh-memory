@@ -1383,6 +1383,31 @@ export class MemoryStore {
                         derivedFrom?: unknown;
                     }).derivedFrom as unknown[]).map(String).slice(0, 20) }
                 : {}),
+            ...(typeof (input as MemorySaveInput & {
+                episodeId?: unknown;
+            }).episodeId === 'string' && ((input as MemorySaveInput & {
+                episodeId?: unknown;
+            }).episodeId as string).trim() !== ''
+                ? { episodeId: ((input as MemorySaveInput & {
+                        episodeId?: unknown;
+                    }).episodeId as string).trim().slice(0, 120) }
+                : {}),
+            ...(typeof (input as MemorySaveInput & {
+                eventAt?: unknown;
+            }).eventAt === 'number' && Number.isFinite((input as MemorySaveInput & {
+                eventAt?: unknown;
+            }).eventAt)
+                ? { eventAt: (input as MemorySaveInput & {
+                        eventAt?: unknown;
+                    }).eventAt }
+                : {}),
+            ...(Array.isArray((input as MemorySaveInput & {
+                causes?: unknown;
+            }).causes)
+                ? { causes: [...new Set(((input as MemorySaveInput & {
+                        causes?: unknown;
+                    }).causes as unknown[]).filter((item): item is string => typeof item === 'string' && item !== ''))].slice(0, 20) }
+                : {}),
             ...((input as MemorySaveInput & {
                 reflection?: unknown;
             }).reflection !== undefined

@@ -212,6 +212,12 @@ export class CordisMemoryService extends Service {
     readRuntimeState(key: string): unknown {
         return this.impl.readRuntimeState(key);
     }
+    eventGraph(scopes?: Parameters<LocalMemoryService['eventGraph']>[0]): ReturnType<LocalMemoryService['eventGraph']> {
+        return this.impl.eventGraph(scopes);
+    }
+    eventTimeline(query?: Parameters<LocalMemoryService['eventTimeline']>[0]): ReturnType<LocalMemoryService['eventTimeline']> {
+        return this.impl.eventTimeline(query);
+    }
     writeRuntimeState(key: string, value: unknown): void {
         this.impl.writeRuntimeState(key, value);
     }
