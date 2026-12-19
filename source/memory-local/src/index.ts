@@ -29,6 +29,7 @@ import type { Bm25Index } from './retrieval/bm25.ts';
 import { adaptiveExpansionBudget, buildAssociationGraph, detectCommunities, graphWeightFactor, personalizedPageRank, pickGraphExpansion, queryEntitySeeds } from './retrieval/graph-expansion.ts';
 import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.ts';
 import { explainCandidate } from './retrieval/rank.ts';
+import { activationFieldSelect, type ActivationBreakdown, type ActivationInput } from './cognitive/activation-field.ts';
 import { EntityIndex } from './retrieval/entity-index.ts';
 import { acquireInstanceLock, releaseInstanceLock } from './instance-lock.ts';
 import { inferMemoryType, parseMemoryType, typeIntentBoost, type MemoryType } from './cognitive/memory-type.ts';
@@ -181,6 +182,7 @@ export interface MemoryLocalConfig {
         dedupeThreshold?: number;
         mmr?: boolean;
         mmrLambda?: number;
+        activationField?: boolean;
         strengthRanking?: boolean;
         temporalWeighting?: boolean;
         semanticLayerBoost?: number;
@@ -386,6 +388,7 @@ export interface ResolvedConfig {
         dedupeThreshold: number;
         mmr: boolean;
         mmrLambda: number;
+        activationField: boolean;
     };
     semanticLayerBoost: number;
     typedScoring: boolean;
@@ -859,6 +862,7 @@ export function resolveConfig(config: MemoryLocalConfig = {}): ResolvedConfig {
             dedupeThreshold: config.retrieval?.dedupeThreshold ?? 0.85,
             mmr: config.retrieval?.mmr ?? true,
             mmrLambda: config.retrieval?.mmrLambda ?? 0.7,
+            activationField: config.retrieval?.activationField ?? true,
         },
         cognitive: {
             hierarchy: {
@@ -5628,7 +5632,7 @@ export class LocalMemoryService implements MemoryServiceApi {
         const preferredTypes: MemoryType[] | undefined = this.cfg.typedScoring
             ? [...new Set(analysis.kindsPreferred.map((kind) => inferMemoryType({ kind })))]
             : undefined;
-        const strengthOf = (c: Cand): number => {
+        const rankBreakdownOf = (c: Cand) => {
             const rec = c.record as MemoryRecord & {
                 stability?: number;
                 difficulty?: number;
@@ -5650,8 +5654,9 @@ export class LocalMemoryService implements MemoryServiceApi {
                 ...(rec.useCount !== undefined ? { useCount: rec.useCount } : {}),
                 ...(rec.lastUsedAt !== undefined ? { lastUsedAt: rec.lastUsedAt } : {}),
                 superseded: retired.has(rec.id),
-            }, { now, halfLifeDays: this.cfg.halfLifeDays }).score;
+            }, { now, halfLifeDays: this.cfg.halfLifeDays });
         };
+        const strengthOf = (c: Cand): number => rankBreakdownOf(c).score;
         const shape = (c: Cand): number => {
             const base = this.cfg.strengthRanking
                 ? strengthOf(c)
@@ -5675,6 +5680,39 @@ export class LocalMemoryService implements MemoryServiceApi {
                 ? typeIntentBoost(explicitType, preferredTypes)
                 : 1;
             return base * temporal * fusion * semanticLayer * typeLayer;
+        };
+        const activationInputOf = (c: Cand): ActivationInput => {
+            const rec = c.record as MemoryRecord & {
+                memoryType?: string;
+            };
+            const breakdown = rankBreakdownOf(c);
+            const weights = this.fusionWeights();
+            const lexPart = c.lexScore !== undefined ? (weights.lexical - 1) : 0;
+            const graphPart = c.graphExpanded === true ? (weights.graph - 1) : 0;
+            const bonusValue = fusionBonus.get(rec.id) ?? 0;
+            const fusion = 1 + 0.1 * bonusValue + 0.05 * (lexPart + graphPart);
+            const semanticLayer = this.cfg.semanticLayerBoost > 0
+                && Array.isArray(rec.tags)
+                && rec.tags.some((tag) => String(tag).toLowerCase() === 'consolidated')
+                ? 1 + this.cfg.semanticLayerBoost
+                : 1;
+            const explicitType = parseMemoryType(rec.memoryType);
+            const typeLayer = this.cfg.typedScoring && preferredTypes !== undefined && explicitType !== undefined
+                ? typeIntentBoost(explicitType, preferredTypes)
+                : 1;
+            const temporal = includeExpired || !this.cfg.temporalWeighting ? 1 : temporalBoost(rec, now);
+            return {
+                relevance: Math.min(1, Math.max(0, c.recallScore)),
+                importance: rec.importance ?? 0,
+                retention: breakdown.retention,
+                utility: breakdown.utility,
+                confidence: 1,
+                association: 0,
+                goal: 0,
+                temporal,
+                contextBoost: fusion * semanticLayer * typeLayer,
+                superseded: retired.has(rec.id),
+            };
         };
         const lexOrder = [...candidates.values()]
             .sort((a, b) => (b.lexScore ?? 0) - (a.lexScore ?? 0))
@@ -5706,6 +5744,7 @@ export class LocalMemoryService implements MemoryServiceApi {
         const llmRerankActive = this.cfg.llm.enabled && this.llmInvoke !== null;
         const rerankActive = httpRerankActive || llmRerankActive;
         const mergedIds: string[] = [];
+        const activationBreakdowns = new Map<string, ActivationBreakdown>();
         if (shapingEnabled) {
             if (this.cfg.shaping.floor > 0)
                 shaped = shaped.filter((c) => c.recallScore >= this.cfg.shaping.floor || fallbackIdSet.has(c.id));
@@ -5717,9 +5756,47 @@ export class LocalMemoryService implements MemoryServiceApi {
             const pickN = rerankActive
                 ? Math.min(shaped.length, Math.max(topK * 2, topK))
                 : Math.min(shaped.length, topK);
-            shaped = this.cfg.shaping.mmr && shaped.length > 1
-                ? mmrSelect(shaped, this.cfg.shaping.mmrLambda, pickN)
-                : shaped.slice(0, pickN);
+            if (this.cfg.strengthRanking && this.cfg.shaping.activationField && shaped.length > 1) {
+                const tokenCache = new Map<string, Set<string>>();
+                const tokensOf = (c: ShapedCand): Set<string> => {
+                    let tokens = tokenCache.get(c.id);
+                    if (tokens === undefined) {
+                        tokens = new Set(tokenize(String(c.record.content ?? '')));
+                        for (const tag of c.record.tags ?? [])
+                            for (const token of tokenize(String(tag)))
+                                tokens.add(token);
+                        tokenCache.set(c.id, tokens);
+                    }
+                    return tokens;
+                };
+                const similarity = (a: ShapedCand, b: ShapedCand): number => {
+                    const ta = tokensOf(a);
+                    const tb = tokensOf(b);
+                    if (ta.size === 0 || tb.size === 0)
+                        return 0;
+                    let intersection = 0;
+                    for (const token of ta) {
+                        if (tb.has(token))
+                            intersection += 1;
+                    }
+                    const union = ta.size + tb.size - intersection;
+                    return union > 0 ? intersection / union : 0;
+                };
+                const picks = activationFieldSelect<ShapedCand>(shaped, {
+                    input: activationInputOf,
+                    similarity,
+                    limit: pickN,
+                });
+                shaped = picks.map((pick) => {
+                    activationBreakdowns.set(pick.item.id, pick.breakdown);
+                    return { ...pick.item, score: pick.score };
+                });
+            }
+            else {
+                shaped = this.cfg.shaping.mmr && shaped.length > 1
+                    ? mmrSelect(shaped, this.cfg.shaping.mmrLambda, pickN)
+                    : shaped.slice(0, pickN);
+            }
         }
         const finalScores = new Map<string, number>(shaped.map((c) => [c.record.id, c.score]));
         let reranked = false;
@@ -5782,6 +5859,7 @@ export class LocalMemoryService implements MemoryServiceApi {
             record: internal.touch === false ? c.record : touch(c.record),
             score: round4(finalScores.get(c.record.id) ?? c.score),
             ...(candidates.get(c.record.id)?.graphExpanded === true ? { graphExpanded: true } : {}),
+            ...(activationBreakdowns.has(c.record.id) ? { activation: activationBreakdowns.get(c.record.id) } : {}),
         }));
         if (internal.touch !== false) {
             for (const hit of hits)

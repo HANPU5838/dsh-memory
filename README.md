@@ -69,7 +69,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 记忆类型 | **10 种**：fact / decision / preference / procedure / note / rule / state / profile / reflection / todo（前瞻记忆，可带 dueAt） |
 | 作用域 | global / project / session / 自定义，按作用域授权与审批 |
 | 面板 | **7 页**：服务 / 记录 / 记忆图 / 关系分析 / 规则代码 / 设置 / 审计 |
-| 自动化验收 | **1561 例测试 0 失败**（1560 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 自动化验收 | **1564 例测试 0 失败**（1563 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | 默认零配置：不装向量后端就退化为纯词法，不发请求；**启用 LLM 自动抽取 / 自动调参**或配置远程向量端点时才会调用对应模型服务（抽取发对话内容，自动调参发设置摘要与统计） |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 
@@ -321,6 +321,7 @@ config:
 | `retrieval.llm.enabled` | `false` | 可选 LLM 重排（调用你自己的模型端点），cross-encoder 不可用时兜底 |
 | `retrieval.lexicalPrf.enabled` | `true` | 词法伪相关反馈（候选 ≤2 时触发） |
 | `retrieval.graphExpansion.enabled` | `true` | 图增强多跳召回 |
+| `retrieval.activationField` | `true` | 自研激活场内核：统一打分 + 字段化分解（写入命中 `activation`）+ 侧抑制选择（替代纯 MMR） |
 | `retrieval.semanticLayerBoost` | `0.04` | 巩固产物优先系数（0–0.2） |
 | `retrieval.strengthRanking` | `true` | FSRS 强度排序（false 回退旧公式） |
 | `retrieval.temporalWeighting` | `true` | 事实时间权重 |

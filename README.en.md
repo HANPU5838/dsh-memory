@@ -67,7 +67,7 @@ conflicts — it is not an append-only pile of text.
 | Memory kinds | **10**: fact / decision / preference / procedure / note / rule / state / profile / reflection / todo |
 | Scopes | global / project / session / custom, with per-scope grants and user approval |
 | Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
-| Verification | **1561 tests, 0 failures** (1560 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1564 tests, 0 failures** (1563 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 
@@ -152,6 +152,7 @@ grant itself access; approval always comes from the user.
 | `retrieval.vector.endpoint` | `127.0.0.1:8078/v1/embeddings` | OpenAI-compatible `/v1/embeddings` |
 | `retrieval.rerank.enabled` | `false` | cross-encoder rerank (local `llama-server --rerank`, Cohere, Jina) |
 | `retrieval.graphExpansion.enabled` | `true` | PPR graph expansion |
+| `retrieval.activationField` | `true` | Self-developed activation field: unified score + breakdown on hits + lateral-inhibition selection |
 | `retrieval.strengthRanking` | `true` | FSRS-style strength ranking |
 | `inject.recall.tokenBudget` | `500` | Injection budget per turn |
 | `inject.extract.*` | off / empty / project / 3 / 300 / 20 | LLM auto-extraction: `enabled` (default false), `model` (empty = current default model, or `provider/model`), `scope` (project/global), `maxItems`, `minChars`, `maxPerDay` (daily call cap) |

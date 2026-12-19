@@ -26,7 +26,7 @@ async function withService(fn) {
   const svc = new LocalMemoryService({
     storeDir: dir,
     scopes: { global: true },
-    retrieval: { vector: { enabled: false } },
+    retrieval: { vector: { enabled: false }, activationField: !has('--no-activation') },
     cognitive: { arbiter: { enabled: false } },
   })
   try {
