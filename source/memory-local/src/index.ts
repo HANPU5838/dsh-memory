@@ -6465,6 +6465,44 @@ export class LocalMemoryService implements MemoryServiceApi {
             this.store.scheduleFlush();
         return { removed };
     }
+    prospectiveRecords(input: {
+        now?: number;
+        horizonMs?: number;
+        scopes?: readonly MemoryScope[];
+        agent?: unknown;
+    } = {}): MemoryRecord[] {
+        const now = input.now ?? Date.now();
+        const horizon = Math.max(0, input.horizonMs ?? 3 * 86400000);
+        this.discoverScopes();
+        const wanted = input.scopes !== undefined ? new Set(input.scopes.map((scope) => this.canonicalScope(scope))) : undefined;
+        const archived = this.archivedScopeKeys();
+        const visibleFilter = input.agent !== undefined ? this.visibilityFilterFor(input.agent) : undefined;
+        const blockedFilter = this.blockFilter({
+            ...(input.agent !== undefined ? { agent: input.agent } : {}),
+            ...(input.scopes !== undefined ? { scopes: [...input.scopes] } : {}),
+        });
+        const out: MemoryRecord[] = [];
+        for (const scopeStore of this.store.allScopes()) {
+            if (wanted !== undefined && !wanted.has(scopeStore.scope))
+                continue;
+            if (archived.has(scopeStore.scope))
+                continue;
+            for (const rec of scopeStore.records.values()) {
+                const due = (rec as MemoryRecord & { dueAt?: unknown }).dueAt;
+                if (typeof due !== 'number' || !Number.isFinite(due) || due > now + horizon)
+                    continue;
+                if (!isRecordVisible(rec, { now }))
+                    continue;
+                if (visibleFilter !== undefined && !visibleFilter(rec.scope, rec.kind))
+                    continue;
+                if (blockedFilter !== undefined && blockedFilter({ id: rec.id, scope: rec.scope }))
+                    continue;
+                out.push(rec);
+            }
+        }
+        out.sort((a, b) => (a as MemoryRecord & { dueAt?: number }).dueAt! - (b as MemoryRecord & { dueAt?: number }).dueAt!);
+        return out;
+    }
     healthReport(): HealthReport {
         this.discoverScopes();
         const records: MemoryRecord[] = [];

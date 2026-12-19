@@ -59,3 +59,20 @@ test('前瞻记忆：越接近到期的 todo 排名越高', () => {
     const ranked = rankForDigest([later, soon, overdue] as any, now);
     assert.deepEqual(ranked.map((r) => r.id), ['a', 'b', 'c']);
 });
+test('前瞻记忆：prospectiveRecords 只取临近到期的可见记录', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-prospective-list-'));
+    const svc = open(dir);
+    try {
+        const now = Date.now();
+        const dueSoon = await svc.save({ scope: 'global', kind: 'todo', content: '一小时内到期', dueAt: now + 3600000 });
+        const dueFar = await svc.save({ scope: 'global', kind: 'todo', content: '十天后到期', dueAt: now + 10 * 86400000 });
+        const candidate = await svc.save({ scope: 'global', kind: 'todo', content: '候选待办', dueAt: now + 3600000, candidate: true });
+        const list = svc.prospectiveRecords({ now, horizonMs: 3 * 86400000 });
+        assert.equal(list.some((r) => r.id === dueSoon.id), true);
+        assert.equal(list.some((r) => r.id === dueFar.id), false, '超出时间窗的不返回');
+        assert.equal(list.some((r) => r.id === candidate.id), false, '候选不返回');
+    }
+    finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

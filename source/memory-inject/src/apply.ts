@@ -87,6 +87,7 @@ interface MemoryWithInject { [key: string]: any;
     };
 }
 const NUDGE_TEXT = '上一轮若产生了可复用的结论（决策、踩坑、流程、口径），先 memory_save 记一条再继续；' +
+    '不确定是否该长期保留的，用 memory_save(candidate:true) 放进待确认（默认不检索/不注入，用户批准后才生效）；' +
     '没有就忽略这条提醒。';
 interface VisibilityNoticeConfig {
     level: 'absolute' | 'normal' | 'none';
@@ -681,12 +682,32 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
         const memory = ctx.get('memory') as MemoryWithInject | undefined;
         if (!memory?.list)
             return [];
-        return memory.list({
+        const listed = await memory.list({
             ...(scopes !== undefined ? { scopes: [...scopes] } : {}),
             limit: 200,
             ...(agent !== undefined ? { agent } : {}),
             ...(sessionIdOf(agent) !== undefined ? { sessionId: sessionIdOf(agent)! } : {}),
         });
+        const prospective = (memory as MemoryWithInject & {
+            prospectiveRecords?: (input: {
+                scopes?: readonly string[];
+                agent?: unknown;
+            }) => MemoryRecord[];
+        }).prospectiveRecords;
+        if (typeof prospective === 'function') {
+            try {
+                const due = prospective.call(memory, {
+                    ...(scopes !== undefined ? { scopes: [...scopes] } : {}),
+                    ...(agent !== undefined ? { agent } : {}),
+                });
+                const seen = new Set(listed.map((record) => record.id));
+                const fresh = due.filter((record) => !seen.has(record.id));
+                if (fresh.length > 0)
+                    return [...listed, ...fresh];
+            }
+            catch (error) { noteError("source/memory-inject/src/apply.ts", error); }
+        }
+        return listed;
     });
     onStateAttached = (sessionId) => {
         if (injectionState.digestDoneOf(sessionId))

@@ -212,6 +212,9 @@ export class CordisMemoryService extends Service {
     rejectCandidate(id        )                                                    {
         return this.impl.rejectCandidate(id);
     }
+    prospectiveRecords(input                                                          )                                                       {
+        return this.impl.prospectiveRecords(input ?? {});
+    }
     listConflicts()                                                  {
         return this.impl.listConflicts();
     }
