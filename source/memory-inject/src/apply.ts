@@ -30,7 +30,7 @@ class CappedMap<K, V> extends Map<K, V> {
 import { createSessionStateStore } from './session-state-store.ts';
 import { InjectAuditStore, auditBudget, hashAuditText, sanitizeAuditTags, sanitizeAuditText, type AuditChannel, type AuditDraft, type AuditSink, } from './audit.ts';
 import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure, visibleTextContent, type BehaviorSignal, } from './signals.ts';
-import { buildExtractionPrompt, EXTRACT_SYSTEM_PROMPT, parseExtraction } from './extract.ts';
+import { runExtraction, type ExtractionDailyState } from './extract.ts';
 export interface MemoryInjectConfig {
     enabled?: boolean;
     tokenBudget?: number;
@@ -751,21 +751,6 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
         extractTranscripts.delete(sessionId);
         if (!cfg.enabled || transcript === undefined || transcript.length === 0 || extractInFlight.has(sessionId))
             return;
-        const body = buildExtractionPrompt(transcript);
-        if (body.length < cfg.minChars) {
-            recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'skipped', reasonCode: 'short_transcript', sessionId });
-            return;
-        }
-        const dayKey = new Date().toISOString().slice(0, 10);
-        if (extractDayKey !== dayKey) {
-            extractDayKey = dayKey;
-            extractDayCount = 0;
-        }
-        if (extractDayCount >= cfg.maxPerDay) {
-            recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'skipped', reasonCode: 'daily_limit', sessionId });
-            return;
-        }
-        extractDayCount += 1;
         extractInFlight.add(sessionId);
         void (async () => {
             try {
@@ -779,106 +764,52 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
                     }>;
                 } | undefined;
                 const memory = ctx.get('memory') as MemoryWithInject | undefined;
-                if (typeof llm?.stream !== 'function' || typeof memory?.save !== 'function') {
-                    recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'skipped', reasonCode: 'llm_unavailable', sessionId });
-                    return;
-                }
-                let provider = '';
-                let model = '';
-                if (cfg.model !== '' && cfg.model !== 'default') {
-                    const cut = cfg.model.indexOf('/');
-                    if (cut <= 0 || cut >= cfg.model.length - 1) {
-                        recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'skipped', reasonCode: 'bad_model', sessionId });
-                        return;
-                    }
-                    provider = cfg.model.slice(0, cut).trim();
-                    model = cfg.model.slice(cut + 1).trim();
-                }
-                else {
-                    const selection = (ctx.get('agentDefaultModel') as {
+                const daily: ExtractionDailyState = { dayKey: extractDayKey, count: extractDayCount };
+                const outcome = await runExtraction({
+                    cfg,
+                    transcript,
+                    ...(workspace !== undefined ? { workspace } : {}),
+                    daily,
+                    ...(typeof llm?.stream === 'function'
+                        ? { stream: (options) => llm.stream!(options) }
+                        : {}),
+                    ...(typeof memory?.save === 'function'
+                        ? { save: (input) => memory.save!(input) }
+                        : {}),
+                    defaultSelection: () => (ctx.get('agentDefaultModel') as {
                         currentSelection?: () => {
                             provider?: unknown;
                             model?: unknown;
                         };
-                    } | undefined)?.currentSelection?.();
-                    if (typeof selection?.provider !== 'string' || typeof selection?.model !== 'string') {
-                        recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'skipped', reasonCode: 'no_model', sessionId });
-                        return;
-                    }
-                    provider = selection.provider;
-                    model = selection.model;
-                }
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 60000);
-                timer.unref?.();
-                let raw = '';
-                try {
-                    for await (const chunk of llm.stream({
-                        provider,
-                        model,
-                        system: EXTRACT_SYSTEM_PROMPT,
-                        messages: [{ role: 'user', content: [{ type: 'text', text: `以下是最近几轮对话，请提取候选记忆：\n${body}` }] }],
-                        maxTokens: 800,
-                        signal: controller.signal,
-                    })) {
-                        if (chunk?.type === 'text-delta' && typeof chunk.text === 'string')
-                            raw += chunk.text;
-                        else if (chunk?.type === 'finish' && chunk.reason?.kind === 'error') {
-                            recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'failed', reasonCode: 'extract_failed', sessionId });
-                            return;
-                        }
-                    }
-                }
-                finally {
-                    clearTimeout(timer);
-                }
-                const items = parseExtraction(raw, cfg.maxItems);
-                if (items.length === 0) {
-                    recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'success', reasonCode: 'no_candidates', sessionId, candidates: 0 });
-                    return;
-                }
-                const scope = cfg.scope === 'global' || workspace === undefined ? 'global' : `project:${workspace}`;
-                const savedIds: string[] = [];
-                for (const item of items) {
-                    try {
-                        const saved = await memory.save({
-                            scope,
-                            kind: item.kind,
-                            content: item.content,
-                            ...(item.tags.length > 0 ? { tags: item.tags } : {}),
-                            importance: item.importance,
-                            ...(item.dueAt !== undefined ? { dueAt: item.dueAt } : {}),
-                            candidate: true,
-                            source: { origin: 'auto' },
+                    } | undefined)?.currentSelection?.() as {
+                        provider?: string;
+                        model?: string;
+                    } | undefined,
+                    audit: (entry) => {
+                        recordAudit({
+                            kind: 'evaluation',
+                            channel: 'extract',
+                            stage: 'extract',
+                            outcome: entry.outcome,
+                            reasonCode: entry.reasonCode,
+                            sessionId,
+                            ...(entry.candidates !== undefined ? { candidates: entry.candidates } : {}),
+                            ...(entry.selected !== undefined ? { selected: entry.selected } : {}),
                         });
-                        if (typeof saved?.id === 'string')
-                            savedIds.push(saved.id);
-                    }
-                    catch (error) { noteError("source/memory-inject/src/apply.ts:extract", error); }
-                }
-                recordAudit({
-                    kind: 'evaluation',
-                    channel: 'extract',
-                    stage: 'extract',
-                    outcome: savedIds.length > 0 ? 'success' : 'failed',
-                    reasonCode: savedIds.length > 0 ? 'candidates_saved' : 'save_failed',
-                    sessionId,
-                    candidates: items.length,
-                    selected: { contentIds: savedIds, hintIds: [], count: savedIds.length },
+                    },
                 });
+                extractDayKey = daily.dayKey;
+                extractDayCount = daily.count;
+                if (outcome.status === 'failed')
+                    noteError("source/memory-inject/src/apply.ts:extract", new Error(outcome.reasonCode));
             }
-            catch (error) {
-                noteError("source/memory-inject/src/apply.ts:extract", error);
-                try {
-                    recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'failed', reasonCode: 'extract_failed', sessionId });
-                }
-                catch { void error; }
-            }
+            catch (error) { noteError("source/memory-inject/src/apply.ts:extract", error); }
             finally {
                 extractInFlight.delete(sessionId);
             }
         })();
     };
+
     const rulesDelta = new RulesDeltaInjector();
     try {
         ctx.on('session/event', (session: unknown, event: unknown) => {

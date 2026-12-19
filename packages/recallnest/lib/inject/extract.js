@@ -73,6 +73,199 @@ export function parseExtraction(raw        , maxItems        )                  
     }
     return out;
 }
+                                   
+                     
+                  
+                                
+                     
+                     
+                      
+ 
+                                       
+                   
+                  
+ 
+                                       
+                                              
+                       
+                        
+                
+                             
+                          
+                      
+      
+ 
+                                      
+                  
+                 
+                    
+                    
+                       
+                   
+                       
+             
+                       
+      
+ 
+                                        
+                  
+                  
+              
+                      
+      
+ 
+                                    
+                          
+                          
+                     
+                     
+        
+                       
+                 
+                                 
+                              
+                          
+                       
+                  
+                        
+                         
+                      
+                       
+                         
+                         
+                            
+                             
+                             
+               
+           
+                          
+                            
+                                               
+                                                    
+                    
+                   
+                                                  
+ 
+export async function runExtraction(deps                   )           
+                                                             
+                       
+                       
+   {
+    const { cfg, transcript } = deps;
+    const audit = (entry                      )       => {
+        try {
+            deps.audit?.(entry);
+        }
+        catch {
+            /* 审计失败不影响抽取 */
+        }
+    };
+    const skip = (reasonCode            
+                          
+                           
+                           
+    ) => {
+        audit({ outcome: 'skipped', reasonCode });
+        return { status: 'skipped', reasonCode, savedIds: [] };
+    };
+    if (!cfg.enabled || transcript.length === 0)
+        return { status: 'skipped', reasonCode: 'disabled', savedIds: [] };
+    const body = buildExtractionPrompt(transcript);
+    if (body.length < cfg.minChars)
+        return skip('short_transcript');
+    if (deps.daily !== undefined) {
+        const dayKey = new Date(deps.now ?? Date.now()).toISOString().slice(0, 10);
+        if (deps.daily.dayKey !== dayKey) {
+            deps.daily.dayKey = dayKey;
+            deps.daily.count = 0;
+        }
+        if (deps.daily.count >= cfg.maxPerDay)
+            return skip('daily_limit');
+        deps.daily.count += 1;
+    }
+    if (typeof deps.stream !== 'function' || typeof deps.save !== 'function')
+        return skip('llm_unavailable');
+    let provider = '';
+    let model = '';
+    if (cfg.model !== '' && cfg.model !== 'default') {
+        const cut = cfg.model.indexOf('/');
+        if (cut <= 0 || cut >= cfg.model.length - 1)
+            return skip('bad_model');
+        provider = cfg.model.slice(0, cut).trim();
+        model = cfg.model.slice(cut + 1).trim();
+    }
+    else {
+        const selection = deps.defaultSelection?.();
+        if (typeof selection?.provider !== 'string' || typeof selection?.model !== 'string')
+            return skip('no_model');
+        provider = selection.provider;
+        model = selection.model;
+    }
+    try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 60000);
+        timer.unref?.();
+        let raw = '';
+        try {
+            for await (const chunk of deps.stream({
+                provider,
+                model,
+                system: EXTRACT_SYSTEM_PROMPT,
+                messages: [{ role: 'user', content: [{ type: 'text', text: `以下是最近几轮对话，请提取候选记忆：\n${body}` }] }],
+                maxTokens: 800,
+                signal: controller.signal,
+            })) {
+                if (chunk?.type === 'text-delta' && typeof chunk.text === 'string')
+                    raw += chunk.text;
+                else if (chunk?.type === 'finish' && chunk.reason?.kind === 'error') {
+                    audit({ outcome: 'failed', reasonCode: 'extract_failed' });
+                    return { status: 'failed', reasonCode: 'extract_failed', savedIds: [] };
+                }
+            }
+        }
+        finally {
+            clearTimeout(timer);
+        }
+        const items = parseExtraction(raw, cfg.maxItems);
+        if (items.length === 0) {
+            audit({ outcome: 'success', reasonCode: 'no_candidates', candidates: 0 });
+            return { status: 'no_candidates', reasonCode: 'no_candidates', savedIds: [] };
+        }
+        const scope = cfg.scope === 'global' || deps.workspace === undefined ? 'global' : `project:${deps.workspace}`;
+        const savedIds           = [];
+        for (const item of items) {
+            try {
+                const saved = await deps.save({
+                    scope,
+                    kind: item.kind,
+                    content: item.content,
+                    ...(item.tags.length > 0 ? { tags: item.tags } : {}),
+                    importance: item.importance,
+                    ...(item.dueAt !== undefined ? { dueAt: item.dueAt } : {}),
+                    candidate: true,
+                    source: { origin: 'auto' },
+                });
+                if (typeof saved?.id === 'string')
+                    savedIds.push(saved.id);
+            }
+            catch {
+                /* 单条失败继续 */
+            }
+        }
+        const saved = savedIds.length > 0;
+        audit({
+            outcome: saved ? 'success' : 'failed',
+            reasonCode: saved ? 'candidates_saved' : 'save_failed',
+            candidates: items.length,
+            selected: { contentIds: savedIds, hintIds: [], count: savedIds.length },
+        });
+        return { status: saved ? 'saved' : 'failed', reasonCode: saved ? 'candidates_saved' : 'save_failed', savedIds };
+    }
+    catch {
+        audit({ outcome: 'failed', reasonCode: 'extract_failed' });
+        return { status: 'failed', reasonCode: 'extract_failed', savedIds: [] };
+    }
+}
 
 
 //# sourceURL=source/memory-inject/src/extract.ts
