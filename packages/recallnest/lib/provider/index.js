@@ -30,6 +30,7 @@ import { adaptiveExpansionBudget, buildAssociationGraph, detectCommunities, grap
 import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.js';
 import { explainCandidate } from './retrieval/rank.js';
 import { activationFieldSelect,                                                } from './cognitive/activation-field.js';
+import { AssociationStore } from './cognitive/association-store.js';
 import { EntityIndex } from './retrieval/entity-index.js';
 import { acquireInstanceLock, releaseInstanceLock } from './instance-lock.js';
 import { inferMemoryType, parseMemoryType, typeIntentBoost,                 } from './cognitive/memory-type.js';
@@ -1409,6 +1410,7 @@ export class LocalMemoryService                             {
             annBuilding = new Set        ();
             fusionStats                                      = emptyStats();
             lastSearchRanks = new Map                                                ();
+                     associations                  ;
             fusionStatsLoaded = false;
             rerankBudget             ;
             rerankCache = new RerankCache();
@@ -1472,6 +1474,7 @@ export class LocalMemoryService                             {
             hookBaseCfg              ;
     constructor(config                    = {}) {
         this.cfg = resolveConfig(config);
+        this.associations = new AssociationStore(join(this.cfg.storeDir, 'associations.json'));
         const override = readProviderOverride(this.cfg.storeDir);
         if (override !== null && !this.cfg.vector.providerExplicit)
             this.cfg.vector.provider = override;
@@ -5552,6 +5555,7 @@ export class LocalMemoryService                             {
             }
         }
         const fallbackIdSet = new Set        ();
+        const associationExpandedIds = new Set        ();
         if (candidates.size === 0 && this.cfg.vector.recallFallback.enabled) {
             const fallback = this.cfg.vector.recallFallback;
             const rescueFloor = Math.max(fallback.noiseFloor, this.cfg.vector.minScore - fallback.relax);
@@ -5632,6 +5636,54 @@ export class LocalMemoryService                             {
         const preferredTypes                           = this.cfg.typedScoring
             ? [...new Set(analysis.kindsPreferred.map((kind) => inferMemoryType({ kind })))]
             : undefined;
+        if (candidates.size > 0 && graphSettings.enabled) {
+            const seeds = [...candidates.values()].sort((a, b) => b.recallScore - a.recallScore).slice(0, 5);
+            for (const seed of seeds) {
+                for (const neighbor of this.associations.neighbors(seed.record.id, 8, now)) {
+                    if (candidates.has(neighbor.id))
+                        continue;
+                    let record                          ;
+                    let vector                      = null;
+                    let foundScope = '';
+                    for (const entry of stores) {
+                        const candidateRecord = entry.store.records.get(neighbor.id)                            ;
+                        if (candidateRecord === undefined)
+                            continue;
+                        record = candidateRecord;
+                        vector = entry.store.vectors.get(neighbor.id) ?? null;
+                        foundScope = entry.store.scope;
+                        break;
+                    }
+                    if (record === undefined)
+                        continue;
+                    if (!isRecordVisible(record, { includeDormant, includeTombstoned, includeExpired, now }))
+                        continue;
+                    if (kindFilter !== undefined && !kindFilter(foundScope, record.kind))
+                        continue;
+                    if (blockedFilter !== undefined && blockedFilter({ id: record.id, scope: record.scope }))
+                        continue;
+                    const score = Math.min(1, Math.max(0, seed.recallScore)) * (0.25 + 0.75 * neighbor.weight);
+                    candidates.set(record.id, {
+                        record, recallScore: score, isGlobal: record.scope === 'global', vector,
+                    });
+                    associationExpandedIds.add(record.id);
+                }
+            }
+        }
+        const associationAffinity = new Map                ();
+        if (candidates.size > 1 && graphSettings.enabled) {
+            for (const id of candidates.keys()) {
+                let sum = 0;
+                for (const neighbor of this.associations.neighbors(id, 8, now)) {
+                    const other = candidates.get(neighbor.id);
+                    if (other === undefined)
+                        continue;
+                    sum += neighbor.weight * Math.min(1, Math.max(0, other.recallScore));
+                }
+                if (sum > 0)
+                    associationAffinity.set(id, Math.min(1, sum));
+            }
+        }
         const rankBreakdownOf = (c      ) => {
             const rec = c.record                    
                                    
@@ -5707,7 +5759,7 @@ export class LocalMemoryService                             {
                 retention: breakdown.retention,
                 utility: breakdown.utility,
                 confidence: 1,
-                association: 0,
+                association: associationAffinity.get(rec.id) ?? 0,
                 goal: 0,
                 temporal,
                 contextBoost: fusion * semanticLayer * typeLayer,
@@ -5747,7 +5799,7 @@ export class LocalMemoryService                             {
         const activationBreakdowns = new Map                             ();
         if (shapingEnabled) {
             if (this.cfg.shaping.floor > 0)
-                shaped = shaped.filter((c) => c.recallScore >= this.cfg.shaping.floor || fallbackIdSet.has(c.id));
+                shaped = shaped.filter((c) => c.recallScore >= this.cfg.shaping.floor || fallbackIdSet.has(c.id) || associationExpandedIds.has(c.id));
             if (this.cfg.shaping.dedupeThreshold > 0 && shaped.length > 1) {
                 const dedupe = semanticDedupe(shaped, this.cfg.shaping.dedupeThreshold);
                 shaped = dedupe.hits;
@@ -5870,6 +5922,8 @@ export class LocalMemoryService                             {
             for (const hit of hits)
                 this.store.touch(hit.record);
         const recalled = hits.slice(0, topK);
+        if (internal.touch !== false && asOf === undefined && recalled.length > 1)
+            this.associations.strengthen(recalled.map((hit) => hit.record.id), 0.1, now);
         const graphExpandedHits = recalled.filter((hit) => candidates.get(hit.record.id)?.graphExpanded === true).length;
         this.lastSearchModeValue = qvec?.[0] !== undefined ? 'vector' : 'lexical';
         this.events.recalled({
@@ -6026,6 +6080,7 @@ export class LocalMemoryService                             {
         }
         for (const group of removedByScope)
             this.events.forgotten(group);
+        this.associations.forget(ids);
         this.store.scheduleFlush();
         return { removed: ids.length, ids };
     }
@@ -6597,6 +6652,7 @@ export class LocalMemoryService                             {
         if (removed > 0) {
             this.ledger.append('forget', id, located.store.scope);
             this.events.forgotten({ scope: located.store.scope, ids: [id] });
+            this.associations.forget([id]);
             this.store.scheduleFlush();
         }
         return { removed };
@@ -7092,6 +7148,8 @@ export class LocalMemoryService                             {
                 this.lastSearchRanks = new Map();
             }
             const now = Date.now();
+            if (out.length > 1)
+                this.associations.strengthen(out.map((record) => record.id), 1, now);
             for (const rec of out) {
                 if (!isRecordVisible(rec, { now }))
                     continue;
@@ -7801,6 +7859,7 @@ export class LocalMemoryService                             {
         this.store.purgeExpired(undefined, frozen);
         this.store.enforceLimit(this.cfg.maxRecordsPerScope, undefined, frozen);
         this.store.flush();
+        this.associations.flush();
         this.flushEntityIndexes();
         this.store.close();
         if (this.instanceLockAcquired) {

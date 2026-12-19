@@ -200,6 +200,19 @@ async function paraphraseScenario() {
     return summarizeRanks(ranks)
   })
 }
+async function associativePlasticityScenario() {
+  return withService(async (svc) => {
+    const a = await svc.save({ scope: 'global', kind: 'fact', content: '周一 星图 项目 使用 redis 缓存' })
+    const b = await svc.save({ scope: 'global', kind: 'fact', content: '周一 值班负责人 陈默 联系方式见值班表' })
+    const before = await svc.search({ text: '星图 redis', scopes: ['global'], topK: 5 })
+    for (let i = 0; i < 3; i += 1)
+      await svc.search({ text: '周一', scopes: ['global'], topK: 2 })
+    const after = await svc.search({ text: '星图 redis', scopes: ['global'], topK: 5 })
+    const beforeHidden = !before.some((hit) => hit.record.id === b.id)
+    const afterFound = after.some((hit) => hit.record.id === a.id) && after.some((hit) => hit.record.id === b.id)
+    return { correct: (beforeHidden ? 1 : 0) + (afterFound ? 1 : 0), checks: 2 }
+  })
+}
 
 const report = {
   name: 'cognition-v1',
@@ -212,6 +225,7 @@ const report = {
     candidateIsolation: await candidateScenario(),
     prospectiveMemory: await prospectiveScenario(),
     paraphrase: await paraphraseScenario(),
+    associativePlasticity: await associativePlasticityScenario(),
   },
 }
 report.metrics = {
@@ -223,6 +237,7 @@ report.metrics = {
   candidateAccuracy: Number((report.scenarios.candidateIsolation.correct / report.scenarios.candidateIsolation.checks).toFixed(4)),
   prospectiveAccuracy: Number((report.scenarios.prospectiveMemory.correct / report.scenarios.prospectiveMemory.checks).toFixed(4)),
   paraphraseRecallAt5: report.scenarios.paraphrase.recallAt5,
+  associativePlasticityAccuracy: Number((report.scenarios.associativePlasticity.correct / report.scenarios.associativePlasticity.checks).toFixed(4)),
 }
 
 const lines = [
@@ -237,6 +252,7 @@ const lines = [
   `| 候选隔离 | 候选不检索 / 批准后检索 | ${report.scenarios.candidateIsolation.correct}/${report.scenarios.candidateIsolation.checks} |`,
   `| 前瞻记忆 | 到期待办进入时间窗 / 远期不进入 | ${report.scenarios.prospectiveMemory.correct}/${report.scenarios.prospectiveMemory.checks} |`,
   `| 语义改写 | recall@1 / recall@5 / MRR | ${report.scenarios.paraphrase.recallAt1} / ${report.scenarios.paraphrase.recallAt5} / ${report.scenarios.paraphrase.mrr} |`,
+  `| 联想可塑性 | 学习前不联想 / 共激活后按联想召回 | ${report.scenarios.associativePlasticity.correct}/${report.scenarios.associativePlasticity.checks} |`,
   '',
 ]
 if (writePath !== undefined) {
