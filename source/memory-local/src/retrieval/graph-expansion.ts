@@ -59,12 +59,21 @@ export function buildAssociationGraph(records: readonly GraphRecord[], options: 
     const addEdge = (a: string, b: string, weight: number): void => {
         if (a === b || !(weight > 0))
             return;
-        const left = adjacency.get(a) ?? new Map<string, number>();
-        const right = adjacency.get(b) ?? new Map<string, number>();
-        left.set(b, Math.max(left.get(b) ?? 0, weight));
-        right.set(a, Math.max(right.get(a) ?? 0, weight));
-        adjacency.set(a, left);
-        adjacency.set(b, right);
+        let left = adjacency.get(a);
+        if (left === undefined) {
+            left = new Map<string, number>();
+            adjacency.set(a, left);
+        }
+        let right = adjacency.get(b);
+        if (right === undefined) {
+            right = new Map<string, number>();
+            adjacency.set(b, right);
+        }
+        const previous = left.get(b);
+        if (previous !== undefined && previous >= weight)
+            return;
+        left.set(b, weight);
+        right.set(a, weight);
     };
     const known = new Set(sorted.map((record) => record.id));
     for (const edge of options.extraEdges ?? []) {
