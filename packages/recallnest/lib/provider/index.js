@@ -1573,6 +1573,11 @@ export class LocalMemoryService                             {
         try {
             const parsed = JSON.parse(this.readSettingsText())           ;
             this.inject = mergeInjectSettings(this.inject, parsed);
+            const hooks = (parsed !== null && typeof parsed === 'object' ? parsed     
+                                
+              : {}).hooks;
+            if (hooks !== undefined)
+                this.hookCfg = resolveHookSettings({ ...this.hookCfg, ...(typeof hooks === 'object' && hooks !== null ? hooks : {}) });
         }
         catch (error) {
             console.warn(`[dsh-memory-local] 忽略损坏的注入设置 ${this.settingsPath}: ${error instanceof Error ? error.message : String(error)}`);
@@ -1583,6 +1588,7 @@ export class LocalMemoryService                             {
         return normalizeInjectSettings(this.inject, this.inject);
     }
     hookSettings()               {
+        this.maybeReloadInjectSettings();
         return { ...this.hookCfg };
     }
     updateHookSettings(patch         )               {
@@ -1839,7 +1845,16 @@ export class LocalMemoryService                             {
             this.inject = mergeInjectSettings(this.inject, patch);
             try {
                 mkdirSync(this.cfg.storeDir, { recursive: true });
-                writeFileSync(this.settingsPath, `${JSON.stringify(this.inject, null, 2)}\n`, 'utf8');
+                let current                          = {};
+                if (existsSync(this.settingsPath)) {
+                    try {
+                        const parsed = JSON.parse(this.readSettingsText())           ;
+                        if (parsed !== null && typeof parsed === 'object')
+                            current = parsed                           ;
+                    }
+                    catch (error) { noteError("source/memory-local/src/index.ts", error); }
+                }
+                writeFileSync(this.settingsPath, `${JSON.stringify({ ...current, ...this.inject }, null, 2)}\n`, 'utf8');
                 this.injectStamp = this.settingsStampNow();
             }
         catch (error) {

@@ -8,6 +8,8 @@
 - LLM 自动抽取新增每日调用上限 `extract.maxPerDay`（默认 20，可在设置页调整）
 - LLM 自动抽取逻辑独立到 `extract.ts` 的 `runExtraction`，补齐 mock 模型流的自动化测试（默认/自定义模型、候选保存、审计、每日上限、失败路径）
 - README 补充 `inject.extract.*` 配置表与 `settings.json` 热加载说明
+- 修复保存注入设置时覆盖 `settings.json` 中 `hooks` 小节的问题；外部编辑 `hooks` 也会热加载
+- 设置页「LLM 自动抽取 → 写入作用域」改为 project / global 下拉选择
 - 文档修正：测试数 1551、记忆类型 10 种、隐私口径（启用 LLM 自动抽取或远程向量端点时会调用模型服务）
 - npm：0.0.1 是早期测试构建；本版 0.0.2 同步发布到 npm（含 issue #9 预检与 W5 全部能力）
 

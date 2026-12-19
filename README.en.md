@@ -61,7 +61,7 @@ conflicts — it is not an append-only pile of text.
 | Memory kinds | **10**: fact / decision / preference / procedure / note / rule / state / profile / reflection / todo |
 | Scopes | global / project / session / custom, with per-scope grants and user approval |
 | Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
-| Verification | **1555 tests, 0 failures** (1554 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1556 tests, 0 failures** (1555 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 

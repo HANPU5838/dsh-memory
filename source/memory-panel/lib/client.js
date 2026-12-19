@@ -2757,7 +2757,7 @@ window.__ModuleLoader__.load({
                 fields: [
                     { k: 'enabled', label: '启用', type: 'bool', hint: '默认关闭；开启后每轮结束会调用一次模型。' },
                     { k: 'model', label: '模型', type: 'text', hint: '留空 = 当前接入的默认模型；也可以填 provider/model（例如 deepseek-official/deepseek-chat）。' },
-                    { k: 'scope', label: '写入作用域', type: 'text', hint: 'project = 当前工作区（没有工作区时落 global）；global = 全局。' },
+                    { k: 'scope', label: '写入作用域', type: 'select', options: [{ value: 'project', label: 'project（当前工作区）' }, { value: 'global', label: 'global（全局）' }], hint: 'project = 当前工作区（没有工作区时落 global）；global = 全局。' },
                     { k: 'maxItems', label: '每次最多候选', type: 'num', min: 1, max: 10, step: 1, hint: '每轮最多产生几条候选记忆。' },
                     { k: 'minChars', label: '最小对话字数', type: 'num', min: 100, max: 5000, step: 50, hint: '一轮对话少于这个字数就不调用模型。' },
                     { k: 'maxPerDay', label: '每日最多抽取', type: 'num', min: 1, max: 200, step: 1, hint: '当天最多调用几次提取模型（进程重启会重新计数）。' },
@@ -2792,6 +2792,12 @@ window.__ModuleLoader__.load({
                     value: value === undefined || value === null ? '' : String(value),
                     onChange: (e) => onPatch(e.target.value),
                 }));
+            }
+            if (field.type === 'select') {
+                return h('label', { className: 'setfield' }, h('span', { className: 'setfield-main' }, h('span', { className: 'setfield-label' }, field.label), field.hint ? h('span', { className: 'setfield-hint' }, field.hint) : null), h('select', {
+                    value: value === undefined || value === null ? '' : String(value),
+                    onChange: (e) => onPatch(e.target.value),
+                }, ...(field.options ?? []).map((option) => h('option', { value: option.value }, option.label))));
             }
             return h('label', { className: 'setfield' }, h('span', { className: 'setfield-main' }, h('span', { className: 'setfield-label' }, field.label), field.hint ? h('span', { className: 'setfield-hint' }, field.hint) : null), h('input', {
                 type: 'number', min: field.min, max: field.max, step: field.step,
