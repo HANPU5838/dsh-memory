@@ -29,7 +29,8 @@ class CappedMap       extends Map       {
 
 import { createSessionStateStore } from './session-state-store.js';
 import { InjectAuditStore, auditBudget, hashAuditText, sanitizeAuditTags, sanitizeAuditText,                                                     } from './audit.js';
-import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure,                      } from './signals.js';
+import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure, visibleTextContent,                      } from './signals.js';
+import { buildExtractionPrompt, EXTRACT_SYSTEM_PROMPT, parseExtraction } from './extract.js';
                                      
                       
                          
@@ -713,6 +714,128 @@ export function apply(ctx         , config                     = {}) {
         if (injectionState.digestDoneOf(sessionId))
             digester.seedDone(sessionId);
     };
+    const extractTranscripts = new Map                
+                                   
+                     
+       ();
+    const extractInFlight = new Set        ();
+    const conversationTextOf = (event         , assistant         )                     => {
+        const data = (event     
+                           
+                     )?.data     
+                       
+                                  
+              
+                              
+                     ;
+        const text = visibleTextContent(assistant ? data?.message?.content : data?.content);
+        return text === '' ? undefined : text;
+    };
+    const recordConversationText = (sessionId        , role                      , text        )       => {
+        const list = extractTranscripts.get(sessionId) ?? [];
+        list.push({ role, text: text.slice(0, 4000) });
+        let total = list.reduce((sum, item) => sum + item.text.length, 0);
+        while (list.length > 16 || total > 20000) {
+            const removed = list.shift();
+            if (removed === undefined)
+                break;
+            total -= removed.text.length;
+        }
+        extractTranscripts.set(sessionId, list);
+    };
+    const scheduleExtraction = (sessionId        , workspace                    )       => {
+        const cfg = settingsOf().extract;
+        const transcript = extractTranscripts.get(sessionId);
+        extractTranscripts.delete(sessionId);
+        if (!cfg.enabled || transcript === undefined || transcript.length === 0 || extractInFlight.has(sessionId))
+            return;
+        const body = buildExtractionPrompt(transcript);
+        if (body.length < cfg.minChars)
+            return;
+        extractInFlight.add(sessionId);
+        void (async () => {
+            try {
+                const llm = ctx.get('llm')     
+                                                                  
+                                      
+                                      
+                                  
+                                          
+                          
+                       
+                             ;
+                const memory = ctx.get('memory')                                ;
+                if (typeof llm?.stream !== 'function' || typeof memory?.save !== 'function')
+                    return;
+                let provider = '';
+                let model = '';
+                if (cfg.model !== '' && cfg.model !== 'default') {
+                    const cut = cfg.model.indexOf('/');
+                    if (cut <= 0 || cut >= cfg.model.length - 1)
+                        return;
+                    provider = cfg.model.slice(0, cut).trim();
+                    model = cfg.model.slice(cut + 1).trim();
+                }
+                else {
+                    const selection = (ctx.get('agentDefaultModel')     
+                                                  
+                                               
+                                            
+                          
+                                 )?.currentSelection?.();
+                    if (typeof selection?.provider !== 'string' || typeof selection?.model !== 'string')
+                        return;
+                    provider = selection.provider;
+                    model = selection.model;
+                }
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 60000);
+                timer.unref?.();
+                let raw = '';
+                try {
+                    for await (const chunk of llm.stream({
+                        provider,
+                        model,
+                        system: EXTRACT_SYSTEM_PROMPT,
+                        messages: [{ role: 'user', content: [{ type: 'text', text: `以下是最近几轮对话，请提取候选记忆：\n${body}` }] }],
+                        maxTokens: 800,
+                        signal: controller.signal,
+                    })) {
+                        if (chunk?.type === 'text-delta' && typeof chunk.text === 'string')
+                            raw += chunk.text;
+                        else if (chunk?.type === 'finish' && chunk.reason?.kind === 'error')
+                            return;
+                    }
+                }
+                finally {
+                    clearTimeout(timer);
+                }
+                const items = parseExtraction(raw, cfg.maxItems);
+                if (items.length === 0)
+                    return;
+                const scope = cfg.scope === 'global' || workspace === undefined ? 'global' : `project:${workspace}`;
+                for (const item of items) {
+                    try {
+                        await memory.save({
+                            scope,
+                            kind: item.kind,
+                            content: item.content,
+                            ...(item.tags.length > 0 ? { tags: item.tags } : {}),
+                            importance: item.importance,
+                            ...(item.dueAt !== undefined ? { dueAt: item.dueAt } : {}),
+                            candidate: true,
+                            source: { origin: 'auto' },
+                        });
+                    }
+                    catch (error) { noteError("source/memory-inject/src/apply.ts:extract", error); }
+                }
+            }
+            catch (error) { noteError("source/memory-inject/src/apply.ts:extract", error); }
+            finally {
+                extractInFlight.delete(sessionId);
+            }
+        })();
+    };
     const rulesDelta = new RulesDeltaInjector();
     try {
         ctx.on('session/event', (session         , event         ) => {
@@ -732,6 +855,13 @@ export function apply(ctx         , config                     = {}) {
                 if (memory)
                     attachAudit(memory);
                 attachSessionState(sessionId, workspaceOf(session));
+                if (type === 'user/message' || type === 'assistant/message') {
+                    const text = conversationTextOf(event, type === 'assistant/message');
+                    if (text !== undefined)
+                        recordConversationText(sessionId, type === 'assistant/message' ? 'assistant' : 'user', text);
+                }
+                if (type === 'turn/end')
+                    scheduleExtraction(sessionId, workspaceOf(session));
                 if (type === 'tool/call')
                     rememberMemoryToolCall(sessionId, data);
                 if (type === 'compaction/start' || type === 'compaction/end') {

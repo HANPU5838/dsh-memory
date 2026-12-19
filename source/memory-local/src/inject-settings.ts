@@ -58,6 +58,13 @@ export interface GraphSettings {
     enabled: boolean;
     weight: number;
 }
+export interface ExtractSettings {
+    enabled: boolean;
+    model: string;
+    scope: 'project' | 'global';
+    maxItems: number;
+    minChars: number;
+}
 export interface InjectSettings {
     recall: RecallSettings;
     digest: DigestSettings;
@@ -70,10 +77,12 @@ export interface InjectSettings {
     turnEnd: TurnEndSettings;
     sidebar: SidebarSettings;
     graph: GraphSettings;
+    extract: ExtractSettings;
 }
 export const DEFAULT_STATE_TTL_MS = 7 * 86400000;
 export const defaultInjectSettings: InjectSettings = {
     graph: { enabled: true, weight: 0.8 },
+    extract: { enabled: false, model: '', scope: 'project', maxItems: 3, minChars: 300 },
     recall: { enabled: true, topK: 5, tokenBudget: 500 },
     digest: { enabled: true, topK: 8, tokenBudget: 800, hintBudget: 160, hintMaxItems: 6 },
     impression: { enabled: true, chars: 120, dynamic: true },
@@ -135,6 +144,7 @@ export function normalizeInjectSettings(raw: unknown, base: InjectSettings = def
     const autoRecall = section('autoRecall');
     const turnEnd = section('turnEnd');
     const sidebar = section('sidebar');
+    const extract = section('extract');
     const legacyStateTtl = (r as {
         stateTtlMs?: unknown;
     }).stateTtlMs;
@@ -200,6 +210,13 @@ export function normalizeInjectSettings(raw: unknown, base: InjectSettings = def
             weight: clampNumber(section('graph').weight, 0.2, 1.5, base.graph.weight),
         },
         sidebar: { enabled: bool(sidebar.enabled, base.sidebar.enabled) },
+        extract: {
+            enabled: bool(extract.enabled, base.extract.enabled),
+            model: typeof extract.model === 'string' ? extract.model.trim().slice(0, 200) : base.extract.model,
+            scope: extract.scope === 'global' || (extract.scope === undefined && base.extract.scope === 'global') ? 'global' : 'project',
+            maxItems: clampInt(extract.maxItems, 1, 10, base.extract.maxItems),
+            minChars: clampInt(extract.minChars, 100, 5000, base.extract.minChars),
+        },
     };
 }
 export function mergeInjectSettings(current: InjectSettings, patch: unknown): InjectSettings {

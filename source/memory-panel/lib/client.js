@@ -2751,6 +2751,17 @@ window.__ModuleLoader__.load({
                     { k: 'weight', label: '融合权重', type: 'num', min: 0.2, max: 1.5, step: 0.05, hint: '图通道在 RRF 融合里的权重（默认 0.8）；代码/标识符型查询会在此基础上再自动降权。' },
                 ],
             },
+            {
+                key: 'extract', title: 'LLM 自动抽取',
+                desc: '每轮对话结束后用模型提炼值得长期保存的候选记忆（默认关闭）；候选进入待确认队列，批准后才生效。',
+                fields: [
+                    { k: 'enabled', label: '启用', type: 'bool', hint: '默认关闭；开启后每轮结束会调用一次模型。' },
+                    { k: 'model', label: '模型', type: 'text', hint: '留空 = 当前接入的默认模型；也可以填 provider/model（例如 deepseek-official/deepseek-chat）。' },
+                    { k: 'scope', label: '写入作用域', type: 'text', hint: 'project = 当前工作区（没有工作区时落 global）；global = 全局。' },
+                    { k: 'maxItems', label: '每次最多候选', type: 'num', min: 1, max: 10, step: 1, hint: '每轮最多产生几条候选记忆。' },
+                    { k: 'minChars', label: '最小对话字数', type: 'num', min: 100, max: 5000, step: 50, hint: '一轮对话少于这个字数就不调用模型。' },
+                ],
+            },
         ];
         function AutoRecallTagsEditor({ tags, onSave }) {
             const [text, setText] = React.useState((tags ?? []).join('\n'));
@@ -2773,6 +2784,13 @@ window.__ModuleLoader__.load({
                     title: field.hint || field.label,
                     onChange: onPatch,
                 }), h('span', { className: 'setfield-state' }, checked ? '已开启' : '已关闭')));
+            }
+            if (field.type === 'text') {
+                return h('label', { className: 'setfield' }, h('span', { className: 'setfield-main' }, h('span', { className: 'setfield-label' }, field.label), field.hint ? h('span', { className: 'setfield-hint' }, field.hint) : null), h('input', {
+                    type: 'text',
+                    value: value === undefined || value === null ? '' : String(value),
+                    onChange: (e) => onPatch(e.target.value),
+                }));
             }
             return h('label', { className: 'setfield' }, h('span', { className: 'setfield-main' }, h('span', { className: 'setfield-label' }, field.label), field.hint ? h('span', { className: 'setfield-hint' }, field.hint) : null), h('input', {
                 type: 'number', min: field.min, max: field.max, step: field.step,
