@@ -48,7 +48,7 @@ then the bge-m3 model is downloaded automatically).
 ## What it is
 
 **A memory store for your agent that does not forget, keeps itself organized, and checks its own health —
-with all data staying on your machine.**
+with all data staying on your machine by default (unless you enable LLM extraction or a remote embedding endpoint).**
 
 The agent reads and writes memories through 16 tools. On every turn the plugin retrieves the relevant
 ones, compresses them, and injects them into context. Memories have strength, decay, merge and settle
@@ -58,10 +58,10 @@ conflicts — it is not an append-only pile of text.
 | --- | --- |
 | Model tools | **16**: save / search / list / get / forget / scopes / block / hooks / core / insight / maintain / repair / link / timeline / diff / pin |
 | Retrieval channels | **4**: BM25 lexical + bge-m3 vectors + PPR graph expansion + PRF query expansion, fused with RRF, optional cross-encoder rerank |
-| Memory kinds | **9**: fact / decision / preference / procedure / note / rule / state / profile / reflection |
+| Memory kinds | **10**: fact / decision / preference / procedure / note / rule / state / profile / reflection / todo |
 | Scopes | global / project / session / custom, with per-scope grants and user approval |
 | Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
-| Verification | **1538 tests, 0 failures** (1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1551 tests, 0 failures** (1550 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 

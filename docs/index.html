@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>拾忆 · RecallNest — 给 DeepSeek Harness 的本地长期记忆</title>
-<meta name="description" content="给 DeepSeek Harness 的本地长期记忆：16 个工具、4 路召回、FSRS 衰减与巩固、显式关系图、审计链与静态加密、7 页面板。JSONL 存储，数据不出版机，零配置可用。">
+<meta name="description" content="给 DeepSeek Harness 的本地长期记忆：16 个工具、4 路召回、FSRS 衰减与巩固、显式关系图、审计链与静态加密、7 页面板。JSONL 存储，数据默认本地，零配置可用。">
 <meta property="og:title" content="DSH Memory · 本地长期记忆">
-<meta property="og:description" content="16 个工具 · 4 路召回 · 会衰减会巩固 · 审计链与静态加密 · 数据不出版机">
+<meta property="og:description" content="16 个工具 · 4 路召回 · 会衰减会巩固 · 审计链与静态加密 · 数据默认本地">
 <meta property="og:image" content="https://raw.githubusercontent.com/pu-han/recallnest/main/preview/memory-records.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="https://raw.githubusercontent.com/pu-han/recallnest/main/icon.png">
@@ -149,7 +149,7 @@
         <div class="stat"><b>16</b><span>模型工具</span></div>
         <div class="stat"><b>4</b><span>路召回通道</span></div>
         <div class="stat"><b>1M</b><span>稳态 p95 101ms</span></div>
-        <div class="stat"><b>1538</b><span>例测试 0 失败</span></div>
+        <div class="stat"><b>1551</b><span>例测试 0 失败</span></div>
         <div class="stat"><b>12</b><span>项 doctor 体检全绿</span></div>
         <div class="stat"><b>5</b><span>层 verify:all 验收</span></div>
         <div class="stat"><b>0</b><span>运行时依赖</span></div>
@@ -211,7 +211,7 @@
         <div class="card"><h3>自动整理</h3><p>近重复自动合并（0.92），冲突自动打标并裁决（0.75 起），周期巩固把同簇记忆压成一条带证据的产物。</p></div>
         <div class="card"><h3>上下文友好</h3><p>500 token 动态预算 + TextRank 抽取式摘要 + 注入前冲突消解，长记忆不靠截断，只抽原文不编造。</p></div>
         <div class="card"><h3>可解释</h3><p>每次注入的触发原因、候选、过滤、省略、预算都能在「审计」页看到；工具输出带来源标记。</p></div>
-        <div class="card"><h3>数据不出机</h3><p>JSONL + 本地向量缓存，可读可 diff 可迁移；凭据命中拒绝写入；不配向量后端时零网络请求。</p></div>
+        <div class="card"><h3>数据默认本地</h3><p>JSONL + 本地向量缓存，可读可 diff 可迁移；凭据命中拒绝写入；不启用 LLM 自动抽取和远程向量端点时不发网络请求。</p></div>
       </div>
     </div>
   </section>
