@@ -1,6 +1,6 @@
 {
   "name": "@pu-han/recallnest",
-  "version": "0.0.2",
+  "version": "0.0.1",
   "description": "DeepSeek Harness 记忆系统（单包单入口）：16 个工具 + 4 个随包技能，JSONL + 本地 bge-m3 向量 + 显式关系图 + 审计链与静态加密；100k 稳态 2–36ms、1M p95 101ms；Android/Termux、Linux、macOS、Windows。",
   "icon": "./icon.png",
   "type": "module",
@@ -83,5 +83,5 @@
     "node": ">=22.13.0"
   },
   "license": "MIT",
-  "sourceDigest": "5f4eeb98f7908ada57a72392017b95b29d3af2be6a2501a55ff1eca86b7766a6"
+  "sourceDigest": "7d75add2176e66df98d49d12bd15fd80011cf6e41cb10972b4b6794078f07f1b"
 }

@@ -1,35 +1,39 @@
 # 更新日志
 
-## 0.0.2 — 候选审计 / 设置热加载 / 抽取可观测性与限额（2026-12-19）
+## 0.0.1 — 第一版正式版（2026-12-19）
 
-- 候选记忆的批准/拒绝现在写入 ledger（save / forget）与事件总线，面板审计记录 `panel:candidate-approve` / `panel:candidate-reject`
-- `settings.json` 被外部编辑后按 mtime+size 自动热加载，不必重启 dsh web（面板保存同样即时生效）
-- LLM 自动抽取接入注入审计：新增 `extract` 通道，记录 skipped / failed / success（候选数、已保存 id）
-- LLM 自动抽取新增每日调用上限 `extract.maxPerDay`（默认 20，可在设置页调整）
-- LLM 自动抽取逻辑独立到 `extract.ts` 的 `runExtraction`，补齐 mock 模型流的自动化测试（默认/自定义模型、候选保存、审计、每日上限、失败路径）
-- README 补充 `inject.extract.*` 配置表与 `settings.json` 热加载说明
-- 修复保存注入设置时覆盖 `settings.json` 中 `hooks` 小节的问题；外部编辑 `hooks` 也会热加载
-- 设置页「LLM 自动抽取 → 写入作用域」改为 project / global 下拉选择
-- 新增 LLM 自动调参（`inject.selfTune`，默认关闭）：turn/end 时按间隔读取健康报告、审计统计、候选积压，模型只输出白名单数值参数的调整，越界夹紧、本次最多 maxChanges 项，随即调用 `updateInjectSettings` 即时生效；改动写入注入审计（新增 `tune` 通道）与面板审计（`ai-tune`）
-- 面板审计新增 `tune` 通道标签「AI 调参」；设置页新增「LLM 自动调参」分组
-- 文档修正：测试数 1551、记忆类型 10 种、隐私口径（启用 LLM 自动抽取或远程向量端点时会调用模型服务）
-- npm：0.0.1 是早期测试构建；本版 0.0.2 同步发布到 npm（含 issue #9 预检与 W5 全部能力）
+**第一版正式版**：版本基线从 3.7.3 重置为 0.0.1，旧的版本记录、GitHub Release / tag 与 npm 旧版本已删除，本文件只保留当前正式版记录。本版包含源码级重构成果与全部认知、工程改进：
 
-## 0.0.1 — 版本重置 + 源码级全量重构起步（2026-12-19）
+### 记忆与认知
+- 10 种记忆类型：fact / decision / preference / procedure / note / rule / state / profile / reflection / todo
+- 四类作用域：global / project / session / 自定义，带用途/别名、范围外清单与审批
+- 4 路召回：BM25 词法 + bge-m3 向量 + PPR 图增强多跳 + PRF 查询扩展，RRF 融合，可选 cross-encoder / LLM 重排
+- FSRS 强度、衰减、巩固、冲突裁决；双时间轴；休眠/软删/恢复
+- 前瞻记忆：`kind=todo` + `dueAt`，到期/过期在注入里优先，时间窗内待办由 `prospectiveRecords` 强制并入注入
+- 候选记忆队列：`candidate:true` 先保存但默认不检索/不注入，面板「待确认候选记忆」批准/拒绝后才生效；反思/目标候选自动进待确认
+- 候选批准/拒绝写入 ledger（save / forget）、事件总线与面板审计（`panel:candidate-approve` / `panel:candidate-reject`）
+- 核心记忆块（identity / profile / goal）与用户画像
+- 规则代码钩子：before-save（可直接拒绝）/ after-save（附注）/ before-inject（改写或 drop）
+- 凭据命中拒绝写入；`secret` 标签 AES-256-GCM 落盘；ledger 哈希链 + 面板审计哈希链
 
-- 版本号从 3.7.3 重置为 0.0.1；本次起按「全量重构 / 零死代码 / 最小注释」重新整理源码。
-- 依赖预检：本地向量运行时安装前检查 `libssl.so.3` / `libcrypto.so.3`，缺失时在下载运行时与模型之前失败并提示（Fedora `openssl3-libs`、Ubuntu/Debian `libssl3`）；冒烟测试也提前到模型下载之前（issue #9）
-- 面板「服务」页新增「检查更新」（GitHub Release，失败回退 npm registry）
-- 前瞻记忆（`kind=todo` + `dueAt`）与候选记忆待确认队列（`candidate:true` + 面板批准/拒绝）；反思候选自动进待确认
-- LLM 自动抽取（默认关闭，设置页配置，留空用当前接入模型，只产出候选）
-- 性能：图构建实体权重 Map 化、addEdge 去重写入、查询扩展邻居分词缓存
-- 工程：零引用导出门禁、架构边界门禁、产物 sourceDigest 同步门禁接入 CI
+### LLM 能力（默认关闭）
+- **LLM 自动抽取**（`inject.extract.*`，默认 `enabled:false`）：每轮结束按最小字数触发（`minChars` 默认 300），模型留空 = 当前接入的默认模型，也可填 `provider/model`；只输出 JSON 候选，进入待确认队列；支持 `scope`（project/global）、`maxItems`（默认 3）、`maxPerDay`（默认 20）；逻辑在 `extract.ts` 的 `runExtraction`，带 mock 模型流自动化测试；抽取过程写入注入审计 `extract` 通道（skipped/failed/success，含候选数与已保存 id）
+- **LLM 自动调参**（`inject.selfTune.*`，默认 `enabled:false`）：turn/end 时按 `intervalHours`（默认 24h）读取健康报告、审计统计与候选积压；模型只输出白名单 17 个数值参数的调整（recall / digest / impression / procedures / rules / autoRecall / state / extract / graph.weight 等），越界夹紧、最多 `maxChanges`（默认 5）项，随即 `updateInjectSettings` 即时生效；改动写注入审计 `tune` 通道与面板审计 `ai-tune`（含 from/to/理由/summary）
 
-## 3.7.3 — 启动期嵌入 503 重试（2026-12-16）
+### 安装与更新
+- 面板「服务」页新增「检查更新」：读取 GitHub Release，GitHub 不可达时回退 npm registry
+- 面板审计新增 `extract`「自动抽取」与 `tune`「AI 调参」通道标签
+- 设置页新增「LLM 自动抽取」与「LLM 自动调参」分组；「写入作用域」为 project / global 下拉选择
+- 外部编辑 `settings.json` 自动热加载（按 mtime+size），`hooks` 小节也热加载；保存注入设置不再覆盖 `settings.json` 里的 `hooks`
+- **issue #9**：本地向量运行时安装前检查 `libssl.so.3` / `libcrypto.so.3`，缺失时在下载运行时与模型之前失败并提示（Fedora `openssl3-libs`、Ubuntu/Debian `libssl3`）；冒烟测试提前到模型下载之前；仍依赖系统 OpenSSL 3 的运行时自带库方案未做
 
-- `source/memory-local/src/embed.ts`：EmbedClient 遇到 HTTP 503 且响应含 `Loading model`（llama-server 启动加载期）时最多重试 60 次 × 0.5s，不再把加载中判为故障/下线；新增 `embed-warmup-retry.test.ts` 覆盖。
-- 与 OpenWrite 联动：本地 bge-m3 服务启动瞬间的首次召回不再失败。
-- 此前版本要点：3.7.2 赞赏码移到 README 顶部 + 文案改轻松；3.7.1 修复外部 Embedding 端点状态（Issue #8）；3.7.0 百万级检索达标。
+### 性能与工程
+- 图构建实体权重 Map 化（微基准 −54%）、addEdge 去重写入（−12%）、查询扩展邻居分词缓存（重复查询 −96%）
+- 零引用导出门禁、架构边界门禁、产物 sourceDigest 同步门禁全部接入 CI；测试 1559 例（1558 通过 / 1 跳过 / 0 失败）
+- 版本号统一 0.0.1：README、CHANGELOG、IMPROVEMENTS、官网、架构/平台/对比文档、构建脚本、产物
+
+### npm 与说明
+- 本版为第一版正式版，npm 与 GitHub Release 的版本号均为 0.0.1；npm 上的早期测试构建（旧 0.0.0-stage / 旧 0.0.1）已删除，统一重新发布
 
 ---
 
