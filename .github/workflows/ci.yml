@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -39,6 +39,9 @@ jobs:
 
       - name: 零引用导出（check:dead）
         run: npm run check:dead
+
+      - name: 架构边界（check:boundaries）
+        run: npm run check:boundaries
 
       - name: 性能门禁（bench:gate，灾难级回归才失败）
         run: npm run bench:gate
