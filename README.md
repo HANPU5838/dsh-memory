@@ -75,7 +75,8 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 元认知 / 状态持久化 | 候选审批形成 Brier/ECE/来源可靠性校准；selfTune 变更带健康基线、健康分下降自动回滚；extract/selfTune/replay 运行状态跨重启保存 |
 | 事件图谱 | Episode→Event→Fact（`episodeId`/`eventAt`/`causes`）+ `validFrom`/`validUntil`；检索按同情景/因果补召回，`memory_save` 支持这些字段 |
 | 归纳 / 类比检索 | 重复 episode 按共享标签/类型聚类为模式，LLM 归纳出规则/流程候选；检索按 episode 标签/类型相似度跨情景类比补召回 |
-| 自动化验收 | **1588 例测试 0 失败**（1587 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 安全扫描 / 加密 | 写入侧识别提示注入、凭据与 PII（邮箱 / 手机号 / 身份证 / 银行卡 Luhn）；`secret` 标签 AES-256-GCM 落盘、读取自动解密 |
+| 自动化验收 | **1590 例测试 0 失败**（1589 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | 默认零配置：不装向量后端就退化为纯词法，不发请求；**启用 LLM 自动抽取 / 自动调参**或配置远程向量端点时才会调用对应模型服务（抽取发对话内容，自动调参发设置摘要与统计） |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 
@@ -469,7 +470,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 四层：全量测试 → 单包构建 → 面板 API 冒烟（16 接口）→ 向量后端实测（没有后端时 SKIP 不算失败）。
 失败退出码非 0，可直接当 pre-push hook / CI 步骤。
 
-当前状态（0.0.2）：**1588 例 / 1587 pass / 1 skip / 0 fail**，`verify:all` 五段全过，
+当前状态（0.0.2）：**1590 例 / 1589 pass / 1 skip / 0 fail**，`verify:all` 五段全过，
 面板 API 16/16，向量后端实测通过。
 
 ### 检索质量评测（本地、确定性、进 CI）
@@ -482,6 +483,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 | `npm run eval:real` | 真实回放：用真实库记录正文当前缀查询，度量自命中 Recall@1/@5 与 MRR；`--write` 存基线、`--baseline` 比对退化 | 真机库 33 样本 Recall@5 **100%** / MRR 1.000（`tools/eval/real-baseline.json`） |
 | `npm run eval:cognition` | 认知基准 v1：干扰/延迟/冲突/时间/候选/前瞻/语义改写/联想/惊奇/回放/元认知/事件图谱/类比/归纳；`--check` 回退才失败 | 除语义改写 recall@5 **0.3333** 外均 1/通过（基线 `tools/eval/cognition-baseline.json`） |
 | `npm run eval:llm` | 真实模型端到端：抽取（惊奇门控→候选）+ 自动调参（白名单补丁→生效）；需要 `DSH_EVAL_LLM_ENDPOINT` / `DSH_EVAL_LLM_MODEL` | 未配置端点自动 SKIP；OpenAI 兼容 mock 端点验证通过（抽取保存 1 条候选、调参 `recall.topK` 5→6） |
+| `npm run eval:security` | 写入侧安全评估：提示注入/PII/凭据检测 + `secret` 标签加密覆盖率；用例失败即 exit 1 | 注入 3/3、PII 4/4、干净文本零误报、凭据 2/2；加密 1/3 条、明文 PII 1 条、读回解密通过 |
 
 这些脚本中本地确定性项已进 CI（`eval:cognition -- --check` 为回退门禁）；`eval:llm` 无端点自动 SKIP，`eval:real` 需真实库手动运行。
 更详细的方法与口径见 [docs/verification.md](docs/verification.md)。

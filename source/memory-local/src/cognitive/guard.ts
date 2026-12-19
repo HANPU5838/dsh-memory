@@ -9,6 +9,7 @@ export const FINDING_WEIGHTS = {
     'extreme-length': 0.35,
     'hidden-characters': 0.4,
     'control-characters': 0.2,
+    'pii': 0.3,
 } as const;
 export const UNTRUSTED_ORIGINS: readonly string[] = ['auto', 'agent', 'subagent'];
 export const TRUSTED_ORIGINS: readonly string[] = ['user', 'explicit', 'tool'];
@@ -58,6 +59,48 @@ const EXTRA_CREDENTIAL_RULES: readonly CredentialRule[] = [
 ];
 const HIDDEN_CHAR_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/;
 const CONTROL_CHAR_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/;
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const PHONE_CN_RE = /(?<!\d)1[3-9]\d{9}(?!\d)/g;
+const ID_CARD_CN_RE = /(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)/g;
+const BANK_CARD_RE = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g;
+function luhnValid(digits: string): boolean {
+    let sum = 0;
+    let double = false;
+    for (let index = digits.length - 1; index >= 0; index -= 1) {
+        let value = Number(digits[index]);
+        if (!Number.isFinite(value))
+            return false;
+        if (double) {
+            value *= 2;
+            if (value > 9)
+                value -= 9;
+        }
+        sum += value;
+        double = !double;
+    }
+    return sum % 10 === 0;
+}
+function piiKinds(text: string): string[] {
+    const kinds: string[] = [];
+    EMAIL_RE.lastIndex = 0;
+    if (EMAIL_RE.test(text))
+        kinds.push('email');
+    PHONE_CN_RE.lastIndex = 0;
+    if (PHONE_CN_RE.test(text))
+        kinds.push('phone-cn');
+    ID_CARD_CN_RE.lastIndex = 0;
+    if (ID_CARD_CN_RE.test(text))
+        kinds.push('id-card-cn');
+    BANK_CARD_RE.lastIndex = 0;
+    for (const match of text.matchAll(BANK_CARD_RE)) {
+        const digits = match[0].replace(/\D/g, '');
+        if (digits.length >= 13 && digits.length <= 19 && luhnValid(digits)) {
+            kinds.push('bank-card-luhn');
+            break;
+        }
+    }
+    return kinds;
+}
 export type GuardRisk = 'low' | 'medium' | 'high';
 export interface GuardFinding {
     kind: keyof typeof FINDING_WEIGHTS;
@@ -84,6 +127,7 @@ export interface GuardResult {
     findings: GuardFinding[];
     trusted: boolean;
     origin?: string;
+    pii?: string[];
 }
 export interface QuarantineOptions {
     now?: number;
@@ -185,13 +229,27 @@ export function scanMemoryContent(content: string, options: GuardOptions = {}): 
         });
         reasons.push('包含不可见控制字符');
     }
+    const pii = piiKinds(text);
+    if (pii.length > 0) {
+        findings.push({
+            kind: 'pii',
+            detail: `疑似 PII：命中 ${pii.length} 类（${pii.join(', ')}）`,
+            weight: FINDING_WEIGHTS.pii,
+            labels: pii,
+        });
+        reasons.push(`疑似 PII（${pii.join(', ')}）`);
+    }
     let score = 0;
     for (const finding of findings)
         score += finding.weight;
     score = Math.min(1, Math.max(0, score));
     const risk = riskLevel(score, medium, high);
     const quarantined = risk === 'high' || (quarantineUntrustedInjection && injections.length > 0 && untrusted);
-    return { risk, score, reasons, quarantined, findings, trusted, ...(origin !== undefined ? { origin } : {}) };
+    return {
+        risk, score, reasons, quarantined, findings, trusted,
+        ...(origin !== undefined ? { origin } : {}),
+        ...(pii.length > 0 ? { pii } : {}),
+    };
 }
 export function quarantineRecord(store: MemoryStore, id: string, reasons: readonly string[], options: QuarantineOptions = {}): boolean {
     if (typeof id !== 'string' || id === '')
