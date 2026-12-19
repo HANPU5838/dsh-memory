@@ -2,7 +2,7 @@
 
 # 拾忆 · RecallNest
 
-**RecallNest · 拾忆 —— 给 DeepSeek Harness 的本地长期记忆：16 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出版机**
+**RecallNest · 拾忆 —— 给 DeepSeek Harness 的本地长期记忆：自研 MDK 内核 · 事件图谱 · 16 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出本机**
 
 [![version](https://img.shields.io/badge/version-v0.0.3-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
 [![ci](https://github.com/pu-han/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/pu-han/recallnest/actions/workflows/ci.yml)
@@ -17,7 +17,7 @@
 
 </div>
 
-**当前版本：v0.0.3（正式版）** · [Release](https://github.com/pu-han/recallnest/releases) · [更新日志](CHANGELOG.md)
+**当前版本：v0.0.3（自研内核版）** · [Release](https://github.com/pu-han/recallnest/releases) · [更新日志](CHANGELOG.md)
 
 > 本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
 
@@ -76,7 +76,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 事件图谱 | Episode→Event→Fact（`episodeId`/`eventAt`/`causes`）+ `validFrom`/`validUntil`；检索按同情景/因果补召回，`memory_save` 支持这些字段；LLM 抽取自动产出结构化字段，未指定时同批共享自动 episode |
 | 归纳 / 类比检索 | 重复 episode 按共享标签/类型聚类为模式，LLM 归纳出规则/流程候选；检索按 episode 标签/类型相似度跨情景类比补召回 |
 | 安全扫描 / 加密 | 写入侧识别提示注入、凭据与 PII（邮箱 / 手机号 / 身份证 / 银行卡 Luhn）；含 PII 的新写入默认自动加 `pii` 标签并 AES-256-GCM 落盘（`security.encryptPii=false` 可关）、读取自动解密；存量明文 PII 用 `npm run migrate:pii -- --store <dir> [--dry-run]` 显式迁移加密；`security.encryptAll=true` 可选全量内容加密并用 `npm run migrate:encrypt -- --store <dir> [--dry-run]` 迁移 |
-| 自动化验收 | **1600 例测试 0 失败**（1599 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 自动化验收 | **1602 例测试 0 失败**（1601 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | 默认零配置：不装向量后端就退化为纯词法，不发请求；**启用 LLM 自动抽取 / 自动调参**或配置远程向量端点时才会调用对应模型服务（抽取发对话内容，自动调参发设置摘要与统计） |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 
@@ -133,14 +133,14 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 
 补充设计：
 
-- 图增强预算自适应（0.86.0）：结果已满 topK 时**最多补 2 条**；记录数 < 4×`minRecords` 的小库
+- 图增强预算自适应：结果已满 topK 时**最多补 2 条**；记录数 < 4×`minRecords` 的小库
   **最多补 3 条、门槛 +50%、种子 ≤4**——避免小库上联想噪声稀释真命中；
 - 图增强只用**当前可见**记录建图（屏蔽/归档/过期/类型过滤全部继承），补召回候选拿合成低分，不压过真命中；
 - 边权按实体类型区分：共享路径/URL/版本号（具体对象）比共享泛标签更可信；社区检测（标签传播）给补充候
   选加**同社区限流**，避免单一热门主题刷屏；
 - 实体先做归一化：`/srv//app`、`\srv\app\`、`/srv/app/` 是同一个 path；`Deploy`=`deploy`；`v1.2.3`=`1.2.3`；
 - PRF 只在首轮候选稀疏（≤2 条）时触发，并只选 df≤3 的稀有共现词，防止扩大噪声；
-- 分词与实体提取按记录缓存（0.91.0，`updatedAt` + 内容长度失效）：1200 条库实测检索
+- 分词与实体提取按记录缓存（`updatedAt` + 内容长度失效）：1200 条库实测检索
   图关 75→31ms、图开 181→121ms；100/400 条分别约 5/13ms（图关）与 6/21ms（图开）。
 
 ### 上下文：预算 + 摘要 + 冲突消解
@@ -148,12 +148,12 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 - **动态预算**：每条记忆的字数按它和本轮最高分的相对相关度伸缩（高相关 0.55×–1.30×，低相关收紧，
   下限 48 字），总 token 预算不变；
 - **抽取式摘要（TextRank）**：长记忆不再只截开头 N 字，而是先切句、做近重复去重、算句子中心性、
-  再按查询相关性加权，最后选信息量最高的句子（只抽原文，不编造）。**0.87.0 起 L1 会话摘要
+  再按查询相关性加权，最后选信息量最高的句子（只抽原文，不编造）。**L1 会话摘要
   （新会话概览）也走同一内核**——上下文只保留一套摘要实现，不再"召回是摘要、摘要是截断"；
 - **冲突消解**：同一轮召回里互相矛盾的记忆（`conflictWith`）只保留重要度更高 → 更新的一条，
   败者不进上下文（记录保留不删，审计记为 `reason=conflict`）；
 - **可解释标记**：图增强补召回的结果带 `graphExpanded: true`，**工具输出与注入正文都会标「联想」**
-  （0.94/0.96）；注入审计能看到候选/过滤/省略/预算。
+  ；注入审计能看到候选/过滤/省略/预算。
 
 ### 生命周期：会衰减、会巩固、会遗忘
 
@@ -163,7 +163,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 - **语义合并**：写入时近重复（余弦 ≥0.92 且关键细节一致）自动合并，旧版本经 `supersedes` 保留可溯源；
 - **冲突裁决**：0.75–0.92 或数字/路径/标识符不一致先打冲突标记，再按矛盾度 + 证据 + 来源 + 时间自动裁决；
 - **周期巩固**：同作用域、高相似的活跃记忆做抽取式合并（基底 + 簇内独有要点），产物带 `consolidated`
-  语义标记并发 `memory/consolidated` 事件；冲突/退役/休眠/失效记录不参与。**0.88.0 起没有向量也能巩固**：
+  语义标记并发 `memory/consolidated` 事件；冲突/退役/休眠/失效记录不参与。**没有向量也能巩固**：
   向量缺失时用 token Dice 相似度保守聚类（`cognitive.consolidation.lexicalFallback`，默认开、
   阈值 0.8）——纯词法部署不再"永不巩固"；
 - **语义层偏好**：巩固产物在相关度接近时优先于原始记录（`retrieval.semanticLayerBoost`，默认 0.04）；
@@ -472,7 +472,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 四层：全量测试 → 单包构建 → 面板 API 冒烟（16 接口）→ 向量后端实测（没有后端时 SKIP 不算失败）。
 失败退出码非 0，可直接当 pre-push hook / CI 步骤。
 
-当前状态（0.0.3）：**1600 例 / 1599 pass / 1 skip / 0 fail**，`verify:all` 五段全过，
+当前状态（0.0.3）：**1602 例 / 1601 pass / 1 skip / 0 fail**，`verify:all` 五段全过，
 面板 API 16/16，向量后端实测通过。
 
 ### 检索质量评测（本地、确定性、进 CI）
@@ -504,7 +504,6 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 | [docs/analysis.md](docs/analysis.md) | 关系分析（关系发现/冲突/聚类/时间线）设计与证据口径 |
 | [docs/comparison.md](docs/comparison.md) | 与 Mem0 / Zep / Letta / Cognee 等记忆系统的对照 |
 | [docs/benchmark.md](docs/benchmark.md) | 检索质量基准（合成语料上的 recall/nDCG 对比）；吞吐压测见 `tools/bench/` |
-| [docs/audit-0.108.md](docs/audit-0.108.md) | 0.108.0 历史审计快照（当前状态以 CHANGELOG 为准） |
 | [CHANGELOG.md](CHANGELOG.md) | 逐版本变更记录 |
 
 实现上是一个包 + 一条 Loader entry，四个半边（provider / tools / inject / panel）组合在
@@ -515,7 +514,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 - 记忆、向量缓存、备份全部在 `<storeDir>` 下；不配置向量后端时**零网络请求**；
 - 写入时默认拒绝保存疑似凭据（API key/token/密码），可改为 `redact` 脱敏后保存；识别覆盖
   `sk-`/GitHub/AWS/Slack/Bearer/私钥、**JWT、HuggingFace、Google API、Stripe、npm、Basic-Auth 连接串、
-  Telegram bot token 与中文「密码/令牌：…」表述**（0.90.0 补齐）；
+  Telegram bot token 与中文「密码/令牌：…」表述**；
 - 范围外访问需要用户审批（会话级权限 + 审批卡），Agent 不能绕过；
 - `memory_block` 是“隐藏”不是删除；软删记录可在 30 天内恢复；
 - **长期运行有界**：审批旁路日志 `approvals.jsonl` 超过 1MB 自动轮转（保留最近 2000 行）；
@@ -525,7 +524,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 ## 常见问题
 
 **插件列表里显示包名，没有“记忆系统”？**
-确认版本 ≥ 0.11.0 且包里有 `locale/`；宿主会缓存 `exports`，更新后重启一次 DSH。
+确认插件已启用且包里有 `locale/`；宿主会缓存 `exports`，更新后重启一次 DSH。
 
 **没有自动召回？**
 检查 `inject.recall` / `autoRecall` 是否开启、当前作用域是否在召回范围；在面板「审计」里按会话看
@@ -543,11 +542,8 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 
 ## 版本与发布
 
-本仓库用 **tag + GitHub Release** 发布（不向 npm 发布）：推送 `v*` tag 后
-`.github/workflows/release.yml` 自动从 [CHANGELOG.md](CHANGELOG.md) 提取对应版本段落创建 Release。
-当前最新：**v0.0.3**（自研记忆内核版）—— 自研 MDK 四原语（激活场 v1、Hebbian 联想可塑性、惊奇门控编码、回放巩固调度、元认知控制器）、Episode→Event→Fact 事件图谱、重复经历归纳与类比检索、LLM 真实模型端到端评测、写入侧 PII/注入检测与加密评估、规模/存储评估；含熊猫娘新头像与热加载/信任边界修复。详见 [CHANGELOG.md](CHANGELOG.md)。
-v0.82.0 图增强（类型边权 + 社区限流）；v0.81.0 召回 TextRank 摘要；v0.80.0 词法 PRF；
-v0.79.0 记录卡长作用域 UI 修复。
+本仓库同时发布到 **npm 与 GitHub Release**：推送 `v*` tag 后，`.github/workflows/release.yml` 从 [CHANGELOG.md](CHANGELOG.md) 提取对应版本段落创建 GitHub Release，`.github/workflows/publish-npm.yml` 将 `@pu-han/recallnest@<version>` 发布到 npm；日常改动走分支/PR，不直推 main。
+当前最新：**v0.0.3**（自研记忆内核版）—— 自研 MDK 四原语（激活场 v1、Hebbian 联想可塑性、惊奇门控编码、回放巩固调度、元认知控制器）、Episode→Event→Fact 事件图谱、重复经历归纳与类比检索、LLM 真实模型端到端评测、写入侧 PII/注入检测与默认 PII 加密、存量迁移与可选全量加密、性能/规模/长记忆评估；含熊猫娘新头像与热加载/信任边界修复。详见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 支持这个项目
 

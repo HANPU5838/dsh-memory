@@ -28,8 +28,8 @@
 正常输出：
 
 ```
-✓ 单元 / 集成测试：1600 例 / 1599 pass / 1 skip / 0 fail
-✓ 单包构建：135 文件 / 2694.2 KiB（约 2.6 MiB）
+✓ 单元 / 集成测试：1602 例 / 1601 pass / 1 skip / 0 fail
+✓ 单包构建：135 文件 / 2694.1 KiB（约 2.6 MiB）
 ✓ 打包产物安装验证：装进去的就是能跑的
 ✓ 面板 API 冒烟：16/16 接口通过
 ✓ 向量后端实测：http://127.0.0.1:8078/health · 1024 维
@@ -69,8 +69,8 @@ npm run check:docs    # 版本 / badge / CHANGELOG / IMPROVEMENTS / architecture
 
 - `doctor` 有数据损坏时退出码 1；全新库缺 `settings.json` 视为正常。
 - `check:docs` 在 `npm test` 与 CI 中都会跑：任何一次发版漏改版本号或文档链接都会直接失败。
-- 0.91.0 起检索层按记录缓存分词/实体提取，1200 条库图关 75→31ms、图开 181→121ms（见 CHANGELOG）。
-- 0.98.0 起设置生效性有行为级回归（graph.enabled 实时生效、impression.dynamic 影响字数、设置持久化）。
+- 检索层按记录缓存分词/实体提取（`updatedAt` + 内容长度失效）；1200 条库实测图关 75→31ms、图开 181→121ms（历史测量，当前基线见 docs/scale.md）。
+- 设置生效性有行为级回归（graph.enabled 实时生效、impression.dynamic 影响字数、设置持久化）。
 
 ## 1.7 真实库全链路验收
 
@@ -81,7 +81,7 @@ npm run e2e:real -- --store /path # 指定其它库
 
 只读验收，不改线上数据：复制真实库 → 加载真实作用域 → 抽样真实内容检索 → 渲染注入块并跑
 `MemoryInjector` → 对副本跑 `doctor`。硬失败（检索/doctor）退出码 1，其余 0。
-本机实测（0.100.0）：2 个作用域 / 71 条记录 / 5 条查询 25 条命中 / 注入块 4 行 / doctor PASS。
+真实库 e2e 为只读验收：复制真实库后加载作用域、检索抽样、渲染注入块并跑 doctor，结果随库内容变化，不写死记录数。
 
 ### 1.8 偶发失败定位
 
@@ -90,7 +90,7 @@ npm run probe:flake -- 10
 ```
 
 同一套全量测试连续跑 N 轮（默认 5），逐轮列出失败用例；任何一轮失败退出码非 0。
-`verify:all` 测试失败时还会把完整输出写到 `.verify-last-tests.log`，四段（测试/构建/面板/向量）
+`verify:all` 测试失败时还会把完整输出写到 `.verify-last-tests.log`，五段（测试/构建/安装验证/面板/向量）
 分别归因，不会把测试失败误报成「构建失败」。
 
 ## 1.1 真实回放：`npm run eval:real`
@@ -119,17 +119,17 @@ npm run probe:flake -- 10
 | 导入/导出 | 设置页导出 / 导入 | 导出 JSONL 可读，导入结果有新增/跳过计数 |
 | 审计 | 审计页 | 有事件记录，导出可用 |
 | 端口冲突 | 先占用 8078 再重启插件 | 自动换到 8079，日志可见「端口 8078 被占用，自动改用 8079」 |
-| 自动安装（默认，0.63.0 恢复） | 全新环境（无运行时/模型）启动 | 自动 `pkg install`（Termux）+ 只下模型；日志在 `<installRoot>/bootstrap.log` |
+| 自动安装（默认） | 全新环境（无运行时/模型）启动 | 自动 `pkg install`（Termux）+ 只下模型；日志在 `<installRoot>/bootstrap.log` |
 | Termux 无 glibc | Termux 未装 glibc、无系统 llama-server 时点面板安装 | **改走 pkg 装系统运行时**，不下载 glibc 托管运行时（旧行为会 ENOENT 失败） |
 | 自举（默认 auto；`autoBootstrap: 'off'` 可关） | 删掉 llama-cpp 重启（Termux） | 自动 `pkg install` + 起服务；日志在 `<installRoot>/bootstrap.log` |
 | 本机端点发现 | 本机跑 Ollama 后重启 | 日志 `discovery found Ollama… adopted`，不下载任何东西 |
-| 联想标记（0.94–0.97） | 两条共享路径/URL 的记忆，查询只命中 A | 工具输出与注入正文里 B 带「联想」；审计「图增强联想（补召回）」分组列出 B |
-| 设置生效（0.98–0.99） | 面板关闭「图增强」后重复上面的查询 | 不再出现联想补召回；重新开启后恢复 |
-| 动态预算（0.98） | 面板开启/关闭「按相关度动态分配」 | 开启时高相关记忆占更多字数；关闭后每条同上限 |
-| 密钥安全（0.90） | `memory_save` 写一条含 `password: hunter2…` 或 `sk-…` 的内容 | 默认拒绝保存；`secrets.mode=redact` 时保存为 `[REDACTED:…]` |
-| UI 焦点（0.93） | Tab 键在输入框/下拉/折叠头之间移动 | 每个控件有 2px 品牌色焦点轮廓 |
-| 真实库验收（0.100） | `npm run e2e:real` | 复制真实库后全链路 PASS，线上数据不变 |
-| 文档守门（0.92） | `npm run check:docs` | 版本/badge/CHANGELOG/链接一致 → PASS |
+| 联想标记 | 两条共享路径/URL 的记忆，查询只命中 A | 工具输出与注入正文里 B 带「联想」；审计「图增强联想（补召回）」分组列出 B |
+| 设置生效 | 面板关闭「图增强」后重复上面的查询 | 不再出现联想补召回；重新开启后恢复 |
+| 动态预算 | 面板开启/关闭「按相关度动态分配」 | 开启时高相关记忆占更多字数；关闭后每条同上限 |
+| 密钥安全 | `memory_save` 写一条含 `password: hunter2…` 或 `sk-…` 的内容 | 默认拒绝保存；`secrets.mode=redact` 时保存为 `[REDACTED:…]` |
+| UI 焦点 | Tab 键在输入框/下拉/折叠头之间移动 | 每个控件有 2px 品牌色焦点轮廓 |
+| 真实库验收 | `npm run e2e:real` | 复制真实库后全链路 PASS，线上数据不变 |
+| 文档守门 | `npm run check:docs` | 版本/badge/CHANGELOG/链接一致 → PASS |
 
 ---
 
@@ -178,7 +178,7 @@ npm run release:check -- --offline # 跳过远端 tag / Release
 
 CI 里第 4 层会 `SKIP`（没有本机 llama-server），前 3 层是硬门槛。真机层（第 2 节）建议在每次发版前手工过一遍，尤其换设备 / 换平台时。
 
-## 平台与规模补充（3.7.2）
+## 平台与规模补充
 
 - 平台矩阵、加速后端与已验证设备：[`docs/platforms.md`](platforms.md)；
 - 1M 实测（高多样性合成语料、仅词法、向量关闭）：稳态 p50 59.6 ms / p95 101 ms；首次建库 ~74 s、首查 ~21 s，之后快照复用；

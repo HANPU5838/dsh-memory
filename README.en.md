@@ -2,7 +2,7 @@
 
 # RecallNest
 
-**RecallNest — local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
+**RecallNest — local long-term memory for DeepSeek Harness: self-developed MDK kernel · event graph · 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
 [![version](https://img.shields.io/badge/version-v0.0.3-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
 [![ci](https://github.com/pu-han/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/pu-han/recallnest/actions/workflows/ci.yml)
@@ -15,7 +15,7 @@
 
 </div>
 
-**Current version: v0.0.3** · [Release](https://github.com/pu-han/recallnest/releases) · [Changelog](CHANGELOG.md)
+**Current version: v0.0.3 (self-developed kernel release)** · [Release](https://github.com/pu-han/recallnest/releases) · [Changelog](CHANGELOG.md)
 
 > This project is authorized to be listed by [DSH Plugin](https://dsh-plugin.org/), and its plugin information may be displayed on that site.
 
@@ -74,7 +74,7 @@ conflicts — it is not an append-only pile of text.
 | Event graph | Episode→Event→Fact (`episodeId`/`eventAt`/`causes`) + `validFrom`/`validUntil`; retrieval expands by shared episode/causal links and `memory_save` accepts these fields; LLM extraction auto-fills structured fields and shares a default episode per extraction batch |
 | Induction / analogy | repeated episodes are clustered by shared tags/kinds into patterns and LLM-inducted into rule/procedure candidates; retrieval expands across episodes by tag/kind similarity |
 | Security scan / encryption | write-side detection of prompt injection, credentials and PII (email / phone / ID card / Luhn bank card); new writes containing PII are auto-tagged `pii` and AES-256-GCM encrypted by default (`security.encryptPii=false` opts out), with read-back decryption; legacy plaintext PII migrates explicitly via `npm run migrate:pii -- --store <dir> [--dry-run]`; optional full-content encryption via `security.encryptAll=true` with `npm run migrate:encrypt -- --store <dir> [--dry-run]` |
-| Verification | **1595 tests, 0 failures** (1599 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1595 tests, 0 failures** (1601 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 

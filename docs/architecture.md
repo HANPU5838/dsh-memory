@@ -28,7 +28,7 @@
 │  平台适配层（platform）—— 所有环境差异都在这里收敛             │
 │  · detectPlatform：Termux / $PREFIX / glibc loader / CPU 兜底  │
 │    / 可用内存（MemAvailable 与 cgroup 取小）/ TMPDIR           │
-│  · detectRuntimeEnvironment（0.59）：平台 / 发行版 / 包管理器   │
+│  · detectRuntimeEnvironment：平台 / 发行版 / 包管理器   │
 │    / 系统 llama-server —— 自举与自检的唯一依据                 │
 │  · isLinuxLike / assetPlatform：Android 与 Linux 同语义归一    │
 │  · readElfInterpFromFile：判断二进制是否需要 glibc loader 包装 │
@@ -79,11 +79,10 @@ retrieval.vector.provider
 - 记录与向量的删除一起发生（边车不会只增不减）；
 - `flush` 写盘失败只 warn、增量保留（绝不把异常抛出定时器）。
 
-## 4. 自举流程（0.58–0.63.0）
+## 4. 自举流程
 
-**默认自动执行（0.63.0 恢复）**：`autoBootstrap` 默认 `'auto'` —— 启动时自动探测本机端点、
-按平台补齐运行时与模型。0.62.4–0.63.0 曾默认 `'off'`（完全手动），因会连带关掉系统运行时
-采纳而回退。下面是自动流程：
+**默认自动执行**：`autoBootstrap` 默认 `'auto'` —— 启动时自动探测本机端点、
+按平台补齐运行时与模型（`'off'` 可完全手动）。下面是自动流程：
 
 ```
 1. 本机端点发现（endpoint-discovery.ts）
@@ -147,31 +146,30 @@ memory/consolidated      { scope, ids, from }
 
 本仓库是唯一维护源：代码、Release、Issue、安装与更新都在
 **[pu-han/recallnest](https://github.com/pu-han/recallnest)**。
-发布流程（不依赖 npm / 任何第三方仓库）：
+发布同时走 **npm 与 GitHub Release**；日常改动走分支/PR，不直推 main：
 
 ```bash
 # 1) 版本号：package.json 的 version + build 脚本的 --version + CHANGELOG/README/IMPROVEMENTS 新条目
 # 2) 构建与验收（缺一不可）
 npm run build
 npm test
-npm run verify:all        # 四段：测试 / 构建 / 面板冒烟 / 向量后端
+npm run verify:all        # 五段：测试 / 构建 / 安装验证 / 面板冒烟 / 向量后端
 npm run check:docs        # 版本/badge/CHANGELOG/链接/文档引用的命令与工具路径
-# 3) 提交、打 tag、推送；release.yml 会自动从 CHANGELOG 生成 GitHub Release
-git commit -am "release: v<新版本>"
+# 3) 发布分支合入 main 后打 tag 推送；release.yml 从 CHANGELOG 创建 GitHub Release，
+#    publish-npm.yml 将 @pu-han/recallnest@<版本> 发布到 npm（需 NPM_TOKEN + vars.NPM_PUBLISH=true）
 git tag -a v<新版本> -m "v<新版本>"
-git push origin main
 git push origin v<新版本>
-# 4) 同步本地插件并复核发布链路
-npm run release:check -- --strict
+# 4) 复核 npm/GitHub Release 可见性
+npm view @pu-han/recallnest@<新版本> version
 ```
 
-安装 / 更新端只认本仓库 spec（`github:pu-han/recallnest`）；升级走「先移除再安装」的
-热更新路径（见 README「更新到最新版」），记忆数据不受影响。
+安装 / 更新：优先 `dsh plugin --profile web add @pu-han/recallnest@<版本>`（npm）；
+也可用 GitHub tag spec。升级后重启一次 DSH，记忆数据不受影响。
 
-## 9. 图增强检索（0.65.0）
+## 9. 图增强检索
 
 词法通道只看字面重合，向量通道只看整句语义相似度 —— 两者都看不到「记忆之间共享实体」
-这层关联。0.65.0 增加了一条**图增强通道**（GraphRAG / HippoRAG 风格）：
+这层关联。系统提供了一条**图增强通道**（GraphRAG / HippoRAG 风格）：
 
 ```
 候选（词法 + 向量）
@@ -193,76 +191,39 @@ Personalized PageRank（带重启随机游走，alpha=0.85，最多 24 次幂迭
 - **有界**：实体数 ≤24/条、边 ≤24/条、迭代 ≤24 次，手机毫秒级。
 - **可关**：`retrieval.graphExpansion.enabled: false` 完全回到旧行为；参数见 README 配置示例。
 - **可观测**：`memory/recalled` 事件新增 `graphExpanded`（本次图增强进入结果的条数）。
-- **实体消歧（0.76.0）**：抽取层支持反斜杠/重复分隔符路径；图节点键经 `canonicalEntityKey()`
+- **实体消歧**：抽取层支持反斜杠/重复分隔符路径；图节点键经 `canonicalEntityKey()`
   统一 path / url / tag / version 写法，不同写法的同一实体共享节点与多跳边。
-- **语义层偏好（0.75.0）**：巩固产物（tag=consolidated）终态分乘 `1+retrieval.semanticLayerBoost`
+- **语义层偏好**：巩固产物（tag=consolidated）终态分乘 `1+retrieval.semanticLayerBoost`
   （默认 0.04），semantic 记录在与 episodic 记录相关度接近时优先。
-- **注入冲突消解（0.83.0）**：`resolveInjectionConflicts()` 在渲染前淘汰同批命中的冲突败者
+- **注入冲突消解**：`resolveInjectionConflicts()` 在渲染前淘汰同批命中的冲突败者
   （重要度→更新时间→id 确定性），败者保留不删、审计 reason=conflict。
-- **图边权与社区（0.82.0）**：边权乘实体类型因子（具体对象 > 泛标签）；`detectCommunities()`
+- **图边权与社区**：边权乘实体类型因子（具体对象 > 泛标签）；`detectCommunities()`
   标签传播划分主题社区，补充候选按社区限流（`maxPerCommunity`，默认 3）。
-- **0.0.2 第一版正式版**：嵌入客户端对 llama-server 启动期 HTTP 503「Loading model」自动重试（60 次 × 0.5s）。
-- **3.7.2 正式版**：16 工具的宿主桥接；显式时序-因果边参与图增强；抽象巩固与睡眠重放；
-  工作集与元记忆覆盖度；静态加密（AES-256-GCM）与面板审计哈希链；ledger 并发锁；
-  ANN 持久化与增量插入；真实回放评估（`npm run eval:real`）纳入回归。
-- **1.0.0 正式版**：功能收口（审计修复/多进程一致性/模板转义/账本/双时态/自举测试），
-  1327 例测试与全链路验收全绿；已知边界见 README「已知限制」。
-- **双时态检索（0.111.0）**：`memory_search` 的 `asOf` 按历史时间点回答「当时的事实」，
-  退役/有效期/软删/休眠均按时间语义过滤。
-- **模板转义 + 防篡改账本（0.110.0）**：注入渲染出口拆 `{{`；`ledger.jsonl` 前向哈希链，
-  doctor 校验（同类插件调研后的两项落地）。
-- **多进程配置一致性（0.109.0）**：可见域/屏蔽/归档按 mtime stamp 刷新；面板多字段写入失败回滚。
-- **全面审计修复（0.108.0）**：安装路径穿越/密钥字段/试跑标记、跨域 supersedes、规则防休眠、
-  before-inject N²、巩固跨域退役；备份纯手动；代码标识符分词；backlog 见 docs/audit-0.108.md。
-- **长期运行维护（0.107.0）**：审批日志超 1MB 轮转（保留 2000 行）；本地备份保留 20 份；doctor 预警。
-- **文档守门扩展（0.106.0）**：check:docs 校验文档命令/工具路径；architecture 发布流程与联想链路对齐；
-  修复 memory_block 对 memory_search 无效（工具未透传 agent）。
-- **对比文档纠偏（0.104.0）**：comparison/benchmark 对齐 0.103 能力，移除过时结论。
-- **验收稳定性（0.103.0）**：verify:all 四段独立归因、失败日志落盘、probe:flake 偶发探针。
-- **发布链路（0.102.0）**：`npm run release:check` 核对产物/包清单/tag/Release/本地插件并带 strict 模式。
-- **验收对齐（0.101.0）**：verification 真机清单与评测小节对齐 0.90+ 能力。
-- **真实库验收（0.100.0）**：`npm run e2e:real` 复制真实库跑检索/注入/doctor，不碰线上数据。
-- **评测覆盖设置（0.99.0）**：eval:tune 增加图增强开/关、印象动态/固定对比场景。
-- **设置生效性（0.98.0）**：行为级测试覆盖 graph.enabled / impression.dynamic / 设置持久化。
-- **审计联想 ID（0.97.0）**：`graphExpandedIds` 写入审计 `graph.ids`，面板单列联想补召回 ID。
-- **注入联想标记（0.96.0）**：`renderRecallBlock` 对图补召回命中标「（联想）」，与工具/审计同口径。
-- **联想端到端（0.95.0）**：真实服务→工具→渲染全链路断言「联想」标记；工具描述同步语义。
-- **工具联想标记（0.94.0）**：provider 的 `graphExpanded` 透传到 `memory_search` 输出并渲染「· 联想」。
-- **UI 焦点可见（0.93.0）**：输入控件/折叠头/链接统一 `:focus-visible`，键盘可达。
-- **文档守门（0.92.0）**：`npm run check:docs` 校验版本/badge/CHANGELOG/architecture/链接与 build 版本，
-  `npm test` 与 CI 都会跑。
-- **检索缓存（0.91.0）**：分词与实体提取按记录缓存（updatedAt/长度失效），不改打分逻辑；
-  1200 条库图关 75→31ms、图开 181→121ms。
-- **密钥检测（0.90.0）**：`secrets.ts` 规则覆盖 JWT/HF/Google/Stripe/npm/Basic-Auth/Telegram/中文凭据；
-  写入路径默认拒绝、`redact` 模式脱敏。
-- **自检（0.89.0）**：`npm run doctor` 只读体检真实库（JSONL 完整性/设置/健康度/冲突/钩子/向量/备份），
-  数据损坏返回非零退出码。
-- **无向量巩固（0.88.0）**：`clusterRecords` 支持词法兜底（Dice ≥0.8），纯词法部署也能巩固；
-  互斥事实（关键细节冲突）仍然不合并。
-- **上下文摘要统一（0.87.0）**：逐轮召回与 L1 会话摘要共用 `digestForRecall()`（TextRank 选句），
-  消除「召回是摘要、摘要是截断」的双实现。
-- **召回摘要（0.81.0）**：`summarize.ts` 对超预算正文做 TextRank 抽句（近重复去重 +
-  查询相关句强加权），只抽取原文、不编造，`eval:summarize` 守住关键句保留率。
-- **词法 PRF（0.80.0）**：`prfTokens()` 从首轮 top 文档选稀有共现词做二次 BM25；
-  只在首轮候选稀疏（≤2）时启用，扩展候选低分 + RRF 权重 0.6，避免噪声。
-- **评测与调参（0.68/0.77）**：`npm run eval:graph` 守住桥接召回；`npm run eval:tune` 单因子
-  扫描图增强与语义层参数，默认值在扫描区间内稳健（见 docs/verification.md §1.5）。
+### 0.0.3 当前能力（自研内核版）
 
-### 可解释性（0.67.0）
+- **MDK 认知内核**：激活场 v1（保持/效用/重要度/置信/联想/时间/退役分解 + 侧抑制）、Hebbian 联想可塑性（共激活/取用强化、30 天半衰期、邻接索引与持久化）、惊奇门控编码（预测误差/目标相关性/证据强度）、回放巩固调度、元认知控制器（Brier/ECE/来源可靠性；selfTune 健康基线验证/回滚）。
+- **事件图谱**：Episode→Event→Fact（`episodeId`/`eventAt`/`causes`/`validFrom`/`validUntil`），检索按同情景、因果与类比补召回；`eventGraph`/`eventTimeline` 服务方法。
+- **归约与结构**：重复 episode 按共享标签/类型聚类，LLM 归纳规则/流程候选（默认关）；LLM 抽取自动产出结构化字段（默认关）。
+- **记忆结构**：显式关系边（related/supports/contradicts/supersedes/caused_by/before/part_of）、双时态（validFrom/validUntil/asOf）、版本链、层级巩固、抽象巩固、睡眠重放、工作集、元记忆覆盖度。
+- **隐私与安全**：写入侧提示注入/凭据/PII 检测；含 PII 新写入默认 `pii` 标签 AES-256-GCM；`secret` 标签加密，`security.encryptAll` 可选全量加密；存量迁移工具；记忆信任边界（数据不是指令）。
+- **可复现评测**：`eval:cognition`、`eval:security`、`eval:scale`、`eval:latency`、`eval:longmem`、`eval:llm`（无端点自动 SKIP），以及 `eval:graph`/`eval:tune`/`eval:summarize`/`eval:real`。
+- **持久化**：JSONL 追加 + 压实、lex 快照、实体/ANN 索引、查询向量缓存、runtime-state（抽取计数/selfTune/回放/归纳间隔）。
+
+### 可解释性
 
 图增强补召回的记忆在检索结果里带 `graphExpanded: true`；注入侧汇总成 `RecallResult.graphExpanded`
 与具体 `graphExpandedIds`，写进召回审计条目的 `graph.expanded` / `graph.ids`；面板「审计」展示
 「图增强多跳：N」并单独列出「图增强联想（补召回）」的 ID。
 链路：`search() → MemoryHit.graphExpanded → injector 统计/ID → audit.graph → 面板详情 → 工具/注入「联想」标记`。
 
-### 自适应权重与评测（0.68.0）
+### 自适应权重与评测
 
 图增强的 RRF 通道权重不再是固定值：`graphWeightFactor(queryProfile)` 按查询画像返回
 0.5–1.05 的系数（代码/标识符型查询降权、自然语言提权），乘在 `retrieval.graphExpansion.weight` 上。
 `npm run eval:graph` 用合成「实体桥接」语料对比开关（桥接召回 0% → 100%、无关记录 0.00），
 作为回归参考进 CI，不对外承诺跨语料分数。
 
-## 10. 检索与存储内核（3.x）
+## 10. 检索与存储内核
 
 - **倒排索引**：`retrieval/lexical-index.ts`，每 scope 一份增量倒排 + BM25；写入时维护 postings/df/标签倒排/内容 hash，查询只扫命中文档。
 - **快照**：`<scope>.lex.json.gz`、`<scope>.entity.json.gz` 带文件 stamp + 记录数；stamp 未变直接复用，外部改动自动回退到 hash 对账。
