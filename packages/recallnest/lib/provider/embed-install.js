@@ -1,9 +1,9 @@
 import { noteError } from './errors.js';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, createReadStream, createWriteStream, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, statfsSync, symlinkSync, writeFileSync } from 'node:fs';
                                                    
-import { basename, dirname, join, resolve, sep } from 'node:path';
+import { basename, delimiter, dirname, join, resolve, sep } from 'node:path';
 import { gunzipSync, inflateRawSync } from 'node:zlib';
                                                    
 import { assetPlatform, detectPlatform, glibcLoaderFor, isLinuxLike, readElfInterpFromFile } from './platform.js';
@@ -70,7 +70,43 @@ const EXTRA_DISK_RESERVE_BYTES = 200 * 1024 * 1024;
                               
                            
                    
+                                                                              
  
+function systemHasLibrary(name        )          {
+    const directories = new Set        ();
+    for (const entry of (process.env.LD_LIBRARY_PATH ?? '').split(delimiter)) {
+        if (entry !== '')
+            directories.add(entry);
+    }
+    for (const entry of ['/usr/lib/x86_64-linux-gnu', '/usr/lib/aarch64-linux-gnu', '/usr/lib64', '/lib64', '/usr/lib', '/lib'])
+        directories.add(entry);
+    for (const directory of directories) {
+        if (existsSync(join(directory, name)))
+            return true;
+    }
+    for (const command of ['ldconfig', '/sbin/ldconfig', '/usr/sbin/ldconfig']) {
+        try {
+            const result = spawnSync(command, ['-p'], { encoding: 'utf8', timeout: 3000 });
+            if (result.status === 0 && typeof result.stdout === 'string' && result.stdout.includes(name))
+                return true;
+        }
+        catch {
+            continue;
+        }
+    }
+    return false;
+}
+export function runtimeMissingSystemLibs(platform                 , arch        , deps   
+                                   
+                                           
+  = {})           {
+    if (platform !== 'linux' || (deps.hostPlatform ?? process.platform) !== 'linux')
+        return [];
+    if (arch !== 'x64' && arch !== 'arm64')
+        return [];
+    const has = deps.hasLibrary ?? systemHasLibrary;
+    return ['libssl.so.3', 'libcrypto.so.3'].filter((name) => !has(name));
+}
                     
                  
                    
@@ -1125,6 +1161,12 @@ export class VectorInstaller {
             if (systemExe !== null) {
                 await this.installWithSystemRuntime(gen, paths, model, systemExe);
                 return;
+            }
+            const missingLibs = (this.opts.missingSystemLibs ?? runtimeMissingSystemLibs)(platform, arch);
+            if (missingLibs.length > 0) {
+                throw new Error(`运行库预检失败：当前 Linux 系统缺少 ${missingLibs.join('、')}（托管 llama.cpp 运行时需要）。` +
+                    '还没有下载运行时和模型。Ubuntu/Debian 可安装 libssl3；Fedora 可安装 openssl3-libs（OpenSSL 3 兼容库）；' +
+                    '也可以改用系统 llama-server 或关闭向量检索后重试');
             }
             this.setPhase(gen, 'preparing', `准备安装目录 ${root}`);
             ensureDir(root, '创建安装根目录');

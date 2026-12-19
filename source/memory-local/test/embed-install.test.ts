@@ -5,7 +5,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { deflateRawSync, gzipSync, inflateRawSync } from 'node:zlib';
-import { DEFAULT_PROBE_TIMEOUT_MS, MODEL_FILE_NAME, MODEL_SIZE_BYTES, VectorInstaller, detectInstalled, diskNeedBytes, extractArchive, extractArchiveReport, freeDiskBytes, installPaths, normalizeSha256, parseContentRange, pickRuntimeAsset, probeVersionDefault, runtimeAssetPattern, runtimeDownloadSources, verifyRuntimeLinks, type InstallProgress, type VersionProbe, type VersionProbeResult, } from '../src/embed-install.ts';
+import { DEFAULT_PROBE_TIMEOUT_MS, MODEL_FILE_NAME, MODEL_SIZE_BYTES, VectorInstaller, detectInstalled, diskNeedBytes, extractArchive, extractArchiveReport, freeDiskBytes, installPaths, normalizeSha256, parseContentRange, pickRuntimeAsset, probeVersionDefault, runtimeAssetPattern, runtimeDownloadSources, runtimeMissingSystemLibs, verifyRuntimeLinks, type InstallProgress, type VersionProbe, type VersionProbeResult, } from '../src/embed-install.ts';
 const TEST_PLATFORM: NodeJS.Platform = process.platform === 'android' ? 'linux' : process.platform;
 const TEST_ARCH = process.arch === 'arm64' ? 'arm64' : 'x64';
 function tempDir(prefix: string): string {
@@ -1948,4 +1948,43 @@ test('解压炸弹防护：中央目录声明尺寸远小于实际解压量 → 
     finally {
         rmSync(dir, { recursive: true, force: true });
     }
+});
+test('依赖预检：缺 libssl.so.3 时在下载任何东西之前失败，并给出发行版提示', async (t) => {
+    if (!hostSupported()) {
+        t.skip(`宿主平台 ${process.platform}-${process.arch} 不在支持列表，跳过`);
+        return;
+    }
+    const root = tempDir('dsh-install-libpreflight-');
+    try {
+        const paths = installPaths(root);
+        let fetches = 0;
+        const installer = new VectorInstaller({
+            platform: TEST_PLATFORM, arch: TEST_ARCH, root,
+            fetchImpl: (async () => {
+                fetches += 1;
+                return new Response('x');
+            }) as typeof fetch,
+            missingSystemLibs: () => ['libssl.so.3'],
+            probeVersion: fakeProbe(),
+        });
+        installer.start();
+        await waitFor(() => installer.progress.phase === 'error', '进入 error');
+        assert.match(installer.progress.message, /libssl\.so\.3/);
+        assert.match(installer.progress.message, /openssl3-libs/, 'Fedora 修复提示');
+        assert.match(installer.progress.message, /还没有下载/);
+        assert.equal(fetches, 0, '预检失败前不能发起任何下载');
+        assert.equal(existsSync(paths.model), false, '模型未下载');
+        assert.equal(existsSync(paths.exe), false, '运行时未下载/解压');
+    }
+    finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+test('依赖预检：runtimeMissingSystemLibs 只对 linux x64/arm64 生效', () => {
+    const missing = runtimeMissingSystemLibs('linux', 'x64', { hostPlatform: 'linux', hasLibrary: () => false });
+    assert.deepEqual(missing, ['libssl.so.3', 'libcrypto.so.3']);
+    assert.deepEqual(runtimeMissingSystemLibs('linux', 'x64', { hostPlatform: 'linux', hasLibrary: (name) => name === 'libssl.so.3' }), ['libcrypto.so.3']);
+    assert.deepEqual(runtimeMissingSystemLibs('linux', 'x64', { hostPlatform: 'linux', hasLibrary: () => true }), []);
+    assert.deepEqual(runtimeMissingSystemLibs('darwin', 'arm64', { hostPlatform: 'linux', hasLibrary: () => false }), []);
+    assert.deepEqual(runtimeMissingSystemLibs('linux', 'x64', { hostPlatform: 'android', hasLibrary: () => false }), [], 'Termux 不做这项预检');
 });
