@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { buildExtractionPrompt, parseExtraction, runExtraction, type ExtractionConfig, type ExtractionDailyState, type ExtractionSaveInput } from '../src/extract.ts';
 import { defaultInjectSettings, normalizeInjectSettings } from '../../memory-local/src/inject-settings.ts';
+import { LocalMemoryService } from '../../memory-local/src/index.ts';
 test('LLM 自动抽取：默认关闭，并按边界归一化配置', () => {
     assert.equal(defaultInjectSettings.extract.enabled, false);
     assert.equal(defaultInjectSettings.extract.maxPerDay, 20);
@@ -219,4 +223,61 @@ test('LLM 自动抽取：全部低于惊奇阈值时返回 surprise_gated 审计
     assert.equal(result.reasonCode, 'surprise_gated');
     assert.equal(saves.length, 0);
     assert.equal(audits.at(-1)?.reasonCode, 'surprise_gated');
+});
+
+test('LLM 自动抽取：episodeId/eventAt/validFrom/validUntil 解析、非法有效期剔除、未指定时同批共享自动 episode', async () => {
+    const saves: ExtractionSaveInput[] = [];
+    const result = await runExtraction({
+        cfg: cfg({ scope: 'global' }), transcript,
+        defaultSelection: () => ({ provider: 'p', model: 'm' }),
+        stream: () => (async function* () {
+            yield {
+                type: 'text-delta',
+                text: `[{"content":"部署窗口周六十点","kind":"fact","episodeId":"ep-deploy","eventAt":"2026-12-20T10:00:00+08:00","validFrom":"2026-12-20T00:00:00+08:00","validUntil":"2027-01-01T00:00:00+08:00"},{"content":"部署负责人林澈","kind":"fact"},{"content":"无效有效期","kind":"fact","validFrom":2000,"validUntil":1000}]`,
+            };
+        })(),
+        save: async (input) => {
+            saves.push(input);
+            return { id: `s-${saves.length}` };
+        },
+    });
+    assert.equal(result.status, 'saved');
+    assert.equal(saves.length, 3);
+    assert.equal(saves[0]?.episodeId, 'ep-deploy');
+    assert.equal(saves[0]?.eventAt, Date.parse('2026-12-20T10:00:00+08:00'));
+    assert.equal(saves[0]?.validFrom, Date.parse('2026-12-20T00:00:00+08:00'));
+    assert.equal(saves[0]?.validUntil, Date.parse('2027-01-01T00:00:00+08:00'));
+    assert.match(saves[1]?.episodeId ?? '', /^ext-[0-9a-f]{12}$/);
+    assert.equal(saves[1]?.episodeId, saves[2]?.episodeId, '同一次抽取的候选共享默认 episode');
+    assert.equal(saves[2]?.validFrom, undefined);
+    assert.equal(saves[2]?.validUntil, undefined);
+});
+test('LLM 自动抽取 → 事件图谱：自动 episode 写入后 eventTimeline 可按 episode 查询', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-extract-event-'));
+    const svc = new LocalMemoryService({
+        storeDir: dir, scopes: { global: true },
+        retrieval: { vector: { enabled: false } },
+        cognitive: { arbiter: { enabled: false } },
+    });
+    try {
+        await runExtraction({
+            cfg: cfg({ scope: 'global' }), transcript,
+            defaultSelection: () => ({ provider: 'p', model: 'm' }),
+            stream: () => (async function* () {
+                yield {
+                    type: 'text-delta',
+                    text: '[{"content":"发布事故：redis 超时","kind":"fact","episodeId":"ep-ops","eventAt":1000},{"content":"发布事故：回滚完成","kind":"fact","episodeId":"ep-ops","eventAt":2000}]',
+                };
+            })(),
+            save: (input) => svc.save(input as Parameters<LocalMemoryService['save']>[0]),
+        });
+        const timeline = svc.eventTimeline({ episodeId: 'ep-ops' });
+        assert.equal(timeline.length, 2);
+        assert.deepEqual(timeline.map((fact) => fact.content), ['发布事故：redis 超时', '发布事故：回滚完成']);
+        assert.ok(svc.eventGraph().episodes.some((episode) => episode.id === 'ep-ops' && episode.factIds.length === 2));
+    }
+    finally {
+        svc.flushSync();
+        rmSync(dir, { recursive: true, force: true });
+    }
 });

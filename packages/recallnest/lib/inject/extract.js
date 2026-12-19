@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { evaluateSurprise, goalRelevanceScore, predictionErrorFromSimilarity } from '../provider/kernel.js';
                                      
                     
@@ -7,6 +8,10 @@ import { evaluateSurprise, goalRelevanceScore, predictionErrorFromSimilarity } f
                    
                         
                       
+                       
+                     
+                       
+                        
  
 const EXTRACT_KINDS = new Set(['fact', 'decision', 'preference', 'procedure', 'note', 'rule', 'todo']);
 export const EXTRACT_SYSTEM_PROMPT = [
@@ -14,7 +19,8 @@ export const EXTRACT_SYSTEM_PROMPT = [
     '只输出一个 JSON 数组，不要输出解释或其它文字。',
     '每条形如 {"content":"一句自包含的陈述","kind":"fact|decision|preference|procedure|note|rule|todo","tags":["..."],"importance":0.5,"confidence":0.8,"evidence":"对话中的原话片段"}。',
     '只提取用户明确表达、以后可复用的事实、决策、偏好、流程、规则或待办；不要臆测。',
-    '待办可带 "dueAt": 毫秒时间戳。没有可提取的内容就输出 []。',
+    '待办可带 "dueAt": 毫秒时间戳；事件/经历可带 "episodeId"（同一次经历/事件共用）、"eventAt"（事件发生时间）、"validFrom"/"validUntil"（事实有效期）。时间用 ISO 8601（如 2026-12-20T10:00:00+08:00）或毫秒时间戳；不确定就不要填，不要编造。',
+    '没有可提取的内容就输出 []。',
 ].join('\n');
 export function buildExtractionPrompt(transcript                 
                  
@@ -23,6 +29,14 @@ export function buildExtractionPrompt(transcript
     return transcript
         .map((item) => `${item.role === 'assistant' ? '助手' : '用户'}：${item.text}`)
         .join('\n');
+}
+function parseTimeValue(value         )                     {
+    if (typeof value === 'number')
+        return Number.isFinite(value) && value > 0 ? value : undefined;
+    if (typeof value !== 'string' || value.trim() === '')
+        return undefined;
+    const parsed = Date.parse(value.trim());
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 export function parseExtraction(raw        , maxItems        )                       {
     const text = String(raw ?? '').trim();
@@ -68,6 +82,15 @@ export function parseExtraction(raw        , maxItems        )                  
         const confidence = confidenceRaw !== undefined ? Math.min(1, Math.max(0, confidenceRaw)) : undefined;
         const evidenceRaw = typeof obj.evidence === 'string' ? obj.evidence.trim().slice(0, 300) : undefined;
         const evidence = evidenceRaw !== undefined && evidenceRaw !== '' ? evidenceRaw : undefined;
+        const episodeRaw = typeof obj.episodeId === 'string' ? obj.episodeId.trim().slice(0, 120) : '';
+        const episodeId = episodeRaw !== '' ? episodeRaw : undefined;
+        const eventAt = parseTimeValue(obj.eventAt);
+        let validFrom = parseTimeValue(obj.validFrom);
+        let validUntil = parseTimeValue(obj.validUntil);
+        if (validFrom !== undefined && validUntil !== undefined && validFrom >= validUntil) {
+            validFrom = undefined;
+            validUntil = undefined;
+        }
         out.push({
             content,
             kind,
@@ -76,6 +99,10 @@ export function parseExtraction(raw        , maxItems        )                  
             ...(due !== undefined ? { dueAt: due } : {}),
             ...(confidence !== undefined ? { confidence } : {}),
             ...(evidence !== undefined ? { evidence } : {}),
+            ...(episodeId !== undefined ? { episodeId } : {}),
+            ...(eventAt !== undefined ? { eventAt } : {}),
+            ...(validFrom !== undefined ? { validFrom } : {}),
+            ...(validUntil !== undefined ? { validUntil } : {}),
         });
         if (out.length >= limit)
             break;
@@ -117,6 +144,10 @@ export function parseExtraction(raw        , maxItems        )                  
       
                         
                       
+                       
+                     
+                       
+                        
                    
                 
                          
@@ -199,6 +230,7 @@ export async function runExtraction(deps                   )
     if (!cfg.enabled || transcript.length === 0)
         return { status: 'skipped', reasonCode: 'disabled', savedIds: [] };
     const body = buildExtractionPrompt(transcript);
+    const defaultEpisodeId = `ext-${createHash('sha1').update(body).digest('hex').slice(0, 12)}`;
     if (body.length < cfg.minChars)
         return skip('short_transcript');
     if (deps.daily !== undefined) {
@@ -240,7 +272,7 @@ export async function runExtraction(deps                   )
                 model,
                 system: EXTRACT_SYSTEM_PROMPT,
                 messages: [{ role: 'user', content: [{ type: 'text', text: `以下是最近几轮对话，请提取候选记忆：\n${body}` }] }],
-                maxTokens: 800,
+                maxTokens: 1000,
                 signal: controller.signal,
             })) {
                 if (chunk?.type === 'text-delta' && typeof chunk.text === 'string')
@@ -290,6 +322,10 @@ export async function runExtraction(deps                   )
                     ...(item.dueAt !== undefined ? { dueAt: item.dueAt } : {}),
                     ...(item.confidence !== undefined ? { confidence: item.confidence } : {}),
                     ...(item.evidence !== undefined ? { evidence: item.evidence } : {}),
+                    episodeId: item.episodeId ?? defaultEpisodeId,
+                    ...(item.eventAt !== undefined ? { eventAt: item.eventAt } : {}),
+                    ...(item.validFrom !== undefined ? { validFrom: item.validFrom } : {}),
+                    ...(item.validUntil !== undefined ? { validUntil: item.validUntil } : {}),
                     trust: 'inferred',
                     encoding: {
                         surprise: decision.score,

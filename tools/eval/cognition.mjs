@@ -209,6 +209,26 @@ async function paraphraseScenario() {
 
 
 
+
+async function autoStructureScenario() {
+  return withService(async (svc) => {
+    const result = await runExtraction({
+      cfg: { enabled: true, model: 'p/m', scope: 'global', maxItems: 3, minChars: 10, maxPerDay: 20 },
+      transcript: [{ role: 'user', text: '记住：周日发布事故，先 redis 超时后回滚完成。' }],
+      stream: () => (async function* () {
+        yield { type: 'text-delta', text: '[{"content":"发布事故：redis 超时","kind":"fact","episodeId":"ep-auto","eventAt":"2026-12-20T10:00:00+08:00"},{"content":"发布事故：回滚完成","kind":"fact","episodeId":"ep-auto","eventAt":"2026-12-20T10:20:00+08:00"}]' }
+      })(),
+      save: (input) => svc.save(input),
+    })
+    const timeline = svc.eventTimeline({ episodeId: 'ep-auto' })
+    const correct = result.status === 'saved' && timeline.length === 2
+      && timeline[0].eventAt === Date.parse('2026-12-20T10:00:00+08:00')
+      && timeline[1].eventAt === Date.parse('2026-12-20T10:20:00+08:00')
+      && svc.eventGraph().episodes.some((episode) => episode.id === 'ep-auto' && episode.factIds.length === 2) ? 1 : 0
+    return { correct, checks: 1 }
+  })
+}
+
 async function analogyScenario() {
   return withService(async (svc) => {
     const a = await svc.save({ scope: 'global', kind: 'fact', content: '星图项目 redis 故障复盘', episodeId: 'ep-a', tags: ['发布', '部署'] })
@@ -351,6 +371,7 @@ const report = {
     eventGraph: await eventGraphScenario(),
     analogy: await analogyScenario(),
     induction: await inductionScenario(),
+    autoStructure: await autoStructureScenario(),
   },
 }
 report.metrics = {
@@ -369,6 +390,7 @@ report.metrics = {
   eventGraphAccuracy: Number((report.scenarios.eventGraph.correct / report.scenarios.eventGraph.checks).toFixed(4)),
   analogyAccuracy: Number((report.scenarios.analogy.correct / report.scenarios.analogy.checks).toFixed(4)),
   inductionAccuracy: Number((report.scenarios.induction.correct / report.scenarios.induction.checks).toFixed(4)),
+  autoStructureAccuracy: Number((report.scenarios.autoStructure.correct / report.scenarios.autoStructure.checks).toFixed(4)),
 }
 
 const lines = [
@@ -390,6 +412,7 @@ const lines = [
   `| 事件图谱 | 同 episode 联想补召回 / validFrom 生效边界 | ${report.scenarios.eventGraph.correct}/${report.scenarios.eventGraph.checks} |`,
   `| 类比检索 | 同标签/类型 episode 跨情景补召回 | ${report.scenarios.analogy.correct}/${report.scenarios.analogy.checks} |`,
   `| 重复经历归纳 | 重复 episode 聚类 → 规则候选带 derivedFrom/induction 标签 | ${report.scenarios.induction.correct}/${report.scenarios.induction.checks} |`,
+  `| 自动结构化抽取 | 抽取自动带 episodeId/eventAt → 事件图谱时间线可查 | ${report.scenarios.autoStructure.correct}/${report.scenarios.autoStructure.checks} |`,
   '',
 ]
 if (writePath !== undefined) {

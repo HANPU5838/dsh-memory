@@ -14,6 +14,7 @@
 
 ### 记忆结构深化
 - **事件图谱**：`cognitive/event-graph.ts` 支持 Episode→Event→Fact、因果边与时间线查询；记录新增 `episodeId`/`eventAt`/`causes`（复用 `validFrom`/`validUntil`）；检索按同 episode 与因果双向补召回；`eventGraph`/`eventTimeline` 服务方法；`memory_save` 工具新增这些参数
+- **自动结构化抽取**：`runExtraction` 支持模型输出 `episodeId/eventAt/validFrom/validUntil`（ISO 8601 或毫秒；非法有效期剔除），未指定 `episodeId` 时同一次抽取的候选自动共享 `ext-<hash>` episode，抽取候选直接进入事件图谱时间线
 - **重复经历归纳**：`cognitive/abstraction.ts` 用共享标签 Jaccard(0.7)+类型 Jaccard(0.3) 聚类重复 episode；`memory-inject/induction.ts` 的 `runInduction` 归纳规则/流程候选（默认关，`inject.induction.*`，审计通道 `induction`）
 - **类比检索**：`analogousEpisodes` 按 episode 标签/类型相似度跨情景补召回（同一 `graph.enabled` 开关下）
 
@@ -31,7 +32,7 @@
 - `eval:cognition` 认知基准 v1（干扰/延迟/冲突/时间/候选/前瞻/语义改写/联想/惊奇/回放/元认知/事件图谱/类比/归纳）接入 CI 基线门禁
 - `eval:scale` 规模/性能基准（2k/10k 记录、JSONL vs SQLite 微基准）与 `docs/scale.md` 存储演进评估；CI 冒烟
 - PPR 图增强优化：图种子收敛到 top `seedCount`、标签/实体邻域帽 200→40；2k 热查 p50 37→5.7–20ms、10k 80→55ms（本机波动区间），质量基准不回退
-- 全量测试 1590 例 / 1589 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
+- 全量测试 1592 例 / 1591 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
 
 ### 默认关闭与说明
 - LLM 自动抽取、自动调参、回放巩固、重复经历归纳默认关闭；激活场/联想/事件图谱随检索默认开启（`graph.enabled` 可关）
