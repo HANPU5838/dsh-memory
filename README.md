@@ -4,26 +4,26 @@
 
 **RecallNest · 拾忆 —— 给 DeepSeek Harness 的本地长期记忆：16 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出版机**
 
-[![version](https://img.shields.io/badge/version-v0.0.1-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
-[![ci](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml)
-[![stars](https://img.shields.io/github/stars/HANPU5838/recallnest?style=flat&color=DAA520)](https://github.com/HANPU5838/recallnest/stargazers)
-[![issues](https://img.shields.io/github/issues/HANPU5838/recallnest)](https://github.com/HANPU5838/recallnest/issues)
+[![version](https://img.shields.io/badge/version-v0.0.1-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
+[![ci](https://github.com/pu-han/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/pu-han/recallnest/actions/workflows/ci.yml)
+[![stars](https://img.shields.io/github/stars/pu-han/recallnest?style=flat&color=DAA520)](https://github.com/pu-han/recallnest/stargazers)
+[![issues](https://img.shields.io/github/issues/pu-han/recallnest)](https://github.com/pu-han/recallnest/issues)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%E2%89%A522.13-3C873A.svg)](package.json)
 
 **[安装](#快速开始) · [能力](#它为什么是真正的记忆系统) · [配置](#配置参考) · [评测](#评测与验收) · [横向对比](docs/comparison.md) · [支持](#支持这个项目) · [更新日志](CHANGELOG.md)**
 
-**中文** · [English](README.en.md) · [官网](https://hanpu5838.github.io/recallnest/)
+**中文** · [English](README.en.md) · [官网](https://pu-han.github.io/recallnest/)
 
 </div>
 
-**当前版本：v0.0.1（正式版）** · [Release](https://github.com/HANPU5838/recallnest/releases) · [更新日志](CHANGELOG.md)
+**当前版本：v0.0.1（正式版）** · [Release](https://github.com/pu-han/recallnest/releases) · [更新日志](CHANGELOG.md)
 
 > 本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/sponsor-qr.png" width="280" alt="赞赏码 · 随手支持一下">
+<img src="https://raw.githubusercontent.com/pu-han/recallnest/main/preview/sponsor-qr.png" width="280" alt="赞赏码 · 随手支持一下">
 
 **觉得好用，就随手扫一下，请作者喝杯奶茶 🧋**  
 不扫也完全没关系，点个 Star 一样是支持 🙂 随缘就好～
@@ -34,7 +34,7 @@
 ## 30 秒安装
 
 ```bash
-dsh plugin --profile web add "github:HANPU5838/recallnest#v0.0.1"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
 ```
 
 装完重启一次 `dsh web` 即生效。**零配置可用**（没有向量后端时自动退化为纯词法检索，不联网）；
@@ -45,7 +45,7 @@ dsh plugin --profile web add "github:HANPU5838/recallnest#v0.0.1"
 ---
 
 > **本仓库是 DSH 记忆系统的独立维护版，也是唯一维护源。**
-> 代码、Release、Issue、安装与更新都只认 `HANPU5838/recallnest`；包名 `@hanpu5838/recallnest`
+> 代码、Release、Issue、安装与更新都只认 `pu-han/recallnest`；包名 `@puhan5838/recallnest`
 > 是本仓库的独立包名，与上游 `@restregular/dsh-memory` 区分开，避免插件市场条目重名。
 > 原作者与 MIT 版权声明完整保留（见 [LICENSE](LICENSE) 与文末致谢）。
 
@@ -198,9 +198,9 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 - **设置**：召回/摘要/印象/策略/规则/自动召回/图增强/动态预算逐项开关，改完即存 `settings.json`；
 - **审计**：每次注入的触发原因、候选、过滤、省略、预算、投递状态，可定位到会话轨迹。
 
-![记忆列表](https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/memory-records.png)
-![知识树](https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/memory-tree.png)
-![设置](https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/memory-settings.png)
+![记忆列表](https://raw.githubusercontent.com/pu-han/recallnest/main/preview/memory-records.png)
+![知识树](https://raw.githubusercontent.com/pu-han/recallnest/main/preview/memory-tree.png)
+![设置](https://raw.githubusercontent.com/pu-han/recallnest/main/preview/memory-settings.png)
 
 ## 快速开始
 
@@ -209,21 +209,21 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 ### 安装
 
 ```bash
-dsh plugin --profile web add "github:HANPU5838/recallnest#v0.0.1"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
 ```
 
-或者用面板的插件管理器：添加 bundle → `github:HANPU5838/recallnest`。
+或者用面板的插件管理器：添加 bundle → `github:pu-han/recallnest`。
 
 ### 更新到最新版（只走本仓库）
 
 面板「服务」页底部有「检查更新」会对比本仓库最新的 Release Tag；也可以手动升级：
 
 ```bash
-dsh plugin --profile web remove @hanpu5838/recallnest
-dsh plugin --profile web add "github:HANPU5838/recallnest#v0.0.1"
+dsh plugin --profile web remove @puhan5838/recallnest
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
 ```
 
-面板插件管理器同理：先移除 `@hanpu5838/recallnest`，再安装上面的 GitHub 地址。升级不会动
+面板插件管理器同理：先移除 `@puhan5838/recallnest`，再安装上面的 GitHub 地址。升级不会动
 `~/.dsh-memory` 里的记忆数据。
 
 ### 零配置使用
@@ -533,7 +533,7 @@ v0.79.0 记录卡长作用域 UI 修复。
 
 - **原作者**：RestRegular（原始项目 [RestRegular/dsh-memory](https://github.com/RestRegular/dsh-memory)，MIT）。
   本项目在其基础上独立维护，MIT 版权与署名完整保留（[LICENSE](LICENSE)）。
-- **当前维护**：[HANPU5838/recallnest](https://github.com/HANPU5838/recallnest)。
+- **当前维护**：[pu-han/recallnest](https://github.com/pu-han/recallnest)。
 - 本机向量检索由 [llama.cpp](https://github.com/ggml-org/llama.cpp) + bge-m3 提供。
 
-MIT License © RestRegular（原始版权）与 HANPU5838（本仓库维护）
+MIT License © RestRegular（原始版权）与 pu-han（本仓库维护）

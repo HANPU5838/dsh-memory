@@ -35,8 +35,8 @@ test('面板 /update-check：读取 GitHub 最新 Release 并与当前版本比�
     globalThis.fetch = (async (input: any) => {
         calls += 1;
         const url = String(input?.url ?? input);
-        assert.match(url, /api\.github\.com\/repos\/HANPU5838\/recallnest\/releases\/latest/);
-        return new Response(JSON.stringify({ tag_name: 'v99.0.0', html_url: 'https://github.com/HANPU5838/recallnest/releases/tag/v99.0.0', published_at: '2026-12-20T00:00:00Z' }), { status: 200 });
+        assert.match(url, /api\.github\.com\/repos\/pu-han\/recallnest\/releases\/latest/);
+        return new Response(JSON.stringify({ tag_name: 'v99.0.0', html_url: 'https://github.com/pu-han/recallnest/releases/tag/v99.0.0', published_at: '2026-12-20T00:00:00Z' }), { status: 200 });
     }) as typeof fetch;
     try {
         const res = fakeRes();

@@ -15,7 +15,7 @@
 - 不需要安装任何运行时依赖；仓库没有 `node_modules` 依赖树
 
 ```bash
-git clone https://github.com/HANPU5838/recallnest.git
+git clone https://github.com/pu-han/recallnest.git
 cd dsh-memory
 node --version
 ```

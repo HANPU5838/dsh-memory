@@ -1,7 +1,7 @@
 # 架构说明（本仓库独立维护版 0.0.1）
 
 > 本文说明这套记忆插件「为什么是插件」：哪些属于宿主、哪些属于插件、平台差异放在哪里。
-> 本仓库 **[HANPU5838/recallnest](https://github.com/HANPU5838/recallnest)** 是 DSH 记忆系统的独立维护版
+> 本仓库 **[pu-han/recallnest](https://github.com/pu-han/recallnest)** 是 DSH 记忆系统的独立维护版
 > （基于原作者 RestRegular 的 MIT 代码，版权与署名保留）：平台适配层、可插拔嵌入后端、事件总线、
 > 语义认知层、检索整形（BM25/RRF/MMR/cross-encoder 重排）、记忆强度算法、健康度/冲突中心、可疑写入隔离与**智能关系分析**
 > 都在本仓库持续演进（清单见 [IMPROVEMENTS.md](../IMPROVEMENTS.md)，分析架构见 [analysis.md](analysis.md)）。
@@ -146,7 +146,7 @@ memory/consolidated      { scope, ids, from }
 ## 8. 版本与发布（本仓库为唯一源头）
 
 本仓库是唯一维护源：代码、Release、Issue、安装与更新都在
-**[HANPU5838/recallnest](https://github.com/HANPU5838/recallnest)**。
+**[pu-han/recallnest](https://github.com/pu-han/recallnest)**。
 发布流程（不依赖 npm / 任何第三方仓库）：
 
 ```bash
@@ -165,7 +165,7 @@ git push origin v<新版本>
 npm run release:check -- --strict
 ```
 
-安装 / 更新端只认本仓库 spec（`github:HANPU5838/recallnest`）；升级走「先移除再安装」的
+安装 / 更新端只认本仓库 spec（`github:pu-han/recallnest`）；升级走「先移除再安装」的
 热更新路径（见 README「更新到最新版」），记忆数据不受影响。
 
 ## 9. 图增强检索（0.65.0）

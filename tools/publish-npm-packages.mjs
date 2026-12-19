@@ -1,7 +1,7 @@
 /**
- * Publish @hanpu5838/recallnest to npm.
+ * Publish @puhan5838/recallnest to npm.
  *
- *   node tools/publish-npm-packages.mjs --scope @hanpu5838 [--version 0.5.0] [--dry-run]
+ *   node tools/publish-npm-packages.mjs --scope @puhan5838 [--version 0.5.0] [--dry-run]
  *        [--credential npm-agent-use]     # devcred 凭据名(默认 npm-agent-use)
  *        [--token-file <npmrc-or-token-file>]
  *        [--skip-checks]

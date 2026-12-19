@@ -7,9 +7,9 @@
 <meta name="description" content="给 DeepSeek Harness 的本地长期记忆：16 个工具、4 路召回、FSRS 衰减与巩固、显式关系图、审计链与静态加密、7 页面板。JSONL 存储，数据不出版机，零配置可用。">
 <meta property="og:title" content="DSH Memory · 本地长期记忆">
 <meta property="og:description" content="16 个工具 · 4 路召回 · 会衰减会巩固 · 审计链与静态加密 · 数据不出版机">
-<meta property="og:image" content="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/memory-records.png">
+<meta property="og:image" content="https://raw.githubusercontent.com/pu-han/recallnest/main/preview/memory-records.png">
 <meta property="og:type" content="website">
-<link rel="icon" href="https://raw.githubusercontent.com/HANPU5838/recallnest/main/icon.png">
+<link rel="icon" href="https://raw.githubusercontent.com/pu-han/recallnest/main/icon.png">
 <style>
   :root {
     --bg: #ffffff; --fg: #1a1d21; --muted: #5b6570; --line: #e6e9ee;
@@ -99,7 +99,7 @@
 <header class="nav">
   <div class="wrap">
     <a class="brand" href="#top">
-      <img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/icon.png" alt="">
+      <img src="https://raw.githubusercontent.com/pu-han/recallnest/main/icon.png" alt="">
       DSH Memory
     </a>
     <nav class="links">
@@ -108,9 +108,9 @@
       <a href="#compare">对比</a>
       <a href="#support">支持</a>
       <a href="#quickstart">安装</a>
-      <a href="https://github.com/HANPU5838/recallnest/blob/main/docs/comparison.md">对比</a>
-      <a href="https://github.com/HANPU5838/recallnest">GitHub</a>
-      <a href="https://github.com/HANPU5838/recallnest/releases">Release</a>
+      <a href="https://github.com/pu-han/recallnest/blob/main/docs/comparison.md">对比</a>
+      <a href="https://github.com/pu-han/recallnest">GitHub</a>
+      <a href="https://github.com/pu-han/recallnest/releases">Release</a>
     </nav>
   </div>
 </header>
@@ -133,13 +133,13 @@
       <span class="pill">MIT</span>
     </div>
     <div class="install">
-      <code id="cmd">dsh plugin --profile web add "github:HANPU5838/recallnest#main"</code>
+      <code id="cmd">dsh plugin --profile web add "github:pu-han/recallnest#main"</code>
       <button id="copy" type="button">复制</button>
     </div>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/HANPU5838/recallnest">查看仓库</a>
-      <a class="btn" href="https://github.com/HANPU5838/recallnest/releases">下载 / Release</a>
-      <a class="btn" href="https://github.com/HANPU5838/recallnest/blob/main/README.en.md">English</a>
+      <a class="btn primary" href="https://github.com/pu-han/recallnest">查看仓库</a>
+      <a class="btn" href="https://github.com/pu-han/recallnest/releases">下载 / Release</a>
+      <a class="btn" href="https://github.com/pu-han/recallnest/blob/main/README.en.md">English</a>
     </div>
   </div>
 
@@ -160,7 +160,7 @@
   <section id="new">
     <div class="wrap">
       <h2>1.13.0 新增了什么</h2>
-      <p class="sub">每一条都有源码改动 + 回归测试；完整清单见 <a href="https://github.com/HANPU5838/recallnest/blob/main/CHANGELOG.md">CHANGELOG</a>。</p>
+      <p class="sub">每一条都有源码改动 + 回归测试；完整清单见 <a href="https://github.com/pu-han/recallnest/blob/main/CHANGELOG.md">CHANGELOG</a>。</p>
       <div class="grid">
         <div class="card"><h3>五个新工具</h3><p><code>memory_repair</code> 坏行隔离 + 账本校验；<code>memory_link</code> 显式关联（含 caused_by / before / part_of 时序-因果边，参与图召回）；<code>memory_timeline</code> 变更时间线；<code>memory_diff</code> 版本链对比；<code>memory_pin</code> 钉住免淘汰。</p></div>
         <div class="card"><h3>三个新随包技能</h3><p><code>memory-curator</code>（整理去重）、<code>memory-audit</code>（排查没召回/写不进）、<code>memory-migrate</code>（换模型/换设备）。</p></div>
@@ -177,7 +177,7 @@
   <section id="compare">
     <div class="wrap">
       <h2>与市面记忆系统对照</h2>
-      <p class="sub">口径：公开 README / 文档，2026-12-12。✅ 原生支持，⚠️ 部分或需自行实现，❌ 不支持。完整对照见 <a href="https://github.com/HANPU5838/recallnest/blob/main/docs/comparison.md">comparison.md</a>。</p>
+      <p class="sub">口径：公开 README / 文档，2026-12-12。✅ 原生支持，⚠️ 部分或需自行实现，❌ 不支持。完整对照见 <a href="https://github.com/pu-han/recallnest/blob/main/docs/comparison.md">comparison.md</a>。</p>
       <table class="matrix">
         <thead>
           <tr><th>能力</th><th>本项目</th><th>Mem0</th><th>Zep/Graphiti</th><th>Letta</th><th>Hindsight</th></tr>
@@ -222,15 +222,15 @@
       <p class="sub">服务 / 记录 / 记忆图 / 关系分析 / 规则代码 / 设置 / 审计。</p>
       <div class="shots">
         <figure>
-          <img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/memory-records.png" alt="记忆记录页">
+          <img src="https://raw.githubusercontent.com/pu-han/recallnest/main/preview/memory-records.png" alt="记忆记录页">
           <figcaption>记录页：浏览、检索、编辑、导入导出</figcaption>
         </figure>
         <figure>
-          <img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/memory-tree.png" alt="记忆图">
+          <img src="https://raw.githubusercontent.com/pu-han/recallnest/main/preview/memory-tree.png" alt="记忆图">
           <figcaption>记忆图：作用域 → 类型 → 记录，含修正关系；关系网络支持换核展开</figcaption>
         </figure>
         <figure>
-          <img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/memory-settings.png" alt="记忆设置页">
+          <img src="https://raw.githubusercontent.com/pu-han/recallnest/main/preview/memory-settings.png" alt="记忆设置页">
           <figcaption>设置页：召回 / 摘要 / 注入 / 图增强逐项开关</figcaption>
         </figure>
       </div>
@@ -256,7 +256,7 @@
       <h2>30 秒安装</h2>
       <p class="sub">要求 DSH + Node ≥ 22.13。装完重启一次 <code>dsh web</code>。</p>
       <div class="install" style="margin:0 0 18px;max-width:none">
-        <code>dsh plugin --profile web add "github:HANPU5838/recallnest#main"</code>
+        <code>dsh plugin --profile web add "github:pu-han/recallnest#main"</code>
       </div>
       <table>
         <thead><tr><th>你想要的</th><th>怎么做</th></tr></thead>
@@ -275,10 +275,10 @@
     <div class="wrap">
       <h2>继续阅读</h2>
       <div class="grid">
-        <div class="card"><h3><a href="https://github.com/HANPU5838/recallnest/blob/main/docs/architecture.md">架构说明</a></h3><p>存储、检索、注入、认知层怎么划分，以及为什么这样切。</p></div>
-        <div class="card"><h3><a href="https://github.com/HANPU5838/recallnest/blob/main/docs/verification.md">验收与自检</a></h3><p>五层 verify:all、真实回放基线、真机功能清单与排障手册。</p></div>
-        <div class="card"><h3><a href="https://github.com/HANPU5838/recallnest/blob/main/docs/comparison.md">横向对比</a></h3><p>与 Mem0 / Zep / Letta / Hindsight 等逐项对照，也写明本项目的短板。</p></div>
-        <div class="card"><h3><a href="https://github.com/HANPU5838/recallnest/blob/main/CONTRIBUTING.md">参与贡献</a></h3><p>目录结构、提交前自检、发版流程；英文文档翻译长期欢迎。</p></div>
+        <div class="card"><h3><a href="https://github.com/pu-han/recallnest/blob/main/docs/architecture.md">架构说明</a></h3><p>存储、检索、注入、认知层怎么划分，以及为什么这样切。</p></div>
+        <div class="card"><h3><a href="https://github.com/pu-han/recallnest/blob/main/docs/verification.md">验收与自检</a></h3><p>五层 verify:all、真实回放基线、真机功能清单与排障手册。</p></div>
+        <div class="card"><h3><a href="https://github.com/pu-han/recallnest/blob/main/docs/comparison.md">横向对比</a></h3><p>与 Mem0 / Zep / Letta / Hindsight 等逐项对照，也写明本项目的短板。</p></div>
+        <div class="card"><h3><a href="https://github.com/pu-han/recallnest/blob/main/CONTRIBUTING.md">参与贡献</a></h3><p>目录结构、提交前自检、发版流程；英文文档翻译长期欢迎。</p></div>
       </div>
     </div>
   </section>
@@ -289,26 +289,26 @@
       <h2>觉得好用，就请作者喝杯奶茶 🧋</h2>
       <p class="sub">这个项目免费、本地、没有付费墙。觉得好用就随手扫一下，请作者喝杯奶茶；不扫也完全没关系。</p>
       <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
-        <img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/sponsor-qr.png" width="220" alt="赞赏码 · 放心支持" style="border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08)">
+        <img src="https://raw.githubusercontent.com/pu-han/recallnest/main/preview/sponsor-qr.png" width="220" alt="赞赏码 · 放心支持" style="border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08)">
         <div style="flex:1;min-width:260px">
           <p>不用想太多，扫一点是一点；不想扫就点个 Star、提个 issue，一样是支持 🙂 随缘就好～</p>
           <p style="color:var(--muted)">不扫也真的没关系——点个 Star、把项目转给同样在用 DSH 的人、提一个能复现的 issue，一样算数。</p>
-          <p><a class="btn" href="https://github.com/HANPU5838/recallnest">去 GitHub 点 Star</a> <a class="btn" href="https://github.com/HANPU5838/recallnest/issues/new">反馈 / 提 issue</a></p>
+          <p><a class="btn" href="https://github.com/pu-han/recallnest">去 GitHub 点 Star</a> <a class="btn" href="https://github.com/pu-han/recallnest/issues/new">反馈 / 提 issue</a></p>
         </div>
       </div>
     </div>
   </section>
 
-  <p style="max-width:760px;margin:0 auto 24px;color:var(--muted)">平台与设备支持：核心功能不限 CPU 架构（x86/x86_64/arm64/armv7/ppc64le/s390x…）；托管 llama-server 覆盖 Android/Termux、Linux、macOS、Windows 的 x64/arm64；Node ≥22.13。详见 <a href="https://github.com/HANPU5838/recallnest/blob/main/docs/platforms.md">docs/platforms.md</a>。</p>
+  <p style="max-width:760px;margin:0 auto 24px;color:var(--muted)">平台与设备支持：核心功能不限 CPU 架构（x86/x86_64/arm64/armv7/ppc64le/s390x…）；托管 llama-server 覆盖 Android/Termux、Linux、macOS、Windows 的 x64/arm64；Node ≥22.13。详见 <a href="https://github.com/pu-han/recallnest/blob/main/docs/platforms.md">docs/platforms.md</a>。</p>
 
 <footer>
   <div class="wrap">
-    <p>MIT License © RestRegular（原始作者）与 HANPU5838（本仓库维护）</p>
+    <p>MIT License © RestRegular（原始作者）与 pu-han（本仓库维护）</p>
     <p>
-      <a href="https://github.com/HANPU5838/recallnest">GitHub</a> ·
-      <a href="https://github.com/HANPU5838/recallnest/releases">Release</a> ·
-      <a href="https://github.com/HANPU5838/recallnest/discussions">Discussions</a> ·
-      <a href="https://github.com/HANPU5838/recallnest/issues">Issues</a>
+      <a href="https://github.com/pu-han/recallnest">GitHub</a> ·
+      <a href="https://github.com/pu-han/recallnest/releases">Release</a> ·
+      <a href="https://github.com/pu-han/recallnest/discussions">Discussions</a> ·
+      <a href="https://github.com/pu-han/recallnest/issues">Issues</a>
     </p>
   </div>
 </footer>

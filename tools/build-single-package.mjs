@@ -1,7 +1,7 @@
 /**
  * 把四个源半边打成一个 npm 包:`@scope/recallnest`(单包单入口)。
  *
- *   node tools/build-single-package.mjs --scope @hanpu5838 [--version 0.2.0]
+ *   node tools/build-single-package.mjs --scope @puhan5838 [--version 0.2.0]
  *        [--out .build/single] [--repo https://github.com/...] [--no-place]
  *        [--host-modules <dir>]     # 做真实加载验证用的宿主包目录(可选)
  *
@@ -274,7 +274,7 @@ writeJson(join(OUT, 'package.json'), {
     : {}),
   // 原作者署名：MIT 要求保留原始版权声明；维护者信息放在 contributors。
   author: 'RestRegular (original author)',
-  contributors: [{ name: 'HANPU5838', url: 'https://github.com/HANPU5838' }],
+  contributors: [{ name: 'pu-han', url: 'https://github.com/pu-han' }],
   // 作用域包默认是私有可见性,发 npm 必须显式 public —— 写进包里,`npm publish` 不加参数也不会错。
   publishConfig: { access: 'public' },
   keywords: ['dsh-category-memory', 'dsh-plugin', 'deepseek-harness', 'memory', 'bge-m3', 'embeddings', 'recall', 'panel'],
@@ -319,7 +319,7 @@ if (meta.dsh?.client?.platform !== 'web') { console.error('PACKAGE FAIL: missing
 if (meta.exports?.['./client'] !== './lib/client.js') { console.error('PACKAGE FAIL: missing exports["./client"]'); bad++ }
 // 显示名 / 描述:宿主只读包内 locale/<lang>.json,而且必须能通过 exports 解析到
 // (Node ESM 解析)。缺任何一步都**静默**回退成包名 / package.json description ——
-// 插件列表里就还是 @hanpu5838/recallnest 那一长串。
+// 插件列表里就还是 @puhan5838/recallnest 那一长串。
 for (const lang of ['en', 'zh']) {
   const file = join(OUT, 'locale', `${lang}.json`)
   if (!existsSync(file)) { console.error(`LOCALE FAIL: missing locale/${lang}.json`); bad++; continue }

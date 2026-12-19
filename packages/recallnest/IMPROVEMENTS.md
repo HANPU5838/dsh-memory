@@ -1,7 +1,7 @@
 # 本仓库的改进清单
 
 > 原作者：**RestRegular**（原始项目 [RestRegular/dsh-memory](https://github.com/RestRegular/dsh-memory)，MIT，版权与署名保留）。
-> 本项目 **[HANPU5838/recallnest](https://github.com/HANPU5838/recallnest)** 是独立维护版；安装、发布、更新**只以本仓库为准**。
+> 本项目 **[pu-han/recallnest](https://github.com/pu-han/recallnest)** 是独立维护版；安装、发布、更新**只以本仓库为准**。
 
 ## 0.0.1（当前正式版）
 

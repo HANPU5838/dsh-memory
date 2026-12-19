@@ -4,24 +4,24 @@
 
 **RecallNest — local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
-[![version](https://img.shields.io/badge/version-v0.0.1-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
-[![ci](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml)
-[![stars](https://img.shields.io/github/stars/HANPU5838/recallnest?style=flat&color=DAA520)](https://github.com/HANPU5838/recallnest/stargazers)
+[![version](https://img.shields.io/badge/version-v0.0.1-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
+[![ci](https://github.com/pu-han/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/pu-han/recallnest/actions/workflows/ci.yml)
+[![stars](https://img.shields.io/github/stars/pu-han/recallnest?style=flat&color=DAA520)](https://github.com/pu-han/recallnest/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
 
 **[Install](#install-in-30-seconds) · [Features](#why-it-is-a-real-memory-system) · [Configuration](#configuration) · [Tools](#the-sixteen-tools) · [Comparison](docs/comparison.md) · [Changelog](CHANGELOG.md)**
 
-[中文](README.md) · **English** · [Website](https://hanpu5838.github.io/recallnest/)
+[中文](README.md) · **English** · [Website](https://pu-han.github.io/recallnest/)
 
 </div>
 
-**Current version: v0.0.1** · [Release](https://github.com/HANPU5838/recallnest/releases) · [Changelog](CHANGELOG.md)
+**Current version: v0.0.1** · [Release](https://github.com/pu-han/recallnest/releases) · [Changelog](CHANGELOG.md)
 
 > This project is authorized to be listed by [DSH Plugin](https://dsh-plugin.org/), and its plugin information may be displayed on that site.
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/sponsor-qr.png" width="280" alt="Donation QR · buy the author a coffee">
+<img src="https://raw.githubusercontent.com/pu-han/recallnest/main/preview/sponsor-qr.png" width="280" alt="Donation QR · buy the author a coffee">
 
 **If it helps, scan the code and buy the author a boba tea 🧋**  
 No pressure at all — not scanning is totally fine. A Star is just as good 🙂
@@ -29,13 +29,13 @@ No pressure at all — not scanning is totally fine. A Star is just as good 🙂
 
 
 > This is the independently maintained edition of DSH Memory — the only source for code, releases,
-> issues, installs and updates. The package name `@hanpu5838/recallnest` exists to give this fork its own identity apart from the upstream `@restregular/dsh-memory`; it also satisfies the
+> issues, installs and updates. The package name `@puhan5838/recallnest` exists to give this fork its own identity apart from the upstream `@restregular/dsh-memory`; it also satisfies the
 > DSH loader entry. The original author and the MIT license are preserved in full (see [LICENSE](LICENSE)).
 
 ## Install in 30 seconds
 
 ```bash
-dsh plugin --profile web add "github:HANPU5838/recallnest#v0.0.1"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
 ```
 
 Restart `dsh web` once. It works with **zero configuration**: without a vector backend it falls back to
@@ -43,7 +43,7 @@ pure lexical retrieval and makes no network requests. For semantic retrieval, op
 "Service" → "Vector service" and run the one-click installer (on Termux: `pkg install llama-cpp`,
 then the bge-m3 model is downloaded automatically).
 
-<img src="https://raw.githubusercontent.com/HANPU5838/recallnest/main/preview/memory-records.png" width="880" alt="DSH Memory panel · records">
+<img src="https://raw.githubusercontent.com/pu-han/recallnest/main/preview/memory-records.png" width="880" alt="DSH Memory panel · records">
 
 ## What it is
 
@@ -190,7 +190,7 @@ reports use [SECURITY.md](SECURITY.md). Translation help for this English README
 - **Original author**: RestRegular — the original project is
   [RestRegular/dsh-memory](https://github.com/RestRegular/dsh-memory) (MIT). This repository is an
   independently maintained edition; the MIT copyright and attribution are preserved.
-- **Maintained by**: [HANPU5838](https://github.com/HANPU5838).
+- **Maintained by**: [pu-han](https://github.com/pu-han).
 - Local embeddings are served by [llama.cpp](https://github.com/ggml-org/llama.cpp) with bge-m3.
 
-MIT License © RestRegular (original copyright) and HANPU5838 (this repository)
+MIT License © RestRegular (original copyright) and pu-han (this repository)
