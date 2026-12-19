@@ -1,4 +1,4 @@
-import { canonicalWorkspacePath, normalizeInjectSettings, noteError,                     } from '../provider/kernel.js';
+import { canonicalWorkspacePath, evaluateTuningOutcome, normalizeInjectSettings, noteError,                     } from '../provider/kernel.js';
                                                    
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
                                                
@@ -31,7 +31,7 @@ import { createSessionStateStore } from './session-state-store.js';
 import { InjectAuditStore, auditBudget, hashAuditText, sanitizeAuditTags, sanitizeAuditText,                                                     } from './audit.js';
 import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure, visibleTextContent,                      } from './signals.js';
 import { runExtraction,                           } from './extract.js';
-import { buildTunePatch, buildTunePrompt, TUNE_SYSTEM_PROMPT } from './tune.js';
+import { buildTunePatch, buildTunePrompt, inverseTunePatch, TUNE_SYSTEM_PROMPT } from './tune.js';
 import { runReplay } from './replay.js';
                                      
                       
@@ -798,7 +798,17 @@ export function apply(ctx         , config                     = {}) {
                         return { maxSimilarity };
                     }
                     : undefined;
-                const daily                       = { dayKey: extractDayKey, count: extractDayCount };
+                let persistedExtractDaily                                  ;
+                try {
+                    const stored = memory?.readRuntimeState?.('extractDaily')     
+                                         
+                                        
+                                 ;
+                    if (typeof stored?.dayKey === 'string' && typeof stored?.count === 'number' && Number.isFinite(stored.count))
+                        persistedExtractDaily = { dayKey: stored.dayKey, count: stored.count };
+                }
+                catch { /* 未持久化时用内存状态 */ }
+                const daily                       = persistedExtractDaily ?? { dayKey: extractDayKey, count: extractDayCount };
                 const outcome = await runExtraction({
                     cfg,
                     transcript,
@@ -836,6 +846,7 @@ export function apply(ctx         , config                     = {}) {
                 });
                 extractDayKey = daily.dayKey;
                 extractDayCount = daily.count;
+                try { memory?.writeRuntimeState?.('extractDaily', daily); } catch (error) { noteError("source/memory-inject/src/apply.ts:extract", error); }
                 if (outcome.status === 'failed')
                     noteError("source/memory-inject/src/apply.ts:extract", new Error(outcome.reasonCode));
             }
@@ -852,9 +863,6 @@ export function apply(ctx         , config                     = {}) {
         const cfg = settingsOf().selfTune;
         if (!cfg.enabled || tuneInFlight)
             return;
-        const now = Date.now();
-        if (lastTuneAt > 0 && now - lastTuneAt < cfg.intervalHours * 3600000)
-            return;
         const llm = ctx.get('llm')     
                                                           
                               
@@ -867,7 +875,65 @@ export function apply(ctx         , config                     = {}) {
         const memory = ctx.get('memory')                                ;
         if (typeof llm?.stream !== 'function' || typeof memory?.updateInjectSettings !== 'function')
             return;
+        const now = Date.now();
+        let savedTune   
+                            
+                       
+                                  
+                                
+                                 
+                                 
+                               
+                                   
+                   
+                            
+                                         
+                                          
+                  
+              
+          = {};
+        try {
+            const persisted = memory.readRuntimeState?.('selfTune');
+            if (persisted !== null && typeof persisted === 'object')
+                savedTune = persisted                    ;
+        }
+        catch { /* 未持久化时用内存状态 */ }
+        const pending = savedTune.pending;
+        if (pending !== undefined && now - pending.appliedAt >= 3600000) {
+            let currentHealth   
+                               
+                                      
+              = {};
+            try {
+                const report = memory.healthReport?.()     
+                                   
+                                          
+                             ;
+                if (report !== undefined)
+                    currentHealth = { score: report.score, conflictRate: report.conflictRate };
+            }
+            catch { /* 没健康报告就不回滚 */ }
+            const outcome = evaluateTuningOutcome(
+                { ...(pending.baseline?.healthScore !== undefined ? { healthScore: pending.baseline.healthScore } : {}), ...(pending.baseline?.conflictRate !== undefined ? { conflictRate: pending.baseline.conflictRate } : {}) },
+                { ...(currentHealth.score !== undefined ? { healthScore: currentHealth.score } : {}), ...(currentHealth.conflictRate !== undefined ? { conflictRate: currentHealth.conflictRate } : {}) },
+            );
+            if (outcome.rollback) {
+                try { memory.updateInjectSettings?.(inverseTunePatch(pending.changes)); } catch (error) { noteError("source/memory-inject/src/apply.ts:tune", error); }
+                recordAudit({ kind: 'evaluation', channel: 'tune', stage: 'tune', outcome: 'success', reasonCode: 'rolled_back', sessionId });
+                try { memory.recordPanelAction?.('ai-tune-rollback', { reasons: outcome.reasons, changes: pending.changes }); } catch (error) { noteError("source/memory-inject/src/apply.ts:tune", error); }
+            }
+            else {
+                recordAudit({ kind: 'evaluation', channel: 'tune', stage: 'tune', outcome: 'success', reasonCode: 'validated', sessionId });
+                try { memory.recordPanelAction?.('ai-tune-validate', { changes: pending.changes }); } catch (error) { noteError("source/memory-inject/src/apply.ts:tune", error); }
+            }
+            delete savedTune.pending;
+            try { memory.writeRuntimeState?.('selfTune', savedTune); } catch (error) { noteError("source/memory-inject/src/apply.ts:tune", error); }
+        }
+        const persistedLastAt = typeof savedTune.lastAt === 'number' ? savedTune.lastAt : 0;
+        if (Math.max(lastTuneAt, persistedLastAt) > 0 && now - Math.max(lastTuneAt, persistedLastAt) < cfg.intervalHours * 3600000)
+            return;
         lastTuneAt = now;
+        try { memory.writeRuntimeState?.('selfTune', { ...savedTune, lastAt: now }); } catch (error) { noteError("source/memory-inject/src/apply.ts:tune", error); }
         tuneInFlight = true;
         void (async () => {
             const auditTune = (outcome                                  , reasonCode        )       => {
@@ -955,6 +1021,14 @@ export function apply(ctx         , config                     = {}) {
                     health,
                     pendingCandidates,
                     audit: { stats: audit.stats(), channelOutcomes, skipReasons },
+                    metacognition: (() => {
+                        try {
+                            return memory.metacognitionReport?.();
+                        }
+                        catch {
+                            return undefined;
+                        }
+                    })(),
                     maxChanges: cfg.maxChanges,
                 };
                 const controller = new AbortController();
@@ -987,12 +1061,24 @@ export function apply(ctx         , config                     = {}) {
                     return;
                 }
                 if (result.changes.length === 0) {
+                    try { memory.writeRuntimeState?.('selfTune', { lastAt: now }); } catch (error) { noteError("source/memory-inject/src/apply.ts:tune", error); }
                     auditTune('success', 'no_change');
                     return;
                 }
                 memory.updateInjectSettings(result.patch);
                 try {
                     memory.recordPanelAction?.('ai-tune', { changes: result.changes, summary: result.summary, rejected: result.rejected });
+                }
+                catch (error) { noteError("source/memory-inject/src/apply.ts:tune", error); }
+                try {
+                    memory.writeRuntimeState?.('selfTune', {
+                        lastAt: now,
+                        pending: {
+                            appliedAt: now,
+                            changes: result.changes,
+                            ...(typeof health?.score === 'number' ? { baseline: { healthScore: health.score } } : {}),
+                        },
+                    });
                 }
                 catch (error) { noteError("source/memory-inject/src/apply.ts:tune", error); }
                 auditTune('success', 'applied');
@@ -1013,9 +1099,6 @@ export function apply(ctx         , config                     = {}) {
         const cfg = settingsOf().replay;
         if (!cfg.enabled || replayInFlight)
             return;
-        const now = Date.now();
-        if (lastReplayAt > 0 && now - lastReplayAt < cfg.intervalHours * 3600000)
-            return;
         const llm = ctx.get('llm')     
                                                           
                               
@@ -1028,7 +1111,20 @@ export function apply(ctx         , config                     = {}) {
         const memory = ctx.get('memory')                                ;
         if (typeof llm?.stream !== 'function' || typeof memory?.save !== 'function' || typeof memory?.list !== 'function')
             return;
+        const now = Date.now();
+        let persistedReplayAt = 0;
+        try {
+            const stored = memory.readRuntimeState?.('replay')     
+                                 
+                         ;
+            if (typeof stored?.lastAt === 'number' && Number.isFinite(stored.lastAt))
+                persistedReplayAt = stored.lastAt;
+        }
+        catch { /* ignore */ }
+        if (Math.max(lastReplayAt, persistedReplayAt) > 0 && now - Math.max(lastReplayAt, persistedReplayAt) < cfg.intervalHours * 3600000)
+            return;
         lastReplayAt = now;
+        try { memory.writeRuntimeState?.('replay', { lastAt: now }); } catch (error) { noteError("source/memory-inject/src/apply.ts:replay", error); }
         replayInFlight = true;
         void (async () => {
             try {

@@ -31,6 +31,7 @@ import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.ts';
 import { explainCandidate } from './retrieval/rank.ts';
 import { activationFieldSelect, type ActivationBreakdown, type ActivationInput } from './cognitive/activation-field.ts';
 import { AssociationStore } from './cognitive/association-store.ts';
+import { calibrationReport, type CalibrationReport, type MetacognitionSample } from './cognitive/metacognition.ts';
 import { EntityIndex } from './retrieval/entity-index.ts';
 import { acquireInstanceLock, releaseInstanceLock } from './instance-lock.ts';
 import { inferMemoryType, parseMemoryType, typeIntentBoost, type MemoryType } from './cognitive/memory-type.ts';
@@ -1472,6 +1473,9 @@ export class LocalMemoryService implements MemoryServiceApi {
     private injectStamp = '';
     private injectBase: InjectSettings;
     private hookBaseCfg: HookSettings;
+    private metacognitionSamples: MetacognitionSample[] = [];
+    private metacognitionLoaded = false;
+    private runtimeStateCache: Record<string, unknown> | null = null;
     constructor(config: MemoryLocalConfig = {}) {
         this.cfg = resolveConfig(config);
         this.associations = new AssociationStore(join(this.cfg.storeDir, 'associations.json'));
@@ -6629,6 +6633,109 @@ export class LocalMemoryService implements MemoryServiceApi {
         out.sort((a, b) => b.updatedAt - a.updatedAt);
         return out;
     }
+    private ensureMetacognitionLoaded(): void {
+        if (this.metacognitionLoaded)
+            return;
+        this.metacognitionLoaded = true;
+        const file = join(this.cfg.storeDir, 'metacognition.json');
+        try {
+            if (!existsSync(file))
+                return;
+            const parsed = JSON.parse(readFileSync(file, 'utf8')) as {
+                samples?: unknown;
+            };
+            if (!Array.isArray(parsed.samples))
+                return;
+            this.metacognitionSamples = parsed.samples
+                .filter((sample): sample is MetacognitionSample => sample !== null && typeof sample === 'object'
+                    && typeof (sample as {
+                        confidence?: unknown;
+                    }).confidence === 'number'
+                    && typeof (sample as {
+                        correct?: unknown;
+                    }).correct === 'boolean')
+                .slice(-2000)
+                .map((sample) => ({
+                    confidence: sample.confidence,
+                    correct: sample.correct,
+                    source: typeof sample.source === 'string' ? sample.source : 'unknown',
+                    ...(typeof sample.at === 'number' ? { at: sample.at } : {}),
+                }));
+        }
+        catch {
+            this.metacognitionSamples = [];
+        }
+    }
+    private recordCandidateOutcome(record: MemoryRecord, accepted: boolean): void {
+        this.ensureMetacognitionLoaded();
+        const confidence = typeof (record as {
+            confidence?: unknown;
+        }).confidence === 'number' && Number.isFinite((record as {
+            confidence?: unknown;
+        }).confidence)
+            ? Number((record as {
+                    confidence?: unknown;
+                }).confidence)
+            : 0.5;
+        const trust = (record as {
+            trust?: unknown;
+        }).trust;
+        const source = typeof trust === 'string' && trust.trim() !== ''
+            ? trust.trim()
+            : typeof record.source?.origin === 'string' ? record.source.origin : 'unknown';
+        this.metacognitionSamples.push({
+            confidence: Math.min(1, Math.max(0, confidence)),
+            correct: accepted,
+            source,
+            at: Date.now(),
+        });
+        if (this.metacognitionSamples.length > 2000)
+            this.metacognitionSamples = this.metacognitionSamples.slice(-2000);
+        try {
+            mkdirSync(this.cfg.storeDir, { recursive: true });
+            const file = join(this.cfg.storeDir, 'metacognition.json');
+            const tmp = `${file}.${process.pid}.tmp`;
+            writeFileSync(tmp, `${JSON.stringify({ version: 1, samples: this.metacognitionSamples }, null, 2)}\n`, 'utf8');
+            renameSync(tmp, file);
+        }
+        catch (error) { noteError('source/memory-local/src/index.ts:metacognition', error); }
+    }
+    metacognitionReport(): CalibrationReport {
+        this.ensureMetacognitionLoaded();
+        return calibrationReport(this.metacognitionSamples);
+    }
+    readRuntimeState(key: string): unknown {
+        if (this.runtimeStateCache === null) {
+            this.runtimeStateCache = {};
+            try {
+                const file = join(this.cfg.storeDir, 'runtime-state.json');
+                if (existsSync(file)) {
+                    const parsed = JSON.parse(readFileSync(file, 'utf8')) as unknown;
+                    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed))
+                        this.runtimeStateCache = parsed as Record<string, unknown>;
+                }
+            }
+            catch {
+                this.runtimeStateCache = {};
+            }
+        }
+        return this.runtimeStateCache[key];
+    }
+    writeRuntimeState(key: string, value: unknown): void {
+        this.readRuntimeState('');
+        if (value === undefined)
+            delete this.runtimeStateCache![key];
+        else
+            this.runtimeStateCache![key] = value;
+        try {
+            mkdirSync(this.cfg.storeDir, { recursive: true });
+            const file = join(this.cfg.storeDir, 'runtime-state.json');
+            const tmp = `${file}.${process.pid}.tmp`;
+            writeFileSync(tmp, `${JSON.stringify(this.runtimeStateCache, null, 2)}\n`, 'utf8');
+            renameSync(tmp, file);
+        }
+        catch (error) { noteError('source/memory-local/src/index.ts:runtime-state', error); }
+    }
     approveCandidate(id: string): MemoryRecord | undefined {
         const located = this.store.scopeOf(id);
         if (located === undefined || (located.record as MemoryRecord & { candidate?: unknown }).candidate !== true)
@@ -6637,6 +6744,7 @@ export class LocalMemoryService implements MemoryServiceApi {
         if (target === undefined)
             return undefined;
         delete (target as MemoryRecord & { candidate?: boolean }).candidate;
+        this.recordCandidateOutcome(target, true);
         target.updatedAt = Date.now();
         located.store.insert(target);
         this.store.scheduleFlush();
@@ -6650,6 +6758,7 @@ export class LocalMemoryService implements MemoryServiceApi {
             return { removed: 0 };
         const removed = located.store.remove(id) ? 1 : 0;
         if (removed > 0) {
+            this.recordCandidateOutcome(located.record, false);
             this.ledger.append('forget', id, located.store.scope);
             this.events.forgotten({ scope: located.store.scope, ids: [id] });
             this.associations.forget([id]);

@@ -8,5 +8,7 @@ export { evaluateSurprise, goalRelevanceScore, predictionErrorFromSimilarity,   
 
 export { replayPriority, selectReplayBatch, DEFAULT_REPLAY_WEIGHTS,                                                                     } from './cognitive/replay-scheduler.js';
 
+export { calibrationReport, evaluateTuningOutcome,                                                                                                                      } from './cognitive/metacognition.js';
+
 
 //# sourceURL=source/memory-local/src/kernel.ts

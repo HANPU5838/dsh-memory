@@ -7,3 +7,5 @@ export { estimateCoverage } from './retrieval/metamemory.ts';
 export { evaluateSurprise, goalRelevanceScore, predictionErrorFromSimilarity, type SurpriseDecision, type SurpriseInput } from './cognitive/surprise-gate.ts';
 
 export { replayPriority, selectReplayBatch, DEFAULT_REPLAY_WEIGHTS, type ReplayPriorityBreakdown, type ReplayRecord, type ReplayWeights } from './cognitive/replay-scheduler.ts';
+
+export { calibrationReport, evaluateTuningOutcome, type CalibrationReport, type MetacognitionSample, type SourceCalibration, type TuningObservation, type TuningOutcome } from './cognitive/metacognition.ts';

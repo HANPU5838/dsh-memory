@@ -136,6 +136,21 @@ export function buildTunePatch(settings                         , raw        , m
     }
     return { ok: true, patch, changes, summary, rejected };
 }
+export function inverseTunePatch(changes                       )                                          {
+    const patch                                          = {};
+    for (const change of changes) {
+        const to = clampTuneValue(change.path, change.from);
+        if (to === undefined)
+            continue;
+        const [section, key] = change.path.split('.');
+        if (section === undefined || key === undefined)
+            continue;
+        const current = patch[section] ?? {};
+        current[key] = to;
+        patch[section] = current;
+    }
+    return patch;
+}
 
 
 //# sourceURL=source/memory-inject/src/tune.ts

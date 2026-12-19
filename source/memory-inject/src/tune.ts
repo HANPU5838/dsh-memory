@@ -136,3 +136,18 @@ export function buildTunePatch(settings: Record<string, unknown>, raw: string, m
     }
     return { ok: true, patch, changes, summary, rejected };
 }
+export function inverseTunePatch(changes: readonly TuneChange[]): Record<string, Record<string, unknown>> {
+    const patch: Record<string, Record<string, unknown>> = {};
+    for (const change of changes) {
+        const to = clampTuneValue(change.path, change.from);
+        if (to === undefined)
+            continue;
+        const [section, key] = change.path.split('.');
+        if (section === undefined || key === undefined)
+            continue;
+        const current = patch[section] ?? {};
+        current[key] = to;
+        patch[section] = current;
+    }
+    return patch;
+}

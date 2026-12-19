@@ -206,6 +206,15 @@ export class CordisMemoryService extends Service {
     candidateRecords(): ReturnType<LocalMemoryService['candidateRecords']> {
         return this.impl.candidateRecords();
     }
+    metacognitionReport(): ReturnType<LocalMemoryService['metacognitionReport']> {
+        return this.impl.metacognitionReport();
+    }
+    readRuntimeState(key: string): unknown {
+        return this.impl.readRuntimeState(key);
+    }
+    writeRuntimeState(key: string, value: unknown): void {
+        this.impl.writeRuntimeState(key, value);
+    }
     approveCandidate(id: string): ReturnType<LocalMemoryService['approveCandidate']> {
         return this.impl.approveCandidate(id);
     }

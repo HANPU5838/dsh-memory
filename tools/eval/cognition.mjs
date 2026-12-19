@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { LocalMemoryService } from '../../source/memory-local/src/index.ts'
 import { runExtraction } from '../../source/memory-inject/src/extract.ts'
 import { runReplay } from '../../source/memory-inject/src/replay.ts'
+import { evaluateTuningOutcome } from '../../source/memory-local/src/cognitive/metacognition.ts'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const args = process.argv.slice(2)
@@ -204,6 +205,20 @@ async function paraphraseScenario() {
 }
 
 
+
+async function metacognitionScenario() {
+  return withService(async (svc) => {
+    const a = await svc.save({ scope: 'global', kind: 'fact', content: '元认知-批准样本', candidate: true, confidence: 0.9, trust: 'inferred' })
+    const b = await svc.save({ scope: 'global', kind: 'fact', content: '元认知-拒绝样本', candidate: true, confidence: 0.2, trust: 'user' })
+    svc.approveCandidate(a.id)
+    svc.rejectCandidate(b.id)
+    const report = svc.metacognitionReport()
+    const rollback = evaluateTuningOutcome({ healthScore: 0.8 }, { healthScore: 0.6 }).rollback
+    const correct = report.samples === 2 && report.accuracy === 0.5 && report.brier > 0 && rollback ? 1 : 0
+    return { correct, checks: 1, samples: report.samples }
+  })
+}
+
 async function replayScenario() {
   const saves = []
   await runReplay({
@@ -273,6 +288,7 @@ const report = {
     associativePlasticity: await associativePlasticityScenario(),
     surpriseGate: await surpriseGateScenario(),
     replay: await replayScenario(),
+    metacognition: await metacognitionScenario(),
   },
 }
 report.metrics = {
@@ -287,6 +303,7 @@ report.metrics = {
   associativePlasticityAccuracy: Number((report.scenarios.associativePlasticity.correct / report.scenarios.associativePlasticity.checks).toFixed(4)),
   surpriseGateAccuracy: Number((report.scenarios.surpriseGate.correct / report.scenarios.surpriseGate.checks).toFixed(4)),
   replayProposalAccuracy: Number((report.scenarios.replay.correct / report.scenarios.replay.checks).toFixed(4)),
+  metacognitionAccuracy: Number((report.scenarios.metacognition.correct / report.scenarios.metacognition.checks).toFixed(4)),
 }
 
 const lines = [
@@ -304,6 +321,7 @@ const lines = [
   `| 联想可塑性 | 学习前不联想 / 共激活后按联想召回 | ${report.scenarios.associativePlasticity.correct}/${report.scenarios.associativePlasticity.checks} |`,
   `| 惊奇门控 | 已知内容被过滤 / 新颖内容保存并带证据置信 | ${report.scenarios.surpriseGate.correct}/${report.scenarios.surpriseGate.checks} |`,
   `| 回放巩固 | 提案保存为候选并带 derivedFrom/replay 标签 | ${report.scenarios.replay.correct}/${report.scenarios.replay.checks} |`,
+  `| 元认知 | 候选审批形成校准样本 / 健康分下降触发回滚判定 | ${report.scenarios.metacognition.correct}/${report.scenarios.metacognition.checks} |`,
   '',
 ]
 if (writePath !== undefined) {

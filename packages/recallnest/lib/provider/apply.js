@@ -206,6 +206,15 @@ export class CordisMemoryService extends Service {
     candidateRecords()                                                     {
         return this.impl.candidateRecords();
     }
+    metacognitionReport()                                                        {
+        return this.impl.metacognitionReport();
+    }
+    readRuntimeState(key        )          {
+        return this.impl.readRuntimeState(key);
+    }
+    writeRuntimeState(key        , value         )       {
+        this.impl.writeRuntimeState(key, value);
+    }
     approveCandidate(id        )                                                     {
         return this.impl.approveCandidate(id);
     }

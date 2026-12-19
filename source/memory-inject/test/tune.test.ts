@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildTunePatch, buildTunePrompt, TUNE_SPEC } from '../src/tune.ts';
+import { buildTunePatch, buildTunePrompt, inverseTunePatch, TUNE_SPEC } from '../src/tune.ts';
 import { defaultInjectSettings, normalizeInjectSettings } from '../../memory-local/src/inject-settings.ts';
 import { LocalMemoryService } from '../../memory-local/src/index.ts';
 test('LLM 自动调参：默认关闭并按边界归一化配置', () => {
@@ -78,4 +78,17 @@ test('LLM 自动调参：prompt 列出白名单与上限；补丁经 updateInjec
         svc.flushSync();
         rmSync(dir, { recursive: true, force: true });
     }
+});
+
+test('LLM 自动调参：回滚补丁把每项恢复到 from 值', () => {
+    const patch = inverseTunePatch([
+        { path: 'recall.topK', from: 5, to: 20, reason: 'x' },
+        { path: 'graph.weight', from: 0.8, to: 1.5, reason: 'y' },
+        { path: 'extract.maxPerDay', from: 20, to: 1, reason: 'z' },
+    ]);
+    assert.deepEqual(patch, {
+        recall: { topK: 5 },
+        graph: { weight: 0.8 },
+        extract: { maxPerDay: 20 },
+    });
 });

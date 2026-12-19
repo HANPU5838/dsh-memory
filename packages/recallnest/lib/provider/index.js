@@ -31,6 +31,7 @@ import { reciprocalRankFusion, normalizeScores } from './retrieval/fusion.js';
 import { explainCandidate } from './retrieval/rank.js';
 import { activationFieldSelect,                                                } from './cognitive/activation-field.js';
 import { AssociationStore } from './cognitive/association-store.js';
+import { calibrationReport,                                                  } from './cognitive/metacognition.js';
 import { EntityIndex } from './retrieval/entity-index.js';
 import { acquireInstanceLock, releaseInstanceLock } from './instance-lock.js';
 import { inferMemoryType, parseMemoryType, typeIntentBoost,                 } from './cognitive/memory-type.js';
@@ -1472,6 +1473,9 @@ export class LocalMemoryService                             {
             injectStamp = '';
             injectBase                ;
             hookBaseCfg              ;
+            metacognitionSamples                        = [];
+            metacognitionLoaded = false;
+            runtimeStateCache                                 = null;
     constructor(config                    = {}) {
         this.cfg = resolveConfig(config);
         this.associations = new AssociationStore(join(this.cfg.storeDir, 'associations.json'));
@@ -6629,6 +6633,109 @@ export class LocalMemoryService                             {
         out.sort((a, b) => b.updatedAt - a.updatedAt);
         return out;
     }
+            ensureMetacognitionLoaded()       {
+        if (this.metacognitionLoaded)
+            return;
+        this.metacognitionLoaded = true;
+        const file = join(this.cfg.storeDir, 'metacognition.json');
+        try {
+            if (!existsSync(file))
+                return;
+            const parsed = JSON.parse(readFileSync(file, 'utf8'))     
+                                  
+             ;
+            if (!Array.isArray(parsed.samples))
+                return;
+            this.metacognitionSamples = parsed.samples
+                .filter((sample)                                => sample !== null && typeof sample === 'object'
+                    && typeof (sample     
+                                             
+                     ).confidence === 'number'
+                    && typeof (sample     
+                                          
+                     ).correct === 'boolean')
+                .slice(-2000)
+                .map((sample) => ({
+                    confidence: sample.confidence,
+                    correct: sample.correct,
+                    source: typeof sample.source === 'string' ? sample.source : 'unknown',
+                    ...(typeof sample.at === 'number' ? { at: sample.at } : {}),
+                }));
+        }
+        catch {
+            this.metacognitionSamples = [];
+        }
+    }
+            recordCandidateOutcome(record              , accepted         )       {
+        this.ensureMetacognitionLoaded();
+        const confidence = typeof (record     
+                                 
+         ).confidence === 'number' && Number.isFinite((record     
+                                 
+         ).confidence)
+            ? Number((record     
+                                         
+                 ).confidence)
+            : 0.5;
+        const trust = (record     
+                            
+         ).trust;
+        const source = typeof trust === 'string' && trust.trim() !== ''
+            ? trust.trim()
+            : typeof record.source?.origin === 'string' ? record.source.origin : 'unknown';
+        this.metacognitionSamples.push({
+            confidence: Math.min(1, Math.max(0, confidence)),
+            correct: accepted,
+            source,
+            at: Date.now(),
+        });
+        if (this.metacognitionSamples.length > 2000)
+            this.metacognitionSamples = this.metacognitionSamples.slice(-2000);
+        try {
+            mkdirSync(this.cfg.storeDir, { recursive: true });
+            const file = join(this.cfg.storeDir, 'metacognition.json');
+            const tmp = `${file}.${process.pid}.tmp`;
+            writeFileSync(tmp, `${JSON.stringify({ version: 1, samples: this.metacognitionSamples }, null, 2)}\n`, 'utf8');
+            renameSync(tmp, file);
+        }
+        catch (error) { noteError('source/memory-local/src/index.ts:metacognition', error); }
+    }
+    metacognitionReport()                    {
+        this.ensureMetacognitionLoaded();
+        return calibrationReport(this.metacognitionSamples);
+    }
+    readRuntimeState(key        )          {
+        if (this.runtimeStateCache === null) {
+            this.runtimeStateCache = {};
+            try {
+                const file = join(this.cfg.storeDir, 'runtime-state.json');
+                if (existsSync(file)) {
+                    const parsed = JSON.parse(readFileSync(file, 'utf8'))           ;
+                    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed))
+                        this.runtimeStateCache = parsed                           ;
+                }
+            }
+            catch {
+                this.runtimeStateCache = {};
+            }
+        }
+        return this.runtimeStateCache[key];
+    }
+    writeRuntimeState(key        , value         )       {
+        this.readRuntimeState('');
+        if (value === undefined)
+            delete this.runtimeStateCache [key];
+        else
+            this.runtimeStateCache [key] = value;
+        try {
+            mkdirSync(this.cfg.storeDir, { recursive: true });
+            const file = join(this.cfg.storeDir, 'runtime-state.json');
+            const tmp = `${file}.${process.pid}.tmp`;
+            writeFileSync(tmp, `${JSON.stringify(this.runtimeStateCache, null, 2)}\n`, 'utf8');
+            renameSync(tmp, file);
+        }
+        catch (error) { noteError('source/memory-local/src/index.ts:runtime-state', error); }
+    }
     approveCandidate(id        )                           {
         const located = this.store.scopeOf(id);
         if (located === undefined || (located.record                                          ).candidate !== true)
@@ -6637,6 +6744,7 @@ export class LocalMemoryService                             {
         if (target === undefined)
             return undefined;
         delete (target                                          ).candidate;
+        this.recordCandidateOutcome(target, true);
         target.updatedAt = Date.now();
         located.store.insert(target);
         this.store.scheduleFlush();
@@ -6650,6 +6758,7 @@ export class LocalMemoryService                             {
             return { removed: 0 };
         const removed = located.store.remove(id) ? 1 : 0;
         if (removed > 0) {
+            this.recordCandidateOutcome(located.record, false);
             this.ledger.append('forget', id, located.store.scope);
             this.events.forgotten({ scope: located.store.scope, ids: [id] });
             this.associations.forget([id]);
