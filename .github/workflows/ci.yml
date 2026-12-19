@@ -37,6 +37,9 @@ jobs:
       - name: 文档一致性（check:docs）
         run: npm run check:docs
 
+      - name: 安装校验依赖（check:dead 需要 TypeScript）
+        run: npm install --no-audit --no-fund --ignore-scripts
+
       - name: 零引用导出（check:dead）
         run: npm run check:dead
 
