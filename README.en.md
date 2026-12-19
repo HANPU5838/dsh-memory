@@ -29,7 +29,7 @@ No pressure at all — not scanning is totally fine. A Star is just as good 🙂
 
 
 > This is the independently maintained edition of DSH Memory — the only source for code, releases,
-> issues, installs and updates. The package name `@puhan5838/recallnest` exists to give this fork its own identity apart from the upstream `@restregular/dsh-memory`; it also satisfies the
+> issues, installs and updates. The package name `@pu-han/recallnest` exists to give this fork its own identity apart from the upstream `@restregular/dsh-memory`; it also satisfies the
 > DSH loader entry. The original author and the MIT license are preserved in full (see [LICENSE](LICENSE)).
 
 ## Install in 30 seconds

@@ -45,7 +45,7 @@ dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
 ---
 
 > **本仓库是 DSH 记忆系统的独立维护版，也是唯一维护源。**
-> 代码、Release、Issue、安装与更新都只认 `pu-han/recallnest`；包名 `@puhan5838/recallnest`
+> 代码、Release、Issue、安装与更新都只认 `pu-han/recallnest`；包名 `@pu-han/recallnest`
 > 是本仓库的独立包名，与上游 `@restregular/dsh-memory` 区分开，避免插件市场条目重名。
 > 原作者与 MIT 版权声明完整保留（见 [LICENSE](LICENSE) 与文末致谢）。
 
@@ -219,11 +219,11 @@ dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
 面板「服务」页底部有「检查更新」会对比本仓库最新的 Release Tag；也可以手动升级：
 
 ```bash
-dsh plugin --profile web remove @puhan5838/recallnest
+dsh plugin --profile web remove @pu-han/recallnest
 dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
 ```
 
-面板插件管理器同理：先移除 `@puhan5838/recallnest`，再安装上面的 GitHub 地址。升级不会动
+面板插件管理器同理：先移除 `@pu-han/recallnest`，再安装上面的 GitHub 地址。升级不会动
 `~/.dsh-memory` 里的记忆数据。
 
 ### 零配置使用

@@ -31,7 +31,7 @@ test('面板 /update-check：GitHub 失败时回退 npm registry', async () => {
         urls.push(url);
         if (url.includes('api.github.com'))
             return new Response('down', { status: 503 });
-        assert.match(url, /registry\.npmjs\.org\/%40puhan5838%2Frecallnest\/latest/);
+        assert.match(url, /registry\.npmjs\.org\/%40pu-han%2Frecallnest\/latest/);
         return new Response(JSON.stringify({ version: '1.2.3' }), { status: 200 });
     }) as typeof fetch;
     try {

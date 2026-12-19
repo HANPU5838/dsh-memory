@@ -12,7 +12,7 @@ function clientErrorReport() {
     return { total: clientErrorTotal, ops: [...clientErrorStats.entries()].map(([op, v]) => ({ op, ...v })) };
 }
 window.__ModuleLoader__.load({
-    id: '@puhan5838/recallnest',
+    id: '@pu-han/recallnest',
     factory: (require) => {
         var module = { exports: {} };
         var exports = module.exports;
@@ -5047,7 +5047,7 @@ window.__ModuleLoader__.load({
                 && scopes.every((s) => !(typeof s.description === 'string' && s.description.trim() !== ''));
             const dataBody = h('div', { className: 'memp-body' }, viewSwitch, statsCard, dataView === 'scopes' ? scopeToolbar : toolbar, dataView === 'scopes' ? null : searchNoteNode, dataView === 'scopes'
                 ? (scopeDescriptionMissing
-                    ? h('div', { className: 'hint' }, '当前 provider 没有返回作用域用途（升级 @puhan5838/recallnest 后即可显示）。')
+                    ? h('div', { className: 'hint' }, '当前 provider 没有返回作用域用途（升级 @pu-han/recallnest 后即可显示）。')
                     : null)
                 : createForm, error ? h('div', { className: 'err' }, error) : null, h('div', {
                 className: 'scroll' + ((dataView === 'scopes' ? scopeRows.length > 0 : records.length > 0) || loading ? '' : ' is-empty'),
