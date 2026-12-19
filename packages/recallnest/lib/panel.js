@@ -38,6 +38,7 @@ class ApiError extends Error {
     }
 }
 const UPDATE_REPO = 'HANPU5838/recallnest';
+const UPDATE_NPM_PACKAGE = '@hanpu5838/recallnest';
 const UPDATE_CACHE_MS = 10 * 60 * 1000;
 let updateCache = null;
 const panelRequire = createRequire(import.meta.url);
@@ -70,12 +71,25 @@ function compareVersionText(left, right) {
 function versionsDiffer(left, right) {
     return compareVersionText(left, right) !== 0;
 }
+async function checkNpmLatest() {
+    const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(UPDATE_NPM_PACKAGE)}/latest`, {
+        headers: { accept: 'application/json', 'user-agent': 'recallnest-panel' },
+        signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok)
+        throw new Error(`npm HTTP ${res.status}`);
+    const data = await res.json();
+    const version = typeof data?.version === 'string' ? data.version.trim().replace(/^v/, '') : '';
+    if (version === '')
+        throw new Error('npm 返回缺少 version');
+    return { latest: version, htmlUrl: `https://www.npmjs.com/package/${UPDATE_NPM_PACKAGE}` };
+}
 async function checkForUpdate() {
     const current = panelSelfVersion();
     const now = Date.now();
     if (updateCache !== null && now - updateCache.at < UPDATE_CACHE_MS)
         return updateCache.value;
-    const result = { current, latest: '', htmlUrl: '', publishedAt: '', updateAvailable: false, error: '' };
+    const result = { current, latest: '', htmlUrl: '', publishedAt: '', source: '', updateAvailable: false, error: '' };
     try {
         const res = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
             headers: { accept: 'application/vnd.github+json', 'user-agent': 'recallnest-panel' },
@@ -90,10 +104,22 @@ async function checkForUpdate() {
         result.latest = tag.replace(/^v/, '');
         result.htmlUrl = typeof data.html_url === 'string' ? data.html_url : '';
         result.publishedAt = typeof data.published_at === 'string' ? data.published_at : '';
+        result.source = 'github';
         result.updateAvailable = current !== '' && versionsDiffer(result.latest, current);
     }
     catch (error) {
-        result.error = error instanceof Error ? error.message : String(error);
+        const githubError = error instanceof Error ? error.message : String(error);
+        try {
+            const npm = await checkNpmLatest();
+            result.latest = npm.latest;
+            result.htmlUrl = npm.htmlUrl;
+            result.source = 'npm';
+            result.updateAvailable = current !== '' && versionsDiffer(npm.latest, current);
+        }
+        catch (npmError) {
+            const npmMessage = npmError instanceof Error ? npmError.message : String(npmError);
+            result.error = `GitHub：${githubError}；npm：${npmMessage}`;
+        }
     }
     updateCache = { at: now, value: result };
     return result;

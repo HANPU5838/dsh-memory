@@ -23,9 +23,13 @@ jobs:
       - name: 构建单包产物
         if: env.NPM_TOKEN != ''
         run: npm run build
+      - name: 校验 tag 与产物版本一致
+        if: env.NPM_TOKEN != ''
+        run: |
+          node -e "const p=require('./packages/recallnest/package.json'); const t=process.env.GITHUB_REF_NAME.replace(/^v/,''); if (p.version!==t) { console.error('tag '+t+' != package '+p.version); process.exit(1) }"
       - name: 发布到 npm（需要 NPM_TOKEN secret）
         if: env.NPM_TOKEN != ''
-        run: npm publish --access public --provenance
+        run: npm publish ./packages/recallnest --access public --provenance --registry https://registry.npmjs.org
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: 未配置 NPM_TOKEN

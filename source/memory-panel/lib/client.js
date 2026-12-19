@@ -2454,7 +2454,7 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'server-spacer' }),
                 busy ? h('span', { className: 'muted' }, '检查中…') : h('button', { onClick: () => { void run(); } }, '检查更新')),
                 info && info.error ? h('div', { className: 'hint err' }, `检查更新失败：${info.error}`) : null,
-                info && !info.error && info.updateAvailable ? h('div', { className: 'hint' }, `发现新版本 v${latest}`, info.htmlUrl ? h('a', { href: info.htmlUrl, target: '_blank', rel: 'noreferrer' }, ' 查看 Release') : null) : null,
+                info && !info.error && info.updateAvailable ? h('div', { className: 'hint' }, `发现新版本 v${latest}`, info.htmlUrl ? h('a', { href: info.htmlUrl, target: '_blank', rel: 'noreferrer' }, info.source === 'npm' ? ' 查看 npm 页面' : ' 查看 Release') : null) : null,
                 info && !info.error && !info.updateAvailable && latest !== '' ? h('div', { className: 'muted' }, latest === current ? '已是最新版本' : `最新版本 v${latest}`) : null,
                 error ? h('div', { className: 'hint err' }, error) : null);
         }
