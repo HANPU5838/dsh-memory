@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LocalMemoryService } from '../../source/memory-local/src/index.ts'
+import { runExtraction } from '../../source/memory-inject/src/extract.ts'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const args = process.argv.slice(2)
@@ -200,6 +201,26 @@ async function paraphraseScenario() {
     return summarizeRanks(ranks)
   })
 }
+
+async function surpriseGateScenario() {
+  const saves = []
+  const result = await runExtraction({
+    cfg: { enabled: true, model: 'p/m', scope: 'global', maxItems: 5, minChars: 1, maxPerDay: 5 },
+    transcript: [{ role: 'user', text: '记住：已知事实保持原样，全新事实是本周要完成可靠性重构。' }],
+    defaultSelection: () => ({ provider: 'p', model: 'm' }),
+    probe: async ({ content }) => ({ maxSimilarity: content.includes('已知') ? 0.95 : 0.1 }),
+    stream: () => (async function* () {
+      yield { type: 'text-delta', text: '[{"content":"已知事实","confidence":0.9},{"content":"全新事实 可靠性重构","confidence":0.8,"evidence":"用户说"}]' }
+    })(),
+    save: async (input) => {
+      saves.push(input)
+      return { id: `s${saves.length}` }
+    },
+  })
+  const correct = saves.length === 1 && String(saves[0].content).includes('全新事实') && saves[0].evidence === '用户说' ? 1 : 0
+  return { correct, checks: 1, status: result.status, saved: saves.length }
+}
+
 async function associativePlasticityScenario() {
   return withService(async (svc) => {
     const a = await svc.save({ scope: 'global', kind: 'fact', content: '周一 星图 项目 使用 redis 缓存' })
@@ -226,6 +247,7 @@ const report = {
     prospectiveMemory: await prospectiveScenario(),
     paraphrase: await paraphraseScenario(),
     associativePlasticity: await associativePlasticityScenario(),
+    surpriseGate: await surpriseGateScenario(),
   },
 }
 report.metrics = {
@@ -238,6 +260,7 @@ report.metrics = {
   prospectiveAccuracy: Number((report.scenarios.prospectiveMemory.correct / report.scenarios.prospectiveMemory.checks).toFixed(4)),
   paraphraseRecallAt5: report.scenarios.paraphrase.recallAt5,
   associativePlasticityAccuracy: Number((report.scenarios.associativePlasticity.correct / report.scenarios.associativePlasticity.checks).toFixed(4)),
+  surpriseGateAccuracy: Number((report.scenarios.surpriseGate.correct / report.scenarios.surpriseGate.checks).toFixed(4)),
 }
 
 const lines = [
@@ -253,6 +276,7 @@ const lines = [
   `| 前瞻记忆 | 到期待办进入时间窗 / 远期不进入 | ${report.scenarios.prospectiveMemory.correct}/${report.scenarios.prospectiveMemory.checks} |`,
   `| 语义改写 | recall@1 / recall@5 / MRR | ${report.scenarios.paraphrase.recallAt1} / ${report.scenarios.paraphrase.recallAt5} / ${report.scenarios.paraphrase.mrr} |`,
   `| 联想可塑性 | 学习前不联想 / 共激活后按联想召回 | ${report.scenarios.associativePlasticity.correct}/${report.scenarios.associativePlasticity.checks} |`,
+  `| 惊奇门控 | 已知内容被过滤 / 新颖内容保存并带证据置信 | ${report.scenarios.surpriseGate.correct}/${report.scenarios.surpriseGate.checks} |`,
   '',
 ]
 if (writePath !== undefined) {

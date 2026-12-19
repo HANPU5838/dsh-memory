@@ -4,6 +4,7 @@ export { normalizeInjectSettings,                                               
 export { estimateTokens } from './rerank.js';
 export { redactSecrets } from './secrets.js';
 export { estimateCoverage } from './retrieval/metamemory.js';
+export { evaluateSurprise, goalRelevanceScore, predictionErrorFromSimilarity,                                           } from './cognitive/surprise-gate.js';
 
 
 //# sourceURL=source/memory-local/src/kernel.ts

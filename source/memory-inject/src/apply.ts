@@ -765,11 +765,45 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
                     }>;
                 } | undefined;
                 const memory = ctx.get('memory') as MemoryWithInject | undefined;
+                let coreGoalText: string | undefined;
+                try {
+                    const blocks = memory?.coreBlocks?.() as Record<string, {
+                        content?: unknown;
+                    } | undefined> | undefined;
+                    if (typeof blocks?.goal?.content === 'string' && blocks.goal.content.trim() !== '')
+                        coreGoalText = blocks.goal.content;
+                }
+                catch { /* 没有目标块时不影响抽取 */ }
+                const probe = typeof memory?.search === 'function'
+                    ? async ({ content, scope }: {
+                        content: string;
+                        scope: string;
+                    }) => {
+                        const hits = await memory.search!({
+                            text: content, scopes: [scope], topK: 3, touch: false,
+                        } as never);
+                        let maxSimilarity = 0;
+                        for (const hit of Array.isArray(hits) ? hits : []) {
+                            const hitValue = hit as {
+                                activation?: {
+                                    relevance?: unknown;
+                                };
+                                score?: unknown;
+                            };
+                            const relevance = Number(hitValue.activation?.relevance ?? hitValue.score);
+                            if (Number.isFinite(relevance) && relevance > maxSimilarity)
+                                maxSimilarity = Math.min(1, Math.max(0, relevance));
+                        }
+                        return { maxSimilarity };
+                    }
+                    : undefined;
                 const daily: ExtractionDailyState = { dayKey: extractDayKey, count: extractDayCount };
                 const outcome = await runExtraction({
                     cfg,
                     transcript,
                     ...(workspace !== undefined ? { workspace } : {}),
+                    ...(coreGoalText !== undefined ? { goalText: coreGoalText } : {}),
+                    ...(probe !== undefined ? { probe } : {}),
                     daily,
                     ...(typeof llm?.stream === 'function'
                         ? { stream: (options) => llm.stream!(options) }

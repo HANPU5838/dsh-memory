@@ -1,15 +1,18 @@
+import { evaluateSurprise, goalRelevanceScore, predictionErrorFromSimilarity } from '../../memory-local/src/kernel.ts';
 export interface ExtractedCandidate {
     content: string;
     kind: string;
     tags: string[];
     importance: number;
     dueAt?: number;
+    confidence?: number;
+    evidence?: string;
 }
 const EXTRACT_KINDS = new Set(['fact', 'decision', 'preference', 'procedure', 'note', 'rule', 'todo']);
 export const EXTRACT_SYSTEM_PROMPT = [
     '你是一个记忆整理助手。根据用户与 AI 的最近对话，提取值得长期保存的候选记忆。',
     '只输出一个 JSON 数组，不要输出解释或其它文字。',
-    '每条形如 {"content":"一句自包含的陈述","kind":"fact|decision|preference|procedure|note|rule|todo","tags":["..."],"importance":0.5}。',
+    '每条形如 {"content":"一句自包含的陈述","kind":"fact|decision|preference|procedure|note|rule|todo","tags":["..."],"importance":0.5,"confidence":0.8,"evidence":"对话中的原话片段"}。',
     '只提取用户明确表达、以后可复用的事实、决策、偏好、流程、规则或待办；不要臆测。',
     '待办可带 "dueAt": 毫秒时间戳。没有可提取的内容就输出 []。',
 ].join('\n');
@@ -61,12 +64,18 @@ export function parseExtraction(raw: string, maxItems: number): ExtractedCandida
         const importanceRaw = typeof obj.importance === 'number' && Number.isFinite(obj.importance) ? obj.importance : 0.5;
         const importance = Math.min(1, Math.max(0, importanceRaw));
         const due = typeof obj.dueAt === 'number' && Number.isFinite(obj.dueAt) ? obj.dueAt : undefined;
+        const confidenceRaw = typeof obj.confidence === 'number' && Number.isFinite(obj.confidence) ? obj.confidence : undefined;
+        const confidence = confidenceRaw !== undefined ? Math.min(1, Math.max(0, confidenceRaw)) : undefined;
+        const evidenceRaw = typeof obj.evidence === 'string' ? obj.evidence.trim().slice(0, 300) : undefined;
+        const evidence = evidenceRaw !== undefined && evidenceRaw !== '' ? evidenceRaw : undefined;
         out.push({
             content,
             kind,
             tags,
             importance,
             ...(due !== undefined ? { dueAt: due } : {}),
+            ...(confidence !== undefined ? { confidence } : {}),
+            ...(evidence !== undefined ? { evidence } : {}),
         });
         if (out.length >= limit)
             break;
@@ -105,6 +114,16 @@ export interface ExtractionSaveInput {
     candidate: boolean;
     source: {
         origin: string;
+    };
+    confidence?: number;
+    evidence?: string;
+    trust?: string;
+    encoding?: {
+        surprise: number;
+        predictionError: number;
+        goalRelevance: number;
+        evidenceStrength: number;
+        threshold: number;
     };
 }
 export interface ExtractionStreamChunk {
@@ -145,6 +164,15 @@ export interface ExtractionRunDeps {
         id?: string;
     } | undefined>;
     audit?: (entry: ExtractionAuditEntry) => void;
+    goalText?: string;
+    probe?: (input: {
+        content: string;
+        scope: string;
+    }) => Promise<{
+        maxSimilarity: number;
+    } | undefined> | {
+        maxSimilarity: number;
+    } | undefined;
 }
 export async function runExtraction(deps: ExtractionRunDeps): Promise<{
     status: 'saved' | 'no_candidates' | 'skipped' | 'failed';
@@ -233,7 +261,25 @@ export async function runExtraction(deps: ExtractionRunDeps): Promise<{
         }
         const scope = cfg.scope === 'global' || deps.workspace === undefined ? 'global' : `project:${deps.workspace}`;
         const savedIds: string[] = [];
+        let gated = 0;
         for (const item of items) {
+            let maxSimilarity = 0;
+            if (deps.probe !== undefined) {
+                try {
+                    const probed = await deps.probe({ content: item.content, scope });
+                    maxSimilarity = Math.min(1, Math.max(0, probed?.maxSimilarity ?? 0));
+                }
+                catch { /* 探测失败按新颖处理 */ }
+            }
+            const decision = evaluateSurprise({
+                predictionError: predictionErrorFromSimilarity(maxSimilarity),
+                goalRelevance: goalRelevanceScore(item.content, deps.goalText),
+                evidenceStrength: Math.min(1, Math.max(0, (item.confidence ?? 0.5) + (item.evidence !== undefined ? 0.1 : 0))),
+            });
+            if (!decision.write) {
+                gated += 1;
+                continue;
+            }
             try {
                 const saved = await deps.save({
                     scope,
@@ -242,6 +288,16 @@ export async function runExtraction(deps: ExtractionRunDeps): Promise<{
                     ...(item.tags.length > 0 ? { tags: item.tags } : {}),
                     importance: item.importance,
                     ...(item.dueAt !== undefined ? { dueAt: item.dueAt } : {}),
+                    ...(item.confidence !== undefined ? { confidence: item.confidence } : {}),
+                    ...(item.evidence !== undefined ? { evidence: item.evidence } : {}),
+                    trust: 'inferred',
+                    encoding: {
+                        surprise: decision.score,
+                        predictionError: decision.predictionError,
+                        goalRelevance: decision.goalRelevance,
+                        evidenceStrength: decision.evidenceStrength,
+                        threshold: decision.threshold,
+                    },
                     candidate: true,
                     source: { origin: 'auto' },
                 });
@@ -251,6 +307,10 @@ export async function runExtraction(deps: ExtractionRunDeps): Promise<{
             catch {
                 /* 单条失败继续 */
             }
+        }
+        if (savedIds.length === 0 && gated > 0) {
+            audit({ outcome: 'success', reasonCode: 'surprise_gated', candidates: items.length, selected: { contentIds: [], hintIds: [], count: 0 } });
+            return { status: 'skipped', reasonCode: 'surprise_gated', savedIds: [] };
         }
         const saved = savedIds.length > 0;
         audit({

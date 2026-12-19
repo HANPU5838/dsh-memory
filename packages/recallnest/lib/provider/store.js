@@ -1338,6 +1338,44 @@ export class MemoryStore {
                                            
                      ).triggers             ).map(String) }
                 : {}),
+            ...(typeof (input                       
+                                     
+             ).confidence === 'number' && Number.isFinite((input                       
+                                     
+             ).confidence)
+                ? { confidence: clamp01((input                       
+                                             
+                     ).confidence) }
+                : {}),
+            ...(typeof (input                       
+                                   
+             ).evidence === 'string' && ((input                       
+                                   
+             ).evidence          ).trim() !== ''
+                ? { evidence: ((input                       
+                                           
+                     ).evidence          ).trim().slice(0, 500) }
+                : {}),
+            ...(typeof (input                       
+                                
+             ).trust === 'string' && ((input                       
+                                
+             ).trust          ).trim() !== ''
+                ? { trust: ((input                       
+                                        
+                     ).trust          ).trim().slice(0, 32) }
+                : {}),
+            ...((input                       
+                                   
+             ).encoding !== undefined && (input                       
+                                   
+             ).encoding !== null && typeof (input                       
+                                   
+             ).encoding === 'object'
+                ? { encoding: (input                       
+                                           
+                     ).encoding }
+                : {}),
             ...((input                       
                                      
              ).reflection !== undefined

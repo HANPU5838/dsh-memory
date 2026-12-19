@@ -1338,6 +1338,44 @@ export class MemoryStore {
                         triggers?: unknown;
                     }).triggers as unknown[]).map(String) }
                 : {}),
+            ...(typeof (input as MemorySaveInput & {
+                confidence?: unknown;
+            }).confidence === 'number' && Number.isFinite((input as MemorySaveInput & {
+                confidence?: unknown;
+            }).confidence)
+                ? { confidence: clamp01((input as MemorySaveInput & {
+                        confidence?: unknown;
+                    }).confidence) }
+                : {}),
+            ...(typeof (input as MemorySaveInput & {
+                evidence?: unknown;
+            }).evidence === 'string' && ((input as MemorySaveInput & {
+                evidence?: unknown;
+            }).evidence as string).trim() !== ''
+                ? { evidence: ((input as MemorySaveInput & {
+                        evidence?: unknown;
+                    }).evidence as string).trim().slice(0, 500) }
+                : {}),
+            ...(typeof (input as MemorySaveInput & {
+                trust?: unknown;
+            }).trust === 'string' && ((input as MemorySaveInput & {
+                trust?: unknown;
+            }).trust as string).trim() !== ''
+                ? { trust: ((input as MemorySaveInput & {
+                        trust?: unknown;
+                    }).trust as string).trim().slice(0, 32) }
+                : {}),
+            ...((input as MemorySaveInput & {
+                encoding?: unknown;
+            }).encoding !== undefined && (input as MemorySaveInput & {
+                encoding?: unknown;
+            }).encoding !== null && typeof (input as MemorySaveInput & {
+                encoding?: unknown;
+            }).encoding === 'object'
+                ? { encoding: (input as MemorySaveInput & {
+                        encoding?: unknown;
+                    }).encoding }
+                : {}),
             ...((input as MemorySaveInput & {
                 reflection?: unknown;
             }).reflection !== undefined

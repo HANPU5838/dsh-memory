@@ -1,6 +1,6 @@
 {
   "name": "cognition-v1",
-  "generatedAt": "2026-12-19T11:43:24.325Z",
+  "generatedAt": "2026-12-19T11:48:25.519Z",
   "scenarios": {
     "interference": {
       "queries": 24,
@@ -66,8 +66,8 @@
     },
     "conflictResolution": {
       "correct": 1,
-      "topId": "deddb91b-9a31-4a5d-a7a8-dccd673ea9d1",
-      "expectedId": "deddb91b-9a31-4a5d-a7a8-dccd673ea9d1"
+      "topId": "01a80e95-440b-47fc-ace3-0e9caae0eb28",
+      "expectedId": "01a80e95-440b-47fc-ace3-0e9caae0eb28"
     },
     "temporalValidity": {
       "correct": 2,
@@ -99,6 +99,12 @@
     "associativePlasticity": {
       "correct": 2,
       "checks": 2
+    },
+    "surpriseGate": {
+      "correct": 1,
+      "checks": 1,
+      "status": "saved",
+      "saved": 1
     }
   },
   "metrics": {
@@ -110,6 +116,7 @@
     "candidateAccuracy": 1,
     "prospectiveAccuracy": 1,
     "paraphraseRecallAt5": 0.3333,
-    "associativePlasticityAccuracy": 1
+    "associativePlasticityAccuracy": 1,
+    "surpriseGateAccuracy": 1
   }
 }

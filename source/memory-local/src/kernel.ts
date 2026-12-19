@@ -4,3 +4,4 @@ export { normalizeInjectSettings, type DigestSettings, type InjectSettings, type
 export { estimateTokens } from './rerank.ts';
 export { redactSecrets } from './secrets.ts';
 export { estimateCoverage } from './retrieval/metamemory.ts';
+export { evaluateSurprise, goalRelevanceScore, predictionErrorFromSimilarity, type SurpriseDecision, type SurpriseInput } from './cognitive/surprise-gate.ts';

@@ -68,7 +68,8 @@ conflicts — it is not an append-only pile of text.
 | Scopes | global / project / session / custom, with per-scope grants and user approval |
 | Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
 | Activation field / plasticity | unified activation with lateral inhibition; Hebbian edges strengthen on co-activation/use, time-decay and persist across restarts |
-| Verification | **1566 tests, 0 failures** (1565 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Surprise gate | LLM extraction is gated by prediction error × goal relevance × evidence strength; candidates persist evidence / confidence / trust / encoding |
+| Verification | **1571 tests, 0 failures** (1570 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 

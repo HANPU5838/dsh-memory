@@ -149,3 +149,60 @@ test('LLM 自动抽取：没有可用模型 / 超过每日上限 / 流失败', a
     assert.equal(failed.status, 'failed');
     assert.equal(failed.reasonCode, 'extract_failed');
 });
+test('LLM 自动抽取：惊奇门控过滤已知内容，保留新颖内容并写入证据/置信/编码元数据', async () => {
+    const saves: ExtractionSaveInput[] = [];
+    const audits: Array<{ outcome: string; reasonCode: string }> = [];
+    const result = await runExtraction({
+        cfg: cfg({ minChars: 10 }),
+        transcript,
+        workspace: '/w',
+        goalText: '记忆系统可靠性',
+        defaultSelection: () => ({ provider: 'p', model: 'm' }),
+        probe: async ({ content }) => ({ maxSimilarity: content.includes('旧') ? 0.95 : 0.2 }),
+        stream: () => (async function* () {
+            yield {
+                type: 'text-delta',
+                text: '[{"content":"旧信息","kind":"fact","confidence":0.9},{"content":"新信息 记忆系统可靠性","kind":"fact","confidence":0.8,"evidence":"用户说的"}]',
+            };
+        })(),
+        save: async (input) => {
+            saves.push(input);
+            return { id: `id-${saves.length}` };
+        },
+        audit: (entry) => audits.push(entry),
+    });
+    assert.equal(result.status, 'saved');
+    assert.equal(result.savedIds.length, 1);
+    assert.equal(saves.length, 1);
+    assert.match(String(saves[0]!.content), /新信息/);
+    assert.equal(saves[0]!.confidence, 0.8);
+    assert.equal(saves[0]!.evidence, '用户说的');
+    assert.equal(saves[0]!.trust, 'inferred');
+    assert.equal(typeof saves[0]!.encoding?.surprise, 'number');
+    assert.equal(typeof saves[0]!.encoding?.predictionError, 'number');
+    assert.equal(typeof saves[0]!.encoding?.goalRelevance, 'number');
+    assert.equal(audits.at(-1)?.reasonCode, 'candidates_saved');
+});
+test('LLM 自动抽取：全部低于惊奇阈值时返回 surprise_gated 审计且不保存', async () => {
+    const saves: ExtractionSaveInput[] = [];
+    const audits: Array<{ outcome: string; reasonCode: string }> = [];
+    const result = await runExtraction({
+        cfg: cfg({ minChars: 10 }),
+        transcript,
+        workspace: '/w',
+        defaultSelection: () => ({ provider: 'p', model: 'm' }),
+        probe: async () => ({ maxSimilarity: 0.98 }),
+        stream: () => (async function* () {
+            yield { type: 'text-delta', text: '[{"content":"旧信息","kind":"fact","confidence":0.5}]' };
+        })(),
+        save: async (input) => {
+            saves.push(input);
+            return { id: 'x' };
+        },
+        audit: (entry) => audits.push(entry),
+    });
+    assert.equal(result.status, 'skipped');
+    assert.equal(result.reasonCode, 'surprise_gated');
+    assert.equal(saves.length, 0);
+    assert.equal(audits.at(-1)?.reasonCode, 'surprise_gated');
+});
