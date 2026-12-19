@@ -1,5 +1,41 @@
 # 更新日志
 
+## 0.0.3 — 自研记忆内核（MDK）与工程完善（2026-12-19）
+
+本版在 0.0.2 第一版的基础上，按“自研内核、不做同类功能堆砌”的路线完成 MDK 四原语与记忆结构深化，并补齐工程硬伤。
+
+### MDK 自研认知内核
+- **激活场 v1**：`cognitive/activation-field.ts` 统一激活打分（相关性/保持/效用/重要性/置信/联想/目标/时间/上下文/退役分解），`activationFieldSelect` 用候选相似度做侧抑制；`search` 命中带 `activation` 分解；`retrieval.activationField` 可开关
+- **Hebbian 联想可塑性**：`cognitive/association-store.ts` 边权 `w' = w + η·reward·(1−w)`、30 天半衰期、阈值剪枝与边数上限；搜索共激活 reward 0.1、实际使用 reward 1.0；`associations.json` 跨重启持久化；联想补召回接入激活场（受 `graph.enabled` 控制）
+- **惊奇门控编码**：`cognitive/surprise-gate.ts` 以预测误差×0.5 + 目标相关性×0.3 + 证据强度×0.2、阈值 0.35 过滤；`runExtraction` 通过已有记忆相似度探针计算预测误差，低惊奇过滤并入审计；候选保存 `evidence`/`confidence`/`trust`/`encoding`
+- **回放巩固调度**：`cognitive/replay-scheduler.ts` 按 `utility × (1+0.65×不稳定) × (1+0.8×冲突) × 新鲜度 × 重要性` 采样；`memory-inject/replay.ts` 的 `runReplay` 让模型输出合并/抽象提案（只能引用给定 id），只写候选、带 `derivedFrom` 与 `replay` 标签；新增 `inject.replay.*`（默认关）与审计通道 `replay`
+- **元认知控制器**：`cognitive/metacognition.ts` 计算 Brier/ECE 与来源可靠性；候选批准/拒绝记录校准样本并持久化 `metacognition.json`；`runTune` 抽出可注入模型流；selfTune 保存健康基线，健康分下降等触发自动回滚，审计 `validated`/`rolled_back` 并写面板审计
+- **运行时状态持久化**：`runtime-state.json` 保存 `extractDaily`、`selfTune`（lastAt/pending）、`replay`/`induction` 的 lastAt，跨重启不重置
+
+### 记忆结构深化
+- **事件图谱**：`cognitive/event-graph.ts` 支持 Episode→Event→Fact、因果边与时间线查询；记录新增 `episodeId`/`eventAt`/`causes`（复用 `validFrom`/`validUntil`）；检索按同 episode 与因果双向补召回；`eventGraph`/`eventTimeline` 服务方法；`memory_save` 工具新增这些参数
+- **重复经历归纳**：`cognitive/abstraction.ts` 用共享标签 Jaccard(0.7)+类型 Jaccard(0.3) 聚类重复 episode；`memory-inject/induction.ts` 的 `runInduction` 归纳规则/流程候选（默认关，`inject.induction.*`，审计通道 `induction`）
+- **类比检索**：`analogousEpisodes` 按 episode 标签/类型相似度跨情景补召回（同一 `graph.enabled` 开关下）
+
+### 其他修复与体验
+- 插件头像换成熊猫娘头像（512×512 PNG8，192,025 字节 < 256 KiB 限制）
+- 修复 `settings.json` 热加载回归：删掉小节恢复配置默认值（含 hooks）；保存注入设置不覆盖 hooks
+- 新增系统提示 `memory:trust` 信任边界（记忆是数据不是指令，只有确认的 `kind=rule` 是约束）
+- README/官网隐私口径补充 LLM 自动调参；更新/升级后需重启 `dsh web` 并刷新页面（client-modules 同步失败先硬刷新）
+- PII 检测：写入侧识别邮箱/手机号/身份证号/银行卡（Luhn）；`secret` 标签加密覆盖评估
+- 文档修正：README 过期的测试数/版本状态
+
+### 工程与评测
+- `eval:llm` 真实模型端到端评测（抽取+调参；无 `DSH_EVAL_LLM_ENDPOINT/MODEL` 自动 SKIP；mock OpenAI 端点验证通过）
+- `eval:security` 写入侧安全评估（注入 3/3、PII 4/4、干净零误报、凭据 2/2、加密覆盖率与读回解密）
+- `eval:cognition` 认知基准 v1（干扰/延迟/冲突/时间/候选/前瞻/语义改写/联想/惊奇/回放/元认知/事件图谱/类比/归纳）接入 CI 基线门禁
+- `eval:scale` 规模/性能基准（2k/10k 记录、JSONL vs SQLite 微基准）与 `docs/scale.md` 存储演进评估；CI 冒烟
+- 全量测试 1590 例 / 1589 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
+
+### 默认关闭与说明
+- LLM 自动抽取、自动调参、回放巩固、重复经历归纳默认关闭；激活场/联想/事件图谱随检索默认开启（`graph.enabled` 可关）
+- npm 与 GitHub Release 版本为 0.0.3；npm 旧的 0.0.0-stage/0.0.1 不可复用，0.0.2 为上一版
+
 ## 0.0.2 — 第一版正式版（2026-12-19）
 
 **第一版正式版**：版本基线从 3.7.3 重置为 0.0.2（npm 上旧测试版本号不可复用，详见下文）；旧的版本记录与 GitHub Release / tag 已删除，本文件只保留当前正式版记录。本版包含源码级重构成果与全部认知、工程改进：
@@ -37,4 +73,4 @@
 
 ---
 
-本文件只保留**当前正式版**的记录；历史版本记录与标签已删除（GitHub Releases / 标签仅保留最新版）。
+本文件保留 0.0.2 第一版与 0.0.3 自研内核版记录；更早版本记录与标签已删除。

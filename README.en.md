@@ -4,7 +4,7 @@
 
 **RecallNest — local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
-[![version](https://img.shields.io/badge/version-v0.0.2-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v0.0.3-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
 [![ci](https://github.com/pu-han/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/pu-han/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/pu-han/recallnest?style=flat&color=DAA520)](https://github.com/pu-han/recallnest/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
@@ -15,7 +15,7 @@
 
 </div>
 
-**Current version: v0.0.2** · [Release](https://github.com/pu-han/recallnest/releases) · [Changelog](CHANGELOG.md)
+**Current version: v0.0.3** · [Release](https://github.com/pu-han/recallnest/releases) · [Changelog](CHANGELOG.md)
 
 > This project is authorized to be listed by [DSH Plugin](https://dsh-plugin.org/), and its plugin information may be displayed on that site.
 
@@ -35,12 +35,12 @@ No pressure at all — not scanning is totally fine. A Star is just as good 🙂
 ## Install in 30 seconds
 
 ```bash
-dsh plugin --profile web add @pu-han/recallnest@0.0.2
+dsh plugin --profile web add @pu-han/recallnest@0.0.3
 # or from the GitHub tag:
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.3"
 ```
 
-> Early npm builds `0.0.0-stage` / `0.0.1` were test builds (npm never allows reusing a version number); use **0.0.2**.
+> Early npm builds `0.0.0-stage` / `0.0.1` were test builds (npm never allows reusing a version number); use **0.0.3** (`0.0.2` is the previous release).
 
 > After upgrading, restart `dsh web` and refresh the browser page; if the page reports a `client-modules` sync failure, hard-refresh (the old page does not execute the new client bundle).
 

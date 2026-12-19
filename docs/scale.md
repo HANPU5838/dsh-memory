@@ -1,4 +1,4 @@
-# 规模与性能评估（0.0.2 / 自研内核阶段）
+# 规模与性能评估（0.0.3 / 自研内核阶段）
 
 > 测量方式：`node --experimental-strip-types tools/eval/scale.mjs --records N --queries Q`。
 > 合成语料：`global` 作用域，固定模板内容（项目/主题/关键词标签），直接写 JSONL 后用真实 `LocalMemoryService` 载入与检索；向量关闭，词法 + 图增强 + 激活场/联想/事件图谱默认开启。每次测量含首次冷启动与热查延迟（p50/p95/p99），另做 SQLite（`node:sqlite`）写入/全表读/点查微基准作对照。

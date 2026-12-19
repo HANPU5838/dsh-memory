@@ -4,7 +4,7 @@
 
 **RecallNest · 拾忆 —— 给 DeepSeek Harness 的本地长期记忆：16 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出版机**
 
-[![version](https://img.shields.io/badge/version-v0.0.2-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v0.0.3-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
 [![ci](https://github.com/pu-han/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/pu-han/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/pu-han/recallnest?style=flat&color=DAA520)](https://github.com/pu-han/recallnest/stargazers)
 [![issues](https://img.shields.io/github/issues/pu-han/recallnest)](https://github.com/pu-han/recallnest/issues)
@@ -17,7 +17,7 @@
 
 </div>
 
-**当前版本：v0.0.2（第一版正式版）** · [Release](https://github.com/pu-han/recallnest/releases) · [更新日志](CHANGELOG.md)
+**当前版本：v0.0.3（正式版）** · [Release](https://github.com/pu-han/recallnest/releases) · [更新日志](CHANGELOG.md)
 
 > 本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
 
@@ -34,12 +34,12 @@
 ## 30 秒安装
 
 ```bash
-dsh plugin --profile web add @pu-han/recallnest@0.0.2
+dsh plugin --profile web add @pu-han/recallnest@0.0.3
 # 或从 GitHub tag 安装：
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.3"
 ```
 
-> npm 上早期的 `0.0.0-stage` / `0.0.1` 是测试构建（旧版本号按 npm 规则不可复用），请使用 **0.0.2**。
+> npm 上早期的 `0.0.0-stage` / `0.0.1` 是测试构建（旧版本号按 npm 规则不可复用），请使用 **0.0.3**（`0.0.2` 为上一版）。
 
 > 升级/更新插件后请重启 `dsh web` 并刷新浏览器页面；若页面提示 `client-modules` 同步失败，硬刷新页面即可（旧页面不会执行新客户端脚本）。
 
@@ -224,7 +224,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 ### 安装
 
 ```bash
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.3"
 ```
 
 或者用面板的插件管理器：添加 bundle → `github:pu-han/recallnest`。
@@ -235,7 +235,7 @@ dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
 
 ```bash
 dsh plugin --profile web remove @pu-han/recallnest
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.3"
 ```
 
 面板插件管理器同理：先移除 `@pu-han/recallnest`，再安装上面的 GitHub 地址。升级不会动
@@ -470,7 +470,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 四层：全量测试 → 单包构建 → 面板 API 冒烟（16 接口）→ 向量后端实测（没有后端时 SKIP 不算失败）。
 失败退出码非 0，可直接当 pre-push hook / CI 步骤。
 
-当前状态（0.0.2）：**1590 例 / 1589 pass / 1 skip / 0 fail**，`verify:all` 五段全过，
+当前状态（0.0.3）：**1590 例 / 1589 pass / 1 skip / 0 fail**，`verify:all` 五段全过，
 面板 API 16/16，向量后端实测通过。
 
 ### 检索质量评测（本地、确定性、进 CI）
@@ -539,7 +539,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 
 本仓库用 **tag + GitHub Release** 发布（不向 npm 发布）：推送 `v*` tag 后
 `.github/workflows/release.yml` 自动从 [CHANGELOG.md](CHANGELOG.md) 提取对应版本段落创建 Release。
-当前最新：**v0.0.2**（第一版正式版）—— 本地向量依赖预检、前瞻记忆（todo + dueAt）、候选记忆队列、LLM 自动抽取（默认关）与 LLM 自动调参（默认关）、候选审批/调参写入审计、settings.json 与 hooks 热加载，以及性能与门禁改进。详见 [CHANGELOG.md](CHANGELOG.md)。
+当前最新：**v0.0.3**（自研记忆内核版）—— 自研 MDK 四原语（激活场 v1、Hebbian 联想可塑性、惊奇门控编码、回放巩固调度、元认知控制器）、Episode→Event→Fact 事件图谱、重复经历归纳与类比检索、LLM 真实模型端到端评测、写入侧 PII/注入检测与加密评估、规模/存储评估；含熊猫娘新头像与热加载/信任边界修复。详见 [CHANGELOG.md](CHANGELOG.md)。
 v0.82.0 图增强（类型边权 + 社区限流）；v0.81.0 召回 TextRank 摘要；v0.80.0 词法 PRF；
 v0.79.0 记录卡长作用域 UI 修复。
 
