@@ -3,9 +3,9 @@
 > 原作者：**RestRegular**（原始项目 [RestRegular/dsh-memory](https://github.com/RestRegular/dsh-memory)，MIT，版权与署名保留）。
 > 本项目 **[pu-han/recallnest](https://github.com/pu-han/recallnest)** 是独立维护版；安装、发布、更新**只以本仓库为准**。
 
-## 0.0.1（第一版正式版）
+## 0.0.2（第一版正式版）
 
-- 版本号重置为 0.0.1，启动源码级全量重构（零死代码、最小注释）；历史版本记录/标签/旧 npm 版本已删除
+- 版本号重置为 0.0.2（npm 旧测试版本号不可复用），启动源码级全量重构（零死代码、最小注释）；历史版本记录/标签已删除，npm 早期测试版本保留为历史记录
 - 本地向量依赖预检（issue #9）：下载运行时与模型前检查 `libssl.so.3` / `libcrypto.so.3`，缺失提前失败并给发行版提示；冒烟测试前置
 - 前瞻记忆（`todo` + `dueAt`）、候选记忆队列（`candidate:true` + 面板批准/拒绝）、反思/目标候选自动入待确认、待办强制并入注入
 - LLM 自动抽取（默认关，`runExtraction`，mock 模型流测试，`maxPerDay`，`extract` 审计通道）

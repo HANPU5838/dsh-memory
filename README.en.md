@@ -4,7 +4,7 @@
 
 **RecallNest — local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
-[![version](https://img.shields.io/badge/version-v0.0.1-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v0.0.2-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
 [![ci](https://github.com/pu-han/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/pu-han/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/pu-han/recallnest?style=flat&color=DAA520)](https://github.com/pu-han/recallnest/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
@@ -15,7 +15,7 @@
 
 </div>
 
-**Current version: v0.0.1** · [Release](https://github.com/pu-han/recallnest/releases) · [Changelog](CHANGELOG.md)
+**Current version: v0.0.2** · [Release](https://github.com/pu-han/recallnest/releases) · [Changelog](CHANGELOG.md)
 
 > This project is authorized to be listed by [DSH Plugin](https://dsh-plugin.org/), and its plugin information may be displayed on that site.
 
@@ -35,10 +35,12 @@ No pressure at all — not scanning is totally fine. A Star is just as good 🙂
 ## Install in 30 seconds
 
 ```bash
-dsh plugin --profile web add @pu-han/recallnest@0.0.1
+dsh plugin --profile web add @pu-han/recallnest@0.0.2
 # or from the GitHub tag:
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
 ```
+
+> Early npm builds `0.0.0-stage` / `0.0.1` were test builds (npm never allows reusing a version number); use **0.0.2**.
 
 Restart `dsh web` once. It works with **zero configuration**: without a vector backend it falls back to
 pure lexical retrieval and makes no network requests. For semantic retrieval, open the panel →
