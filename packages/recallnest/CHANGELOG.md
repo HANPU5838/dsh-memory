@@ -40,7 +40,7 @@
 - 隐私默认策略：新写入含 PII（邮箱/手机/身份证/银行卡）自动加 `pii` 标签并 AES-256-GCM 加密落盘，`security.encryptPii=false` 可回退旧行为；`eval:security` 覆盖两种模式
 - 存量 PII 迁移：`migratePiiEncryption({dryRun})` 与 `npm run migrate:pii -- --store <dir> [--dry-run]`，补 `pii` 标签并强制整写压实（旧明文行从 JSONL 移除），支持跨重启解密与幂等重跑
 - 可选全量加密：`security.encryptAll`（默认 false）让所有记录无论标签都 AES-256-GCM 落盘（序列化层 encryptAll 旁路标签判断）；`migrateEncryptionAll({dryRun})` 与 `npm run migrate:encrypt -- --store <dir> [--dry-run]` 整库重写，`eval:security` 覆盖；不改变默认 secret/pii 策略
-- 全量测试 1600 例 / 1599 通过 / 1 按设计跳过 / 0 失败；`verify:all` 五段 PASS（测试、单包构建 135 文件 2694.2 KiB、安装验证、面板 16/16、向量 1024 维）；`check:docs` 66/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
+- 全量测试 1602 例 / 1601 通过 / 1 按设计跳过 / 0 失败；`verify:all` 五段 PASS（测试 1602 例 / 1601 通过、单包构建 135 文件 2694.1 KiB、安装验证、面板 16/16、向量 1024 维）；`check:docs` 65/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
 
 ### 默认关闭与说明
 - LLM 自动抽取、自动调参、回放巩固、重复经历归纳默认关闭；激活场/联想/事件图谱随检索默认开启（`graph.enabled` 可关）
@@ -48,7 +48,7 @@
 
 ## 0.0.2 — 第一版正式版（2026-12-19）
 
-**第一版正式版**：版本基线从 3.7.3 重置为 0.0.2（npm 上旧测试版本号不可复用，详见下文）；旧的版本记录与 GitHub Release / tag 已删除，本文件只保留当前正式版记录。本版包含源码级重构成果与全部认知、工程改进：
+**第一版正式版**：版本基线重置为 0.0.2（npm 上旧测试版本号不可复用，详见下文）；旧的版本记录与 GitHub Release / tag 已删除。本版包含源码级重构成果与全部认知、工程改进：
 
 ### 记忆与认知
 - 10 种记忆类型：fact / decision / preference / procedure / note / rule / state / profile / reflection / todo

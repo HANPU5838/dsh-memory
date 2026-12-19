@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>拾忆 · RecallNest — 给 DeepSeek Harness 的本地长期记忆</title>
-<meta name="description" content="给 DeepSeek Harness 的本地长期记忆：16 个工具、4 路召回、FSRS 衰减与巩固、显式关系图、审计链与静态加密、7 页面板。JSONL 存储，数据默认本地，零配置可用。">
-<meta property="og:title" content="DSH Memory · 本地长期记忆">
-<meta property="og:description" content="16 个工具 · 4 路召回 · 会衰减会巩固 · 审计链与静态加密 · 数据默认本地">
+<meta name="description" content="给 DeepSeek Harness 的本地长期记忆：自研 MDK 内核（激活场/联想可塑性/惊奇门控/回放巩固/元认知）、Episode→Event→Fact 事件图谱、16 个工具、4 路召回、7 页面板、审计链与默认 PII 加密；数据默认本地。">
+<meta property="og:title" content="RecallNest · 拾忆 — 给 DeepSeek Harness 的本地长期记忆">
+<meta property="og:description" content="自研 MDK 内核 · 事件图谱 · 16 个工具 · 4 路召回 · 会衰减会巩固 · 默认 PII 加密 · 数据默认本地">
 <meta property="og:image" content="https://raw.githubusercontent.com/pu-han/recallnest/main/preview/memory-records.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="https://raw.githubusercontent.com/pu-han/recallnest/main/icon.png">
@@ -100,7 +100,7 @@
   <div class="wrap">
     <a class="brand" href="#top">
       <img src="https://raw.githubusercontent.com/pu-han/recallnest/main/icon.png" alt="">
-      DSH Memory
+      RecallNest · 拾忆
     </a>
     <nav class="links">
       <a href="#features">能力</a>
@@ -119,15 +119,17 @@
   <div class="wrap hero">
     <h1>RecallNest · 拾忆 —— 给 Agent 一个不会忘的本地记忆库</h1>
     <p class="lead">
-      DeepSeek Harness 插件 <b>v0.0.3</b>：16 个模型工具、4 路召回、显式关系图、审计链与静态加密。
-      记忆会衰减也会巩固，数据全部留在本机，零配置即可用。
+      DeepSeek Harness 插件 <b>v0.0.3（自研内核版）</b>：自研 MDK 内核、Episode→Event→Fact 事件图谱、16 个模型工具、4 路召回、审计链、默认 PII 加密。
+      记忆会衰减、会巩固、会归纳，数据全部留在本机，零配置即可用。
     </p>
     <div class="pills">
       <span class="pill">16 个工具</span>
       <span class="pill">4 个随包技能</span>
       <span class="pill">4 路召回 + RRF</span>
-      <span class="pill">显式关系图</span>
+      <span class="pill">自研 MDK 内核</span>
+      <span class="pill">事件图谱</span>
       <span class="pill">审计链 + 静态加密</span>
+      <span class="pill">默认 PII 加密</span>
       <span class="pill">真实回放评估</span>
       <span class="pill">离线可用</span>
       <span class="pill">MIT</span>
@@ -149,7 +151,7 @@
         <div class="stat"><b>16</b><span>模型工具</span></div>
         <div class="stat"><b>4</b><span>路召回通道</span></div>
         <div class="stat"><b>1M</b><span>稳态 p95 101ms</span></div>
-        <div class="stat"><b>1600</b><span>例测试 0 失败</span></div>
+        <div class="stat"><b>1602</b><span>例测试 0 失败</span></div>
         <div class="stat"><b>12</b><span>项 doctor 体检全绿</span></div>
         <div class="stat"><b>5</b><span>层 verify:all 验收</span></div>
         <div class="stat"><b>0</b><span>运行时依赖</span></div>
@@ -159,17 +161,17 @@
 
   <section id="new">
     <div class="wrap">
-      <h2>1.13.0 新增了什么</h2>
+      <h2>0.0.3 新增了什么</h2>
       <p class="sub">每一条都有源码改动 + 回归测试；完整清单见 <a href="https://github.com/pu-han/recallnest/blob/main/CHANGELOG.md">CHANGELOG</a>。</p>
       <div class="grid">
-        <div class="card"><h3>五个新工具</h3><p><code>memory_repair</code> 坏行隔离 + 账本校验；<code>memory_link</code> 显式关联（含 caused_by / before / part_of 时序-因果边，参与图召回）；<code>memory_timeline</code> 变更时间线；<code>memory_diff</code> 版本链对比；<code>memory_pin</code> 钉住免淘汰。</p></div>
-        <div class="card"><h3>三个新随包技能</h3><p><code>memory-curator</code>（整理去重）、<code>memory-audit</code>（排查没召回/写不进）、<code>memory-migrate</code>（换模型/换设备）。</p></div>
-        <div class="card"><h3>审计链与静态加密</h3><p>面板写操作落 sha256 哈希链，doctor 逐行校验；<code>secret</code> 标签记录 AES-256-GCM 落盘加密，读取透明解密，缺密钥降级且不覆盖原密文。</p></div>
-        <div class="card"><h3>并发与持久化加固</h3><p>ledger 加锁 + 锁内重读 head（两进程并发写不冲突）；ANN 索引落盘并支持增量插入，不再每次启动全量重建。</p></div>
-        <div class="card"><h3>查询理解与在线融合</h3><p>意图四分类 + 路径/版本/型号等实体抽取，实体命中可越过词法地板；按通道命中率学习融合权重（默认中性）。</p></div>
-        <div class="card"><h3>认知层</h3><p>抽象巩固（主语/属性/值 → 语义记录 + part_of 证据边）、24h 睡眠重放、跨轮工作集（provider API，注入置顶）、元记忆覆盖度（低覆盖时明确说「可能没记过」）。</p></div>
-        <div class="card"><h3>真实回放评估</h3><p><code>npm run eval:real</code>：用真实库记录正文当前缀查询，度量 Recall@1/@5 与 MRR，基线进回归；真机 33 样本 Recall@5 100%。</p></div>
-        <div class="card"><h3>关系网络重做</h3><p>面板「记忆图 → 关系网络」改为「核心 + 类型分组 + 二级胶囊」：设备优先为核，点卡片换核，支持拖拽平移与滚轮缩放。</p></div>
+        <div class="card"><h3>自研 MDK 认知内核</h3><p>激活场 v1（保留/效用/重要度/置信/联想/时间/退役分解 + 侧抑制）、Hebbian 联想可塑性（共激活学习、衰减、持久化）、惊奇门控编码、回放巩固调度、元认知控制器（Brier/ECE/来源可靠性、selfTune 健康基线回滚）。</p></div>
+        <div class="card"><h3>Episode→Event→Fact 事件图谱</h3><p><code>episodeId</code>/<code>eventAt</code>/<code>causes</code>/<code>validFrom</code>/<code>validUntil</code> 进入记录与工具；检索按同情景、因果、类比补召回；LLM 抽取自动带结构化字段，同批默认共享 episode。</p></div>
+        <div class="card"><h3>重复经历归纳与类比</h3><p>按共享标签/类型聚类重复 episode，模型归纳成规则/流程候选（默认关、只进待确认队列）；类比检索跨 episode 补召回。</p></div>
+        <div class="card"><h3>元认知反哺检索</h3><p>候选审批历史形成来源可靠性，直接进入激活场 <code>confidence</code> 因子与抽取惊奇门控证据强度；不只是生成校准报告。</p></div>
+        <div class="card"><h3>隐私默认加密</h3><p>含 PII 的新写入自动加 <code>pii</code> 标签并 AES-256-GCM 落盘（<code>security.encryptPii=false</code> 可回退）；存量 PII 迁移工具；可选 <code>security.encryptAll</code> 全量加密。</p></div>
+        <div class="card"><h3>可复现评测体系</h3><p><code>eval:cognition</code>、<code>eval:security</code>、<code>eval:scale</code>、<code>eval:latency</code>、<code>eval:longmem</code>、<code>eval:llm</code>（无端点自动 SKIP）覆盖认知、安全、规模、向量/LLM 延迟与长记忆。</p></div>
+        <div class="card"><h3>性能优化</h3><p>PPR 图增强降耗（图种子收敛 + 邻域限流）、词法强词候选早裁、联想邻接索引、查询向量缓存持久化、持久化索引二次载入加速。</p></div>
+        <div class="card"><h3>运行时状态持久化</h3><p><code>runtime-state.json</code> 保存抽取每日计数、selfTune 待验证变更、回放/归纳间隔，跨重启不重置；16 个工具与 7 个面板页保持一致。</p></div>
       </div>
     </div>
   </section>
@@ -177,7 +179,7 @@
   <section id="compare">
     <div class="wrap">
       <h2>与市面记忆系统对照</h2>
-      <p class="sub">口径：公开 README / 文档，2026-12-12。✅ 原生支持，⚠️ 部分或需自行实现，❌ 不支持。完整对照见 <a href="https://github.com/pu-han/recallnest/blob/main/docs/comparison.md">comparison.md</a>。</p>
+      <p class="sub">口径：公开 README / 文档，2026-12-19。✅ 原生支持，⚠️ 部分或需自行实现，❌ 不支持。完整对照见 <a href="https://github.com/pu-han/recallnest/blob/main/docs/comparison.md">comparison.md</a>。</p>
       <table class="matrix">
         <thead>
           <tr><th>能力</th><th>本项目</th><th>Mem0</th><th>Zep/Graphiti</th><th>Letta</th><th>Hindsight</th></tr>
@@ -191,13 +193,16 @@
           <tr><td>容量保护 / 钉住</td><td>✅ 全局容量 + pin</td><td>⚠️ 过期字段</td><td>⚠️ 图库容量</td><td>⚠️</td><td>⚠️</td></tr>
           <tr><td>库文件自修复</td><td>✅ memory_repair</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
           <tr><td>写入审计哈希链</td><td>✅ ledger + 面板审计</td><td>⚠️ 平台审计</td><td>⚠️</td><td>⚠️</td><td>⚠️</td></tr>
-          <tr><td>静态加密（记录级）</td><td>✅ AES-256-GCM</td><td>❌</td><td>❌</td><td>❌</td><td>⚠️ 取决于 PG</td></tr>
+          <tr><td>静态加密（记录级）</td><td>✅ secret/pii 默认 + 可选 encryptAll</td><td>❌</td><td>❌</td><td>❌</td><td>⚠️ 取决于 PG</td></tr>
+          <tr><td>自研认知内核（激活场/联想/惊奇/回放/元认知）</td><td>✅ 0.0.3</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
+          <tr><td>Episode→Event→Fact 事件图谱</td><td>✅ 轻量图谱 + 有效期</td><td>❌</td><td>✅ 时间图谱</td><td>❌</td><td>⚠️ 观测演化</td></tr>
+          <tr><td>LLM 抽取/回放/归纳/调参</td><td>✅ 默认关闭，可选</td><td>✅ 默认</td><td>✅ 默认</td><td>✅ 默认</td><td>✅ 默认</td></tr>
           <tr><td>工作集（跨轮）</td><td>✅ 按 session 持久化</td><td>⚠️ 应用重放</td><td>❌</td><td>✅ 记忆块</td><td>⚠️</td></tr>
           <tr><td>元记忆（知道自己没记过）</td><td>✅ 覆盖度提示</td><td>❌</td><td>❌</td><td>⚠️ agent 自觉</td><td>❌</td></tr>
           <tr><td>真实回放评估</td><td>✅ eval:real 基线</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
         </tbody>
       </table>
-      <p class="sub">短板同样明确：没有 LLM 抽取管线、没有 Graphiti 式的 episode 全量溯源与分布式；规模上限是单进程。</p>
+      <p class="sub">短板同样明确：LLM 抽取/回放/归纳/调参默认关闭且需自配模型；事件图谱是轻量 Episode→Event→Fact，不是 Graphiti 式全量双时间轴流水线；规模上限是单进程、未做分布式/多租户。</p>
     </div>
   </section>
 
@@ -206,12 +211,12 @@
       <h2>它解决的是「记过，但想不起来」</h2>
       <p class="sub">不是把文本塞进向量库就完事。写入、检索、注入、生命周期四层互相约束。</p>
       <div class="grid">
-        <div class="card"><h3>多路召回</h3><p>BM25 词法 + bge-m3 向量 + PPR 图增强多跳 + PRF 查询扩展，RRF 融合；字面搜不到也能靠共享实体桥接，结果标「联想」。</p></div>
-        <div class="card"><h3>有强度、会衰减</h3><p>FSRS 式排序：相关度 × 保持度 × 效用 × 重要度 × 退役惩罚。长期不用的记忆休眠，软删 30 天内可恢复。</p></div>
-        <div class="card"><h3>自动整理</h3><p>近重复自动合并（0.92），冲突自动打标并裁决（0.75 起），周期巩固把同簇记忆压成一条带证据的产物。</p></div>
+        <div class="card"><h3>多路召回</h3><p>BM25 词法 + bge-m3 向量 + PPR 图增强多跳 + PRF 查询扩展，RRF 融合；再经自研激活场按保持度/效用/重要度/置信/联想/时间整形，结果标「联想」。</p></div>
+        <div class="card"><h3>有强度、会衰减、会联想</h3><p>FSRS 式保持度 + Hebbian 联想可塑性；长期不用的记忆休眠，软删 30 天内可恢复；共激活与取用会强化记忆间的联想边。</p></div>
+        <div class="card"><h3>自动整理与认知闭环</h3><p>近重复自动合并、冲突自动打标并裁决、周期巩固；惊奇门控过滤已知内容，回放/归纳产出候选（默认关），元认知用审批校准来源可靠性。</p></div>
         <div class="card"><h3>上下文友好</h3><p>500 token 动态预算 + TextRank 抽取式摘要 + 注入前冲突消解，长记忆不靠截断，只抽原文不编造。</p></div>
         <div class="card"><h3>可解释</h3><p>每次注入的触发原因、候选、过滤、省略、预算都能在「审计」页看到；工具输出带来源标记。</p></div>
-        <div class="card"><h3>数据默认本地</h3><p>JSONL + 本地向量缓存，可读可 diff 可迁移；凭据命中拒绝写入；不启用 LLM 自动抽取、LLM 自动调参和远程向量端点时不发网络请求。</p></div>
+        <div class="card"><h3>数据默认本地</h3><p>JSONL + 本地向量缓存，可读可 diff 可迁移；凭据命中拒绝写入；含 PII 的新写入默认自动加密；不启用 LLM 自动抽取/回放/归纳/调参和远程向量端点时不发网络请求。</p></div>
       </div>
     </div>
   </section>
@@ -241,13 +246,15 @@
     <div class="wrap">
       <h2>四层结构</h2>
       <p class="sub">每一层都能单独关掉或调参，面板与配置文件同一套开关。</p>
-<pre class="flow">写入层   scope / kind / importance / tags / TTL / 密钥脱敏 / 静态加密
+<pre class="flow">写入层   scope / kind / importance / tags / TTL / 密钥脱敏 / PII 自动加密 / 事件图谱字段
    ↓
-检索层   BM25 + bge-m3 向量 + PPR 图增强（含显式边） + PRF → RRF 融合 → cross-encoder 重排
+检索层   BM25 + bge-m3 向量 + PPR 图增强 + PRF → RRF 融合 → 激活场（含联想/元认知置信）→ 重排
    ↓
-上下文层 动态 token 预算 → TextRank 摘要 → 冲突消解 → 工作集置顶 → 注入
+上下文层 动态 token 预算 → TextRank 摘要 → 冲突消解 → 工作集置顶 → 注入（信任边界）
    ↓
-生命周期 FSRS 强度 → 语义合并 → 冲突裁决 → 周期巩固 / 睡眠重放 → 休眠 / 软删</pre>
+认知层   惊奇门控 → 联想可塑性 → 回放巩固 → 重复经历归纳 → 元认知校准 → 回滚验证
+   ↓
+生命周期 FSRS 强度 → 语义合并 → 冲突裁决 → 周期巩固 / 休眠 / 软删</pre>
     </div>
   </section>
 

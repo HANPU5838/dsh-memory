@@ -562,3 +562,20 @@ test('memory_save.supersedes 的参数说明要求完整 id，并禁止 8 位短
     assert.ok(text.includes('必须显式带 scope'), '必须写明 supersedes 时 scope 不能省略');
     assert.ok(text.includes('写权限'), '必须写明目标作用域要有写权限');
 });
+test('memory_search 显式 scope 无命中时不重试、不跨作用域检索', async () => {
+    const calls: unknown[] = [];
+    const spy = {
+        ...service,
+        search: async (query: unknown) => {
+            calls.push(query);
+            return [];
+        },
+    };
+    const tool = memorySearchTool({ getService: () => spy });
+    const result = await tool.execute({ query: '完全不存在的内容', scope: PROJECT_SCOPE });
+    assert.equal(calls.length, 1, '只调用一次 search，不自动重试');
+    const call = calls[0] as { scope?: string; scopes?: unknown };
+    assert.equal(call.scope, PROJECT_SCOPE);
+    assert.equal(call.scopes, undefined, '不得偷偷传入全作用域列表');
+    assert.deepEqual(result.records, []);
+});

@@ -33,7 +33,7 @@ TypeScript 纯函数（Node ≥ 23.6 的类型剥离能力；更老版本加 `--
 （休眠/墓碑/过期/失效记录）、LLM 重排、Rocchio 查询扩展、ANN 索引。它们在产品默认配置里
 要么关闭，要么与召回口径无关（ANN 只是性能优化）。
 
-词法通道还有一个**可选对照**：工作树里正在开发的 BM25 + RRF（0.40.0-P0，`retrieval/bm25.ts`
+词法通道还有一个**可选对照**：当前产品使用的 BM25 + RRF（`retrieval/bm25.ts`
 + `retrieval/fusion.ts`）。评测器会探测这两个模块，存在就多跑一组 `fusion` 矩阵：
 BM25 补召回（只靠词法阈值进不来的记录给中等相关度 0.5）+ RRF 排序加成
 （`1 + 0.1·bonus`，不覆盖相关度）——与工作树 `index.ts` 的实现逐行对齐。
@@ -269,9 +269,9 @@ node tools/eval/run.mjs --seed 7 --k 10 --endpoint http://127.0.0.1:8078/v1/embe
 4. 阈值建议（本机实测，供起步用）：合成集 `base` recall@5 ≥ 0.74、`+strength` ≥ 0.89、
    product default 的 nDCG@5 ≥ 0.76。数字随语料/嵌入式模型升版会漂，**漂了就重新定基线，别硬调**。
 
-## 0.40.0 最终产品口径（本仓库）
+## 当前产品口径（本仓库）
 
-评测器里的「fusion」列是**工作树 WIP 的近似复刻**（会补回 BM25-only 候选）；0.40.0 产品默认已经调整：
+评测器里的「fusion」列是近似复刻（会补回 BM25-only 候选）；当前产品默认已经调整：
 
 - `retrieval.fusion.addCandidates` 默认 **false**：BM25/RRF **只给已有候选做 ≤10% 的排序加成**，
   不注入「仅 BM25 命中」的新候选（实测后者会在强度排序关闭时用低相关度挤掉真命中，recall -0.04）。
@@ -288,4 +288,4 @@ node tools/eval/run.mjs --seed 7 --k 10 --endpoint http://127.0.0.1:8078/v1/embe
 - 工具：`npm run bench:retrieval -- --n <记录数> --queries <查询数> [--json]`（`tools/bench-retrieval.mjs`，纯 Node 内置依赖）
 - 输出：`loadMs / firstQueryMs / hotQueryP50 / hotQueryP95 / hits / records`
 - 口径：合成库、仅词法（向量关闭）、不含模块 import；用于回归对比，不与 0.4x 的旧基准混用。
-- 参考（本机 Termux，3.4.0）：3000 条 高多样性语料 `load≈2.1s / first≈0.8s / p50≈175ms / p95≈353ms`；30 词循环微基准 100k 条稳态 2–36 ms 为理论上限场景，两者不可直接对比。
+- 早期参考（本机 Termux）：3000 条 高多样性语料 `load≈2.1s / first≈0.8s / p50≈175ms / p95≈353ms`；30 词循环微基准 100k 条稳态 2–36 ms 为理论上限场景，两者不可直接对比。
