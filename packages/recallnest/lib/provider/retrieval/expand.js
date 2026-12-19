@@ -315,6 +315,23 @@ function createKeywordVariant(text        , baseTokens                   , maxKe
         reason: `关键词变体:只保留 ${strong.length} 个强 token(拉丁词 / CJK 二元),丢掉单字弱 token`,
     };
 }
+const NEIGHBOR_TOKEN_CACHE_MAX = 256;
+const NEIGHBOR_TOKEN_CACHE_CHARS = 1_000_000;
+const neighborTokenCache = new Map                           ();
+let neighborTokenCacheChars = 0;
+function neighborTokensOf(text        )                    {
+    const cached = neighborTokenCache.get(text);
+    if (cached !== undefined)
+        return cached;
+    const tokens = tokenize(text);
+    if (neighborTokenCache.size >= NEIGHBOR_TOKEN_CACHE_MAX || neighborTokenCacheChars > NEIGHBOR_TOKEN_CACHE_CHARS) {
+        neighborTokenCache.clear();
+        neighborTokenCacheChars = 0;
+    }
+    neighborTokenCache.set(text, tokens);
+    neighborTokenCacheChars += text.length;
+    return tokens;
+}
 function collectNeighborTerms(neighborTexts                   , excludeTokens                     , maxTerms        )           {
     if (maxTerms <= 0)
         return [];
@@ -322,7 +339,7 @@ function collectNeighborTerms(neighborTexts                   , excludeTokens   
     for (let i = 0; i < neighborTexts.length; i++) {
         const neighborWeight = 1 / (i + 1);
         const seen = new Set        ();
-        for (const token of tokenize(neighborTexts[i] )) {
+        for (const token of neighborTokensOf(neighborTexts[i] )) {
             if (token.length < 2 || excludeTokens.has(token) || seen.has(token))
                 continue;
             seen.add(token);

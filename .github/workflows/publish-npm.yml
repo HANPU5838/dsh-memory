@@ -41,7 +41,7 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
       - name: 发布到 npm（需要 NPM_TOKEN secret）
-        if: env.NPM_TOKEN != '' && steps.published.outputs.exists != 'true'
+        if: env.NPM_TOKEN != '' && vars.NPM_PUBLISH == 'true' && steps.published.outputs.exists != 'true'
         run: |
           set -uo pipefail
           if npm publish ./packages/recallnest --access public --provenance --registry https://registry.npmjs.org > publish.log 2>&1; then
@@ -57,7 +57,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: 等待 npm 可见性（staged 异步处理）
-        if: env.NPM_TOKEN != '' && steps.published.outputs.exists != 'true'
+        if: env.NPM_TOKEN != '' && vars.NPM_PUBLISH == 'true' && steps.published.outputs.exists != 'true'
         run: |
           set -euo pipefail
           NAME=$(node -p "require('./packages/recallnest/package.json').name")
