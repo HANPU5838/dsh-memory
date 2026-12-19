@@ -42,9 +42,36 @@ jobs:
           fi
       - name: 发布到 npm（需要 NPM_TOKEN secret）
         if: env.NPM_TOKEN != '' && steps.published.outputs.exists != 'true'
-        run: npm publish ./packages/recallnest --access public --provenance --registry https://registry.npmjs.org
+        run: |
+          set -uo pipefail
+          if npm publish ./packages/recallnest --access public --provenance --registry https://registry.npmjs.org > publish.log 2>&1; then
+            cat publish.log
+          else
+            cat publish.log
+            if grep -q "Cannot publish over previously staged version" publish.log; then
+              echo "npm 已接收该版本（staged，正在异步处理），继续等待可见性。"
+            else
+              exit 1
+            fi
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: 等待 npm 可见性（staged 异步处理）
+        if: env.NPM_TOKEN != '' && steps.published.outputs.exists != 'true'
+        run: |
+          set -euo pipefail
+          NAME=$(node -p "require('./packages/recallnest/package.json').name")
+          VERSION=$(node -p "require('./packages/recallnest/package.json').version")
+          for i in $(seq 1 40); do
+            if npm view "${NAME}@${VERSION}" version --registry https://registry.npmjs.org >/dev/null 2>&1; then
+              echo "${NAME}@${VERSION} 已可见"
+              exit 0
+            fi
+            echo "等待 npm 处理…（$i/40）"
+            sleep 15
+          done
+          echo "10 分钟内仍不可见（staged 可能在更久处理中）" >&2
+          exit 1
       - name: 未配置 NPM_TOKEN
         if: env.NPM_TOKEN == ''
         run: echo "跳过发布：仓库没有 NPM_TOKEN secret（本地 npm 未登录时这是预期状态）"
