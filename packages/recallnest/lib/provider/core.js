@@ -8,7 +8,6 @@ export const CORE_SLOT_TOKEN_LIMITS                                     = {
     profile: 150,
     goal: 40,
 };
-export const CORE_TOTAL_TOKEN_BUDGET = 300;
 export const CORE_HISTORY_LIMIT = 20;
                                           
                                 

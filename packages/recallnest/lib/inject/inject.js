@@ -263,9 +263,6 @@ export function renderRecallBlock(hits             , cfg              , options 
     }
     return { text: escapeTemplateBraces(`${header}\n${lines.join('\n')}`), tokens, ids, omitted };
 }
-export function recallText(text        )         {
-    return text;
-}
                                      
                                        
                        

@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 export const VISIBILITY_VERSION = 3;
 export type VisibilityLevel = 'absolute' | 'normal' | 'none';
-export const VISIBILITY_LEVELS: readonly VisibilityLevel[] = ['absolute', 'normal', 'none'];
 export interface VisibilityRule {
     scope: string;
     read?: boolean;

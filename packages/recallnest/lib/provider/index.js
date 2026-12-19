@@ -7649,9 +7649,6 @@ function normalizeScopeDescription(raw         )         {
     return typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
 }
 const DISCOVER_TTL_MS = 3000;
-export function createMemoryService(config                    = {})                     {
-    return new LocalMemoryService(config);
-}
 function mergeAnalysisRelations(existing                           , fresh                           , preserved                           )                   {
     const map = new Map                        ();
     for (const item of existing)

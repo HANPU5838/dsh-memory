@@ -270,4 +270,3 @@ export class InjectAuditStore implements AuditSink {
         return -1;
     }
 }
-export type InjectAuditEvaluation = AuditEntryV2;

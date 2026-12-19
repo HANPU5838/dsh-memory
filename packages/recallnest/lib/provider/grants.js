@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { isWellFormedScopeKey, normalizeScopeKey } from './scope.js';
 export const GRANTS_VERSION = 1;
                                                
-export const GRANT_PERMISSIONS                             = ['read', 'write'];
                              
                
                   

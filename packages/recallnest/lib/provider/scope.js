@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { posix, win32 } from 'node:path';
 import { isCustomScopeKey } from './store.js';
                               
@@ -361,9 +360,6 @@ export function writeScopeForDefault(defaultScope                               
     if (defaultScope === 'project')
         return refs.project;
     return refs.session ?? refs.project;
-}
-export function scopeShortHash(scope          )         {
-    return createHash('sha1').update(scope).digest('hex').slice(0, 8);
 }
 
 

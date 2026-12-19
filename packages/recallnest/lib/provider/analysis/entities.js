@@ -1,19 +1,6 @@
 import { URL } from 'node:url';
 import { normalizeEntityIdentifier } from '../entity-normalize.js';
                                                                                                                              
-export const ENTITY_TYPES                        = [
-    'path',
-    'url',
-    'port',
-    'ip',
-    'version',
-    'date',
-    'arch',
-    'os',
-    'tool',
-    'tag',
-    'identifier',
-];
                          
                      
                   

@@ -8,7 +8,6 @@ export const CORE_SLOT_TOKEN_LIMITS: Readonly<Record<CoreSlot, number>> = {
     profile: 150,
     goal: 40,
 };
-export const CORE_TOTAL_TOKEN_BUDGET = 300;
 export const CORE_HISTORY_LIMIT = 20;
 export type CoreWriter = 'user' | 'agent';
 export interface CoreSlotState {

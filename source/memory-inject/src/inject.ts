@@ -263,9 +263,6 @@ export function renderRecallBlock(hits: MemoryHit[], cfg: InjectConfig, options:
     }
     return { text: escapeTemplateBraces(`${header}\n${lines.join('\n')}`), tokens, ids, omitted };
 }
-export function recallText(text: string): string {
-    return text;
-}
 type ConfigSource<T> = T | (() => T);
 export interface RecallTriggerOptions {
     sessionId?: string;

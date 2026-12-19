@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { posix, win32 } from 'node:path';
 import { isCustomScopeKey } from './store.ts';
 export type ScopeKey = string;
@@ -361,7 +360,4 @@ export function writeScopeForDefault(defaultScope: 'session' | 'project' | 'glob
     if (defaultScope === 'project')
         return refs.project;
     return refs.session ?? refs.project;
-}
-export function scopeShortHash(scope: ScopeKey): string {
-    return createHash('sha1').update(scope).digest('hex').slice(0, 8);
 }

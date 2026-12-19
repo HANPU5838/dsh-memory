@@ -1,6 +1,5 @@
 import { difficultyDelta, parseMemoryType, stabilityMultiplier,                 } from '../cognitive/memory-type.js';
 export const RETENTION_SCALE = 9;
-export const RETENTION_DECAY = -1;
 export const MIN_STABILITY_DAYS = 0.1;
 export const MAX_STABILITY_DAYS = 36500;
 export const DEFAULT_KIND = 'fact';

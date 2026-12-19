@@ -270,7 +270,6 @@ export class InjectAuditStore                      {
         return -1;
     }
 }
-                                                 
 
 
 //# sourceURL=source/memory-inject/src/audit.ts

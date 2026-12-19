@@ -2,7 +2,6 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { DEFAULT_CONFIG_FRESHNESS_TTL_MS, fileStamp } from './freshness.js';
 import { join } from 'node:path';
 export const SCOPE_ARCHIVE_VERSION = 1;
-                                                        
                                     
                   
                     

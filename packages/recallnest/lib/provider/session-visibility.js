@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 export const VISIBILITY_VERSION = 3;
                                                              
-export const VISIBILITY_LEVELS                             = ['absolute', 'normal', 'none'];
                                  
                   
                    

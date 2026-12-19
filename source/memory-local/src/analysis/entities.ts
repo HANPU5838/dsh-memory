@@ -1,19 +1,6 @@
 import { URL } from 'node:url';
 import { normalizeEntityIdentifier } from '../entity-normalize.ts';
 export type EntityType = 'path' | 'url' | 'port' | 'ip' | 'version' | 'date' | 'arch' | 'os' | 'tool' | 'tag' | 'identifier';
-export const ENTITY_TYPES: readonly EntityType[] = [
-    'path',
-    'url',
-    'port',
-    'ip',
-    'version',
-    'date',
-    'arch',
-    'os',
-    'tool',
-    'tag',
-    'identifier',
-];
 export interface Entity {
     type: EntityType;
     value: string;

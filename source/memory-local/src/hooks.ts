@@ -515,17 +515,3 @@ export function runHooks(store: HookStore, phase: HookPhase, input: HookRunInput
     }
     return out;
 }
-export function describeOutcomes(outcomes: readonly HookOutcome[]): string {
-    const lines: string[] = [];
-    for (const outcome of outcomes) {
-        if (outcome.error !== undefined) {
-            lines.push(`⚠ 钩子「${outcome.hook.name}」运行失败（不影响结果）：${outcome.error}`);
-            continue;
-        }
-        if (!outcome.ok && outcome.message !== undefined)
-            lines.push(outcome.message);
-        else if (outcome.message !== undefined)
-            lines.push(`钩子「${outcome.hook.name}」：${outcome.message}`);
-    }
-    return lines.join('\n');
-}

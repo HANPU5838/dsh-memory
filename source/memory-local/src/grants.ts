@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { isWellFormedScopeKey, normalizeScopeKey } from './scope.ts';
 export const GRANTS_VERSION = 1;
 export type GrantPermission = 'read' | 'write';
-export const GRANT_PERMISSIONS: readonly GrantPermission[] = ['read', 'write'];
 export interface ScopeGrant {
     id: string;
     scope: string;

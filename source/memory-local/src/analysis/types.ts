@@ -64,12 +64,6 @@ export interface ConflictRecord {
     updatedAt: number;
     resolution?: any;
 }
-export interface ConflictResolution {
-    action: 'kept-old' | 'kept-new' | 'merged' | 'dismissed';
-    at: number;
-    by?: string;
-    note?: string;
-}
 export interface ClusterEntity {
     id: string;
     label: string;

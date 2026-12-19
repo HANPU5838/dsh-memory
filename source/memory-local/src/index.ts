@@ -7649,9 +7649,6 @@ function normalizeScopeDescription(raw: unknown): string {
     return typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : '';
 }
 const DISCOVER_TTL_MS = 3000;
-export function createMemoryService(config: MemoryLocalConfig = {}): LocalMemoryService {
-    return new LocalMemoryService(config);
-}
 function mergeAnalysisRelations(existing: readonly RelationRecord[], fresh: readonly RelationRecord[], preserved: readonly RelationRecord[]): RelationRecord[] {
     const map = new Map<string, RelationRecord>();
     for (const item of existing)

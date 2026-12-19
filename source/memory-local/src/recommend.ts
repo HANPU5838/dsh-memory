@@ -1,4 +1,4 @@
-import { EMBEDDING_MODELS, defaultVariant, type EmbeddingModel, type ModelVariant } from './models.ts';
+import { EMBEDDING_MODELS, type EmbeddingModel, type ModelVariant } from './models.ts';
 import { MIN_USEFUL_VRAM_MB, type HostHardware, type RuntimeFlavor } from './hardware.ts';
 export function estimateFootprintMb(bytes: number, onGpu: boolean): number {
     return Math.round((bytes / 1048576) * 1.15) + (onGpu ? 250 : 400);
@@ -148,9 +148,4 @@ export function recommendModel(input: RecommendationInput): Recommendation {
         alternatives,
         candidates,
     };
-}
-export function describeRecommendation(rec: Recommendation): string {
-    const model = EMBEDDING_MODELS.find((m) => m.id === rec.modelId);
-    const variant = model !== undefined ? (model.variants.find((v) => v.id === rec.variantId) ?? defaultVariant(model)) : undefined;
-    return variant !== undefined ? `${model!.label} · ${variant.label}（${rec.flavor}）` : `${rec.modelId}/${rec.variantId}（${rec.flavor}）`;
 }
