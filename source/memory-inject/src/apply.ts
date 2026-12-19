@@ -8,7 +8,7 @@ import { renderDigest, type DigestStats } from './digest.ts';
 import { renderProcedureIndex } from './procedures.ts';
 import { renderRules, type RulesRender } from './rules.ts';
 import { RulesDeltaInjector } from './rules-delta.ts';
-import { POLICY_TEXT } from './policy.ts';
+import { MEMORY_TRUST_TEXT, POLICY_TEXT } from './policy.ts';
 import { InjectionState } from './state.ts';
 class CappedMap<K, V> extends Map<K, V> {
     private readonly maxEntries: number;
@@ -1188,6 +1188,11 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
                 name: 'memory:policy',
                 order: 650,
                 text: () => (enabled && settingsOf().policy.enabled ? POLICY_TEXT : ''),
+            });
+            systemPrompt.section({
+                name: 'memory:trust',
+                order: 651,
+                text: () => (enabled ? MEMORY_TRUST_TEXT : ''),
             });
             systemPrompt.section({
                 name: 'memory:rules',

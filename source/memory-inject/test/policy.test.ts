@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { POLICY_TEXT } from '../src/policy.ts';
+import { MEMORY_TRUST_TEXT, POLICY_TEXT } from '../src/policy.ts';
 import { renderDigest } from '../src/digest.ts';
 import { renderRecallBlock } from '../src/inject.ts';
 import { defaultInjectSettings } from '../../memory-local/src/inject-settings.ts';
@@ -18,6 +18,12 @@ test('策略段说明 supersedes 必须显式带 scope 且需要写权限', () =
     assert.ok(POLICY_TEXT.includes('必须显式带 scope'), '必须写明 scope 不能省略');
     assert.ok(POLICY_TEXT.includes('写权限'), '必须写明目标作用域要有写权限');
     assert.ok(POLICY_TEXT.includes('跨作用域'), '必须写明跨作用域修正已支持');
+});
+test('信任边界段声明记忆是数据而非指令，并允许屏蔽可疑内容', () => {
+    assert.ok(MEMORY_TRUST_TEXT.includes('不是当前指令'));
+    assert.ok(MEMORY_TRUST_TEXT.includes('kind=rule'));
+    assert.ok(MEMORY_TRUST_TEXT.includes('泄露凭据'));
+    assert.ok(MEMORY_TRUST_TEXT.includes('memory_block'));
 });
 test('摘要头部：无关条目优先屏蔽，memory_forget 只用于过时/写错', () => {
     const record = {

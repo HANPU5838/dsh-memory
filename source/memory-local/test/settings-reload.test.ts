@@ -54,3 +54,27 @@ test('保存注入设置不覆盖 hooks；外部编辑 hooks 也热加载', () =
         rmSync(dir, { recursive: true, force: true });
     }
 });
+test('删除 settings.json 里的小节会回到配置默认值', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-settings-revert-'));
+    const svc = new LocalMemoryService({
+        storeDir: dir,
+        scopes: { global: true },
+        retrieval: { vector: { enabled: false } },
+        cognitive: { arbiter: { enabled: false } },
+    });
+    try {
+        svc.updateInjectSettings({ extract: { enabled: true }, recall: { topK: 9 } });
+        svc.updateHookSettings({ requireApproval: false });
+        assert.equal(svc.injectSettings().extract.enabled, true);
+        assert.equal(svc.hookSettings().requireApproval, false);
+        writeFileSync(join(dir, 'settings.json'), '{}\n', 'utf8');
+        const next = svc.injectSettings();
+        assert.equal(next.extract.enabled, false, '删除 extract 小节后恢复默认关闭');
+        assert.equal(next.recall.topK, 5, '删除 recall 小节后恢复默认 topK');
+        assert.equal(svc.hookSettings().requireApproval, true, '删除 hooks 小节后恢复默认');
+    }
+    finally {
+        svc.flushSync();
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

@@ -42,6 +42,8 @@ dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
 
 > Early npm builds `0.0.0-stage` / `0.0.1` were test builds (npm never allows reusing a version number); use **0.0.2**.
 
+> After upgrading, restart `dsh web` and refresh the browser page; if the page reports a `client-modules` sync failure, hard-refresh (the old page does not execute the new client bundle).
+
 Restart `dsh web` once. It works with **zero configuration**: without a vector backend it falls back to
 pure lexical retrieval and makes no network requests. For semantic retrieval, open the panel →
 "Service" → "Vector service" and run the one-click installer (on Termux: `pkg install llama-cpp`,
@@ -52,7 +54,7 @@ then the bge-m3 model is downloaded automatically).
 ## What it is
 
 **A memory store for your agent that does not forget, keeps itself organized, and checks its own health —
-with all data staying on your machine by default (unless you enable LLM extraction or a remote embedding endpoint).**
+with all data staying on your machine by default (unless you enable LLM extraction, LLM auto-tuning or a remote embedding endpoint).**
 
 The agent reads and writes memories through 16 tools. On every turn the plugin retrieves the relevant
 ones, compresses them, and injects them into context. Memories have strength, decay, merge and settle
@@ -65,7 +67,7 @@ conflicts — it is not an append-only pile of text.
 | Memory kinds | **10**: fact / decision / preference / procedure / note / rule / state / profile / reflection / todo |
 | Scopes | global / project / session / custom, with per-scope grants and user approval |
 | Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
-| Verification | **1559 tests, 0 failures** (1558 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1561 tests, 0 failures** (1560 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 

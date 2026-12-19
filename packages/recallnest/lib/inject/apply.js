@@ -8,7 +8,7 @@ import { renderDigest,                  } from './digest.js';
 import { renderProcedureIndex } from './procedures.js';
 import { renderRules,                  } from './rules.js';
 import { RulesDeltaInjector } from './rules-delta.js';
-import { POLICY_TEXT } from './policy.js';
+import { MEMORY_TRUST_TEXT, POLICY_TEXT } from './policy.js';
 import { InjectionState } from './state.js';
 class CappedMap       extends Map       {
                      maxEntries        ;
@@ -1188,6 +1188,11 @@ export function apply(ctx         , config                     = {}) {
                 name: 'memory:policy',
                 order: 650,
                 text: () => (enabled && settingsOf().policy.enabled ? POLICY_TEXT : ''),
+            });
+            systemPrompt.section({
+                name: 'memory:trust',
+                order: 651,
+                text: () => (enabled ? MEMORY_TRUST_TEXT : ''),
             });
             systemPrompt.section({
                 name: 'memory:rules',

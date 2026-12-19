@@ -1464,6 +1464,8 @@ export class LocalMemoryService implements MemoryServiceApi {
     } | null = null;
     private readonly ledger: MemoryLedger;
     private injectStamp = '';
+    private injectBase: InjectSettings;
+    private hookBaseCfg: HookSettings;
     constructor(config: MemoryLocalConfig = {}) {
         this.cfg = resolveConfig(config);
         const override = readProviderOverride(this.cfg.storeDir);
@@ -1572,12 +1574,20 @@ export class LocalMemoryService implements MemoryServiceApi {
         this.injectStamp = stamp;
         try {
             const parsed = JSON.parse(this.readSettingsText()) as unknown;
-            this.inject = mergeInjectSettings(this.inject, parsed);
+            const digest = (parsed as {
+                digest?: Record<string, unknown>;
+            } | null)?.digest;
+            const oldDigestDefault = digest !== undefined && digest !== null
+                && typeof digest === 'object' && digest.hintBudget === undefined
+                && Number(digest.tokenBudget) === 400;
+            const merged = mergeInjectSettings(this.injectBase, parsed);
+            if (oldDigestDefault)
+                merged.digest.tokenBudget = this.injectBase.digest.tokenBudget;
+            this.inject = merged;
             const hooks = (parsed !== null && typeof parsed === 'object' ? parsed as {
                 hooks?: unknown;
             } : {}).hooks;
-            if (hooks !== undefined)
-                this.hookCfg = resolveHookSettings({ ...this.hookCfg, ...(typeof hooks === 'object' && hooks !== null ? hooks : {}) });
+            this.hookCfg = resolveHookSettings({ ...this.hookBaseCfg, ...(typeof hooks === 'object' && hooks !== null ? hooks : {}) });
         }
         catch (error) {
             console.warn(`[dsh-memory-local] 忽略损坏的注入设置 ${this.settingsPath}: ${error instanceof Error ? error.message : String(error)}`);
@@ -1870,7 +1880,9 @@ export class LocalMemoryService implements MemoryServiceApi {
         if (rawGraph === undefined || rawGraph === null) {
             base.graph = { enabled: this.cfg.graphExpansion.enabled, weight: this.cfg.graphExpansion.weight };
         }
-        this.hookCfg = resolveHookSettings(hooksFromConfig);
+        this.injectBase = base;
+        this.hookBaseCfg = resolveHookSettings(hooksFromConfig);
+        this.hookCfg = this.hookBaseCfg;
         try {
             if (existsSync(this.settingsPath)) {
                 const parsed = JSON.parse(this.readSettingsText()) as unknown;
