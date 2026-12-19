@@ -5,6 +5,13 @@ import { defaultInjectSettings, normalizeInjectSettings } from '../../memory-loc
 test('LLM 自动抽取：默认关闭，并按边界归一化配置', () => {
     assert.equal(defaultInjectSettings.extract.enabled, false);
     assert.equal(defaultInjectSettings.extract.maxPerDay, 20);
+    assert.equal(defaultInjectSettings.replay.enabled, false);
+    assert.equal(defaultInjectSettings.replay.batchSize, 8);
+    const replayNormalized = normalizeInjectSettings({ replay: { enabled: true, intervalHours: 999, maxItems: 99, batchSize: 1 } }).replay;
+    assert.equal(replayNormalized.enabled, true);
+    assert.equal(replayNormalized.intervalHours, 168);
+    assert.equal(replayNormalized.maxItems, 10);
+    assert.equal(replayNormalized.batchSize, 2);
     assert.equal(normalizeInjectSettings({}).extract.enabled, false);
     assert.equal(normalizeInjectSettings({ extract: { enabled: true } }).extract.enabled, true);
     const normalized = normalizeInjectSettings({

@@ -66,6 +66,13 @@ export interface ExtractSettings {
     minChars: number;
     maxPerDay: number;
 }
+export interface ReplaySettings {
+    enabled: boolean;
+    model: string;
+    intervalHours: number;
+    maxItems: number;
+    batchSize: number;
+}
 export interface SelfTuneSettings {
     enabled: boolean;
     model: string;
@@ -86,12 +93,14 @@ export interface InjectSettings {
     graph: GraphSettings;
     extract: ExtractSettings;
     selfTune: SelfTuneSettings;
+    replay: ReplaySettings;
 }
 export const DEFAULT_STATE_TTL_MS = 7 * 86400000;
 export const defaultInjectSettings: InjectSettings = {
     graph: { enabled: true, weight: 0.8 },
     extract: { enabled: false, model: '', scope: 'project', maxItems: 3, minChars: 300, maxPerDay: 20 },
     selfTune: { enabled: false, model: '', intervalHours: 24, maxChanges: 5 },
+    replay: { enabled: false, model: '', intervalHours: 24, maxItems: 3, batchSize: 8 },
     recall: { enabled: true, topK: 5, tokenBudget: 500 },
     digest: { enabled: true, topK: 8, tokenBudget: 800, hintBudget: 160, hintMaxItems: 6 },
     impression: { enabled: true, chars: 120, dynamic: true },
@@ -155,6 +164,7 @@ export function normalizeInjectSettings(raw: unknown, base: InjectSettings = def
     const sidebar = section('sidebar');
     const extract = section('extract');
     const selfTune = section('selfTune');
+    const replay = section('replay');
     const legacyStateTtl = (r as {
         stateTtlMs?: unknown;
     }).stateTtlMs;
@@ -233,6 +243,13 @@ export function normalizeInjectSettings(raw: unknown, base: InjectSettings = def
             model: typeof selfTune.model === 'string' ? selfTune.model.trim().slice(0, 200) : base.selfTune.model,
             intervalHours: clampInt(selfTune.intervalHours, 1, 168, base.selfTune.intervalHours),
             maxChanges: clampInt(selfTune.maxChanges, 1, 10, base.selfTune.maxChanges),
+        },
+        replay: {
+            enabled: bool(replay.enabled, base.replay.enabled),
+            model: typeof replay.model === 'string' ? replay.model.trim().slice(0, 200) : base.replay.model,
+            intervalHours: clampInt(replay.intervalHours, 1, 168, base.replay.intervalHours),
+            maxItems: clampInt(replay.maxItems, 1, 10, base.replay.maxItems),
+            batchSize: clampInt(replay.batchSize, 2, 30, base.replay.batchSize),
         },
     };
 }

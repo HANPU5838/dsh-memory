@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LocalMemoryService } from '../../source/memory-local/src/index.ts'
 import { runExtraction } from '../../source/memory-inject/src/extract.ts'
+import { runReplay } from '../../source/memory-inject/src/replay.ts'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const args = process.argv.slice(2)
@@ -202,6 +203,29 @@ async function paraphraseScenario() {
   })
 }
 
+
+async function replayScenario() {
+  const saves = []
+  await runReplay({
+    cfg: { enabled: true, model: 'p/m', intervalHours: 24, maxItems: 3, batchSize: 8 },
+    records: [
+      { id: 'rec-a', content: '发布窗口是周五晚上九点。', kind: 'fact', importance: 0.7, createdAt: Date.now() },
+      { id: 'rec-b', content: '发布前要跑全量测试。', kind: 'procedure', importance: 0.8, createdAt: Date.now() },
+    ],
+    defaultSelection: () => ({ provider: 'p', model: 'm' }),
+    stream: () => (async function* () {
+      yield { type: 'text-delta', text: '[{"content":"发布流程候选","kind":"procedure","derivedFrom":["rec-a","rec-b"],"confidence":0.8}]' }
+    })(),
+    save: async (input) => {
+      saves.push(input)
+      return { id: `r${saves.length}` }
+    },
+  })
+  const record = saves[0]
+  const correct = saves.length === 1 && record.candidate === true && Array.isArray(record.derivedFrom) && record.derivedFrom.length === 2 && record.tags.includes('replay') ? 1 : 0
+  return { correct, checks: 1, saved: saves.length }
+}
+
 async function surpriseGateScenario() {
   const saves = []
   const result = await runExtraction({
@@ -248,6 +272,7 @@ const report = {
     paraphrase: await paraphraseScenario(),
     associativePlasticity: await associativePlasticityScenario(),
     surpriseGate: await surpriseGateScenario(),
+    replay: await replayScenario(),
   },
 }
 report.metrics = {
@@ -261,6 +286,7 @@ report.metrics = {
   paraphraseRecallAt5: report.scenarios.paraphrase.recallAt5,
   associativePlasticityAccuracy: Number((report.scenarios.associativePlasticity.correct / report.scenarios.associativePlasticity.checks).toFixed(4)),
   surpriseGateAccuracy: Number((report.scenarios.surpriseGate.correct / report.scenarios.surpriseGate.checks).toFixed(4)),
+  replayProposalAccuracy: Number((report.scenarios.replay.correct / report.scenarios.replay.checks).toFixed(4)),
 }
 
 const lines = [
@@ -277,6 +303,7 @@ const lines = [
   `| 语义改写 | recall@1 / recall@5 / MRR | ${report.scenarios.paraphrase.recallAt1} / ${report.scenarios.paraphrase.recallAt5} / ${report.scenarios.paraphrase.mrr} |`,
   `| 联想可塑性 | 学习前不联想 / 共激活后按联想召回 | ${report.scenarios.associativePlasticity.correct}/${report.scenarios.associativePlasticity.checks} |`,
   `| 惊奇门控 | 已知内容被过滤 / 新颖内容保存并带证据置信 | ${report.scenarios.surpriseGate.correct}/${report.scenarios.surpriseGate.checks} |`,
+  `| 回放巩固 | 提案保存为候选并带 derivedFrom/replay 标签 | ${report.scenarios.replay.correct}/${report.scenarios.replay.checks} |`,
   '',
 ]
 if (writePath !== undefined) {

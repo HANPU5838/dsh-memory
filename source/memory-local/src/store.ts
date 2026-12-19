@@ -1376,6 +1376,13 @@ export class MemoryStore {
                         encoding?: unknown;
                     }).encoding }
                 : {}),
+            ...(Array.isArray((input as MemorySaveInput & {
+                derivedFrom?: unknown;
+            }).derivedFrom)
+                ? { derivedFrom: ((input as MemorySaveInput & {
+                        derivedFrom?: unknown;
+                    }).derivedFrom as unknown[]).map(String).slice(0, 20) }
+                : {}),
             ...((input as MemorySaveInput & {
                 reflection?: unknown;
             }).reflection !== undefined

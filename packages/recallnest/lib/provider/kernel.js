@@ -6,5 +6,7 @@ export { redactSecrets } from './secrets.js';
 export { estimateCoverage } from './retrieval/metamemory.js';
 export { evaluateSurprise, goalRelevanceScore, predictionErrorFromSimilarity,                                           } from './cognitive/surprise-gate.js';
 
+export { replayPriority, selectReplayBatch, DEFAULT_REPLAY_WEIGHTS,                                                                     } from './cognitive/replay-scheduler.js';
+
 
 //# sourceURL=source/memory-local/src/kernel.ts

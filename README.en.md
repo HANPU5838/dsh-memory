@@ -69,7 +69,8 @@ conflicts — it is not an append-only pile of text.
 | Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
 | Activation field / plasticity | unified activation with lateral inhibition; Hebbian edges strengthen on co-activation/use, time-decay and persist across restarts |
 | Surprise gate | LLM extraction is gated by prediction error × goal relevance × evidence strength; candidates persist evidence / confidence / trust / encoding |
-| Verification | **1571 tests, 0 failures** (1570 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Replay consolidation | samples by utility × instability × conflict × recency; LLM merge/abstraction only produces candidates (derivedFrom, auditable rollback) |
+| Verification | **1576 tests, 0 failures** (1575 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 
@@ -159,6 +160,7 @@ grant itself access; approval always comes from the user.
 | `inject.recall.tokenBudget` | `500` | Injection budget per turn |
 | `inject.extract.*` | off / empty / project / 3 / 300 / 20 | LLM auto-extraction: `enabled` (default false), `model` (empty = current default model, or `provider/model`), `scope` (project/global), `maxItems`, `minChars`, `maxPerDay` (daily call cap) |
 | `inject.selfTune.*` | off / empty / 24 / 5 | LLM auto-tuning: `enabled` (default false), `model`, `intervalHours`, `maxChanges`; only whitelisted numeric settings, clamped and audited |
+| `inject.replay.*` | off / empty / 24 / 3 / 8 | LLM replay consolidation: `enabled`, `model`, `intervalHours`, `maxItems`, `batchSize`; candidates only |
 | `limits.maxRecordsPerScope` | `2000` | Per-scope capacity |
 | `secrets.mode` | `refuse` | Refuse to write credentials, or `redact` |
 

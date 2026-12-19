@@ -32,6 +32,7 @@ import { InjectAuditStore, auditBudget, hashAuditText, sanitizeAuditTags, saniti
 import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure, visibleTextContent,                      } from './signals.js';
 import { runExtraction,                           } from './extract.js';
 import { buildTunePatch, buildTunePrompt, TUNE_SYSTEM_PROMPT } from './tune.js';
+import { runReplay } from './replay.js';
                                      
                       
                          
@@ -1006,6 +1007,91 @@ export function apply(ctx         , config                     = {}) {
         })();
     };
 
+    let replayInFlight = false;
+    let lastReplayAt = 0;
+    const maybeReplay = (sessionId        , workspace                    )       => {
+        const cfg = settingsOf().replay;
+        if (!cfg.enabled || replayInFlight)
+            return;
+        const now = Date.now();
+        if (lastReplayAt > 0 && now - lastReplayAt < cfg.intervalHours * 3600000)
+            return;
+        const llm = ctx.get('llm')     
+                                                          
+                              
+                              
+                          
+                                  
+                  
+               
+                     ;
+        const memory = ctx.get('memory')                                ;
+        if (typeof llm?.stream !== 'function' || typeof memory?.save !== 'function' || typeof memory?.list !== 'function')
+            return;
+        lastReplayAt = now;
+        replayInFlight = true;
+        void (async () => {
+            try {
+                const scopes = ['global'];
+                if (workspace !== undefined) {
+                    try {
+                        const canonical = canonicalWorkspacePath(workspace);
+                        if (canonical !== '')
+                            scopes.push(`project:${canonical}`);
+                    }
+                    catch { /* ignore bad workspace */ }
+                }
+                const groups                                               = [];
+                for (const scope of scopes) {
+                    try {
+                        const listed = await memory.list ({ scopes: [scope], limit: 200, includeCandidates: false }         );
+                        if (Array.isArray(listed))
+                            groups.push({ scope, records: listed });
+                    }
+                    catch { /* ignore scope */ }
+                }
+                groups.sort((a, b) => b.records.length - a.records.length);
+                const group = groups[0];
+                if (group === undefined || group.records.length < 2) {
+                    recordAudit({ kind: 'evaluation', channel: 'replay', stage: 'replay', outcome: 'skipped', reasonCode: 'too_few', sessionId });
+                    return;
+                }
+                await runReplay({
+                    cfg,
+                    records: group.records           ,
+                    now: Date.now(),
+                    scope: group.scope,
+                    defaultSelection: () => (ctx.get('agentDefaultModel')     
+                                                  
+                                               
+                                            
+                          
+                                 )?.currentSelection?.()     
+                                          
+                                       
+                                 ,
+                    stream: (options) => llm.stream (options),
+                    save: (input) => memory.save (input),
+                    audit: (entry) => {
+                        recordAudit({
+                            kind: 'evaluation',
+                            channel: 'replay',
+                            stage: 'replay',
+                            outcome: entry.outcome,
+                            reasonCode: entry.reasonCode,
+                            sessionId,
+                            ...(entry.candidates !== undefined ? { candidates: entry.candidates } : {}),
+                            ...(entry.selected !== undefined ? { selected: entry.selected } : {}),
+                        });
+                    },
+                });
+            }
+            catch (error) { noteError("source/memory-inject/src/apply.ts:replay", error); }
+            finally {
+                replayInFlight = false;
+            }
+        })();
+    };
     const rulesDelta = new RulesDeltaInjector();
     try {
         ctx.on('session/event', (session         , event         ) => {
@@ -1034,6 +1120,8 @@ export function apply(ctx         , config                     = {}) {
                     scheduleExtraction(sessionId, workspaceOf(session));
                 if (type === 'turn/end')
                     maybeSelfTune(sessionId);
+                if (type === 'turn/end')
+                    maybeReplay(sessionId, workspaceOf(session));
                 if (type === 'tool/call')
                     rememberMemoryToolCall(sessionId, data);
                 if (type === 'compaction/start' || type === 'compaction/end') {
