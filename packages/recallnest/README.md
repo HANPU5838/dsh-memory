@@ -76,7 +76,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 事件图谱 | Episode→Event→Fact（`episodeId`/`eventAt`/`causes`）+ `validFrom`/`validUntil`；检索按同情景/因果补召回，`memory_save` 支持这些字段；LLM 抽取自动产出结构化字段，未指定时同批共享自动 episode |
 | 归纳 / 类比检索 | 重复 episode 按共享标签/类型聚类为模式，LLM 归纳出规则/流程候选；检索按 episode 标签/类型相似度跨情景类比补召回 |
 | 安全扫描 / 加密 | 写入侧识别提示注入、凭据与 PII（邮箱 / 手机号 / 身份证 / 银行卡 Luhn）；`secret` 标签 AES-256-GCM 落盘、读取自动解密 |
-| 自动化验收 | **1594 例测试 0 失败**（1593 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 自动化验收 | **1595 例测试 0 失败**（1594 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | 默认零配置：不装向量后端就退化为纯词法，不发请求；**启用 LLM 自动抽取 / 自动调参**或配置远程向量端点时才会调用对应模型服务（抽取发对话内容，自动调参发设置摘要与统计） |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 
@@ -470,7 +470,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 四层：全量测试 → 单包构建 → 面板 API 冒烟（16 接口）→ 向量后端实测（没有后端时 SKIP 不算失败）。
 失败退出码非 0，可直接当 pre-push hook / CI 步骤。
 
-当前状态（0.0.3）：**1594 例 / 1593 pass / 1 skip / 0 fail**，`verify:all` 五段全过，
+当前状态（0.0.3）：**1595 例 / 1594 pass / 1 skip / 0 fail**，`verify:all` 五段全过，
 面板 API 16/16，向量后端实测通过。
 
 ### 检索质量评测（本地、确定性、进 CI）
@@ -484,7 +484,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 | `npm run eval:cognition` | 认知基准 v1：干扰/延迟/冲突/时间/候选/前瞻/语义改写/联想/惊奇/回放/元认知/事件图谱/类比/归纳/自动结构化抽取/元认知反哺；`--check` 回退才失败 | 除语义改写 recall@5 **0.3333** 外均 1/通过（基线 `tools/eval/cognition-baseline.json`） |
 | `npm run eval:llm` | 真实模型端到端：抽取（惊奇门控→候选）+ 自动调参（白名单补丁→生效）；需要 `DSH_EVAL_LLM_ENDPOINT` / `DSH_EVAL_LLM_MODEL` | 未配置端点自动 SKIP；OpenAI 兼容 mock 端点验证通过（抽取保存 1 条候选、调参 `recall.topK` 5→6） |
 | `npm run eval:security` | 写入侧安全评估：提示注入/PII/凭据检测 + `secret` 标签加密覆盖率；用例失败即 exit 1 | 注入 3/3、PII 4/4、干净文本零误报、凭据 2/2；加密 1/3 条、明文 PII 1 条、读回解密通过 |
-| `npm run eval:scale` | 规模/性能基准：合成 N 条记录测载入/冷热检索/内存，并做 SQLite 微基准对照（`--records`、`--queries`、`--no-ppr`、`--baseline`） | 2k：热查 p50 ~7.5ms；10k：p50 ~18.5ms（PPR/词法/邻接优化后）；详见 [docs/scale.md](docs/scale.md) |
+| `npm run eval:scale` | 规模/性能基准：合成 N 条记录测载入/冷热检索/内存，并做 SQLite 微基准对照（`--records`、`--queries`、`--no-ppr`、`--baseline`） | 2k：热查 p50 ~7.5ms；10k：p50 ~18.5ms（PPR/词法/邻接优化后）；`--warm-index` 测持久化索引二次载入（10k 1830→524ms）；详见 [docs/scale.md](docs/scale.md) |
 | `npm run eval:latency` | 向量/真实 LLM 延迟：嵌入端点查询延迟（可 SKIP）、真实 chat 延迟（可 SKIP）、合成 1024 维向量的 brute vs HNSW-lite 构建/查询 | 本机 bge-m3 查询嵌入冷启动 p50 2.3s，热身后 p50 ~50ms/p95 300–560ms；2k×1024 brute 查询 p50 22.8ms、HNSW-lite 构建 15s/查询 13.4ms |
 | `npm run eval:longmem` | LongMemEval/LoCoMo 风格长记忆评测：单会话/多会话/时间窗/知识更新/拒答；`--dataset` 可接外部 JSON，`--write`/`--check` 基线 | 合成集 R@1 1 · R@5 1 · MRR 1 · evidence@5 1 · 拒答 1（基线 `tools/eval/longmemeval-baseline.json`） |
 

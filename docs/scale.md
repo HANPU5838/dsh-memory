@@ -59,6 +59,19 @@
 
 内置可复现合成长对话（14 个日常 session × 6 条 + 单/多 session 证据、时间窗、知识更新、拒答问题），当前基线：**R@1 1 / R@5 1 / MRR 1 / evidenceRecall@5 1 / 拒答 1**（`tools/eval/longmemeval-baseline.json`）。`--dataset <json>` 可接外部 LongMemEval/LoCoMo 风格数据（schema：`corpus:[{id?,content,tags?,episodeId?,eventAt?,validFrom?,validUntil?,supersedes?,kind?,importance?}]`，`questions:[{id?,category,query,answerIds[],asOf?}]`）；外部数据的 `answerIds`/`supersedes` 支持 corpus 原 id 映射。合成集偏向词法可命中，难度低于真实 LongMemEval/LoCoMo，需用真实数据进一步评估。
 
+## 持久化索引与查询向量缓存（0.0.3）
+
+- **词法快照 / 实体索引 / ANN**：已有持久化路径（gzip lex 快照、实体索引 JSON、HNSW-lite JSON）；`scale --warm-index` 测“首次构建并落盘 → 重新构造服务”的二次载入。
+- **查询向量持久化**（本轮新增）：`EmbedCache` 的 `queries` 之前只在内存；现在写入 `embed-cache.jsonl`，格式为 `q:<base64(query)>	<base64(vector)>`，加载时按前缀区分文档/查询，受 `maxQueryEntries`（默认 512）限制；文件头 identity/dims 不匹配时整份失效；文档缓存与查询缓存互不污染。
+- **实测（`--warm-index`，本机）**：
+
+| 规模 | 首次载入 / 首查 | 持久化索引后二次载入 / 首查 |
+| --- | --- | --- |
+| 2,000 条 | 489 ms / 192 ms | **411 ms / 75 ms** |
+| 10,000 条 | 1,830 ms / 687 ms | **524 ms / 170 ms** |
+
+10k 二次载入约快 **3.5×**、首查约快 **4×**；持久化索引包括 lex 快照与实体索引，ANN 索引在向量开启时同样落盘。查询嵌入缓存跨重启命中后可直接跳过本地 llama-server 的嵌入调用（本机冷启动 2.3s、热身后 ~50ms）。
+
 ## 存储演进评估
 
 | 方案 | 优点 | 成本 / 风险 | 建议 |

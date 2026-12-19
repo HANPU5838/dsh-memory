@@ -201,6 +201,8 @@ export class EmbedCache {
             this.queries.delete(oldest);
             this.stats.evictions += 1;
         }
+        this.dirty = true;
+        this.scheduleFlush();
     }
     setIdentity(identity               )          {
         const nextKey = identityKeyOf(identity);
@@ -265,7 +267,22 @@ export class EmbedCache {
                 this.stats.corruptLines += 1;
                 continue;
             }
-            this.docs.set(line.slice(0, tab), vector);
+            const key = line.slice(0, tab);
+            if (key.startsWith('q:')) {
+                const queryText = Buffer.from(key.slice(2), 'base64').toString('utf8');
+                if (queryText !== '') {
+                    this.queries.set(queryText, vector);
+                    const queryCap = Math.max(1, this.opts.maxQueryEntries ?? 512);
+                    while (this.queries.size > queryCap) {
+                        const oldest = this.queries.keys().next().value;
+                        if (oldest === undefined)
+                            break;
+                        this.queries.delete(oldest);
+                    }
+                }
+                continue;
+            }
+            this.docs.set(key, vector);
             loaded += 1;
         }
         while (this.docs.size > cap) {
@@ -296,6 +313,8 @@ export class EmbedCache {
         const lines           = [`${CACHE_HEADER_PREFIX}\t${CACHE_FILE_VERSION}\t${this.identityKey}\t${this.identity.dims}`];
         for (const [key, vector] of this.docs)
             lines.push(`${key}\t${encodeVector(vector)}`);
+        for (const [text, vector] of this.queries)
+            lines.push(`q:${Buffer.from(text, 'utf8').toString('base64')}\t${encodeVector(vector)}`);
         try {
             mkdirSync(this.dir , { recursive: true });
             writeFileSync(tmp, lines.join('\n') + '\n', 'utf8');

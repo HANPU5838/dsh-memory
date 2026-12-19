@@ -53,19 +53,20 @@ const dir = mkdtempSync(join(tmpdir(), 'dsh-scale-'))
 mkdirSync(dir, { recursive: true })
 writeFileSync(join(dir, 'global.jsonl'), `${corpus.lines.join('\n')}\n`, 'utf8')
 let report = { records: recordsCount, queries: queriesCount, topK, mode: baselineMode ? 'baseline' : (noGraph ? 'no-graph' : noActivation ? 'no-activation' : 'default') }
+const serviceConfig = {
+  storeDir: dir, scopes: { global: true },
+  retrieval: {
+    vector: { enabled: false },
+    ...(noGraph || noPpr ? { graphExpansion: { enabled: false } } : {}),
+    ...(noActivation ? { activationField: false } : {}),
+  },
+  cognitive: { arbiter: { enabled: false } },
+  ...(noGraph ? { inject: { graph: { enabled: false } } } : {}),
+}
 try {
   const heapBefore = process.memoryUsage().heapUsed
   const t0 = performance.now()
-  const svc = new LocalMemoryService({
-    storeDir: dir, scopes: { global: true },
-    retrieval: {
-      vector: { enabled: false },
-      ...(noGraph || noPpr ? { graphExpansion: { enabled: false } } : {}),
-      ...(noActivation ? { activationField: false } : {}),
-    },
-    cognitive: { arbiter: { enabled: false } },
-    ...(noGraph ? { inject: { graph: { enabled: false } } } : {}),
-  })
+  const svc = new LocalMemoryService(serviceConfig)
   await svc.list({ scope: 'global', limit: recordsCount })
   const loadMs = performance.now() - t0
   const q0 = performance.now()
@@ -94,6 +95,16 @@ try {
     jsonlBytes: corpus.lines.join('\n').length,
   }
   svc.flushSync()
+  if (args.includes('--warm-index')) {
+    const warmStart = performance.now()
+    const reopened = new LocalMemoryService(serviceConfig)
+    await reopened.list({ scope: 'global', limit: recordsCount })
+    report.warmLoadMs = Number((performance.now() - warmStart).toFixed(1))
+    const warmQuery = performance.now()
+    await reopened.search({ text: corpus.sample(0), scopes: ['global'], topK })
+    report.warmFirstQueryMs = Number((performance.now() - warmQuery).toFixed(1))
+    reopened.flushSync()
+  }
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }
@@ -144,6 +155,8 @@ report.sqlite = sqlite
 console.log(`| 规模基准项（${baselineMode ? '关图/激活场' : noGraph ? '仅关图' : noActivation ? '仅关激活场' : '默认'}） | 结果 |`)
 console.log('| --- | --- |')
 console.log(`| 记录数 / 查询数 | ${recordsCount} / ${queriesCount} |`)
+if (report.warmLoadMs !== undefined)
+  console.log(`| 持久化索引后二次载入 / 首查 | ${report.warmLoadMs} ms / ${report.warmFirstQueryMs} ms |`)
 console.log(`| 载入耗时 | ${report.loadMs} ms |`)
 console.log(`| 首查冷启动 | ${report.coldQueryMs} ms |`)
 console.log(`| 热查延迟 p50 / p95 / p99 | ${report.queryP50Ms} / ${report.queryP95Ms} / ${report.queryP99Ms} ms |`)

@@ -234,3 +234,29 @@ test('CachedEmbedder：文档与查询使用各自缓存（同文本互不串味
     await embedder.embedQueries(['同一段文字']);
     assert.equal(calls, 2, '第二遍两类都命中');
 });
+test('查询缓存持久化：跨实例读回 query 向量，且与文档缓存互不污染', () => {
+    const dir = makeTempDir('embed-cache-query-persist');
+    try {
+        const identity = { model: 'bge-m3', dims: DIMS, pooling: 'cls' };
+        const first = new EmbedCache({ dir, identity });
+        first.putDocument('文档正文', vectorOf(3));
+        first.putQuery('重复的查询', vectorOf(9));
+        first.flushSync();
+        first.dispose();
+        const second = new EmbedCache({ dir, identity });
+        assert.equal(second.documentCount, 1);
+        assert.equal(second.queryCount, 1);
+        const query = second.getQuery('重复的查询');
+        assert.ok(query instanceof Float32Array);
+        assert.deepEqual([...query!], [...vectorOf(9)]);
+        assert.equal(second.documentCount, 1, 'query 行不会进入文档缓存');
+        assert.equal(second.getDocument('文档正文') !== null, true);
+        second.dispose();
+        const swapped = new EmbedCache({ dir, identity: { model: 'other-model', dims: DIMS } });
+        assert.equal(swapped.queryCount, 0, '模型身份变化时查询缓存整体失效');
+        swapped.dispose();
+    }
+    finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

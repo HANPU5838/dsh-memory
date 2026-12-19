@@ -74,7 +74,7 @@ conflicts — it is not an append-only pile of text.
 | Event graph | Episode→Event→Fact (`episodeId`/`eventAt`/`causes`) + `validFrom`/`validUntil`; retrieval expands by shared episode/causal links and `memory_save` accepts these fields; LLM extraction auto-fills structured fields and shares a default episode per extraction batch |
 | Induction / analogy | repeated episodes are clustered by shared tags/kinds into patterns and LLM-inducted into rule/procedure candidates; retrieval expands across episodes by tag/kind similarity |
 | Security scan / encryption | write-side detection of prompt injection, credentials and PII (email / phone / ID card / Luhn bank card); `secret`-tagged content AES-256-GCM at rest with read-back decryption |
-| Verification | **1594 tests, 0 failures** (1593 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1595 tests, 0 failures** (1594 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 
