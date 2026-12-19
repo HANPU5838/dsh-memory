@@ -1413,6 +1413,8 @@ export class LocalMemoryService                             {
             fusionStats                                      = emptyStats();
             lastSearchRanks = new Map                                                ();
                      associations                  ;
+            structuredGraphSeen = false;
+            structuredGraphChecked = false;
             fusionStatsLoaded = false;
             rerankBudget             ;
             rerankCache = new RerankCache();
@@ -4749,6 +4751,18 @@ export class LocalMemoryService                             {
             }, { importance: input.source?.origin === 'auto' ? 0.4 : 0.8, source: { origin: 'explicit' } });
             record = saved.record;
             deduped = saved.deduped;
+            if (typeof (input     
+                                    
+             ).episodeId === 'string' || typeof (input     
+                                  
+             ).eventAt === 'number' || Array.isArray((input     
+                                 
+             ).causes) || typeof (input     
+                                    
+             ).validFrom === 'number' || typeof (input     
+                                     
+             ).validUntil === 'number')
+                this.structuredGraphSeen = true;
             Object.defineProperty(record, 'deduped', { value: saved.deduped, enumerable: false, configurable: true });
             this.ledger.append('save', record.id, record.scope);
             if (initialized && ruleText !== '') {
@@ -5690,7 +5704,8 @@ export class LocalMemoryService                             {
             }
         }
         const eventExpandedIds = new Set        ();
-        if (candidates.size > 0 && graphSettings.enabled) {
+        if (candidates.size > 0 && graphSettings.enabled && (this.structuredGraphSeen || !this.structuredGraphChecked)) {
+            let sawStructured = false;
             const locatedById = new Map          
                                      
                                   
@@ -5706,6 +5721,8 @@ export class LocalMemoryService                             {
                                             
                                          
                      ;
+                    if ((typeof structured.episodeId === 'string' && structured.episodeId !== '') || Array.isArray(structured.causes))
+                        sawStructured = true;
                     if (typeof structured.episodeId === 'string' && structured.episodeId !== '') {
                         const list = byEpisode.get(structured.episodeId) ?? [];
                         list.push(record.id);
@@ -5734,6 +5751,8 @@ export class LocalMemoryService                             {
                     }
                 }
             }
+            this.structuredGraphSeen = this.structuredGraphSeen || sawStructured;
+            this.structuredGraphChecked = true;
             const addNeighbor = (seedScore        , neighborId        )       => {
                 if (candidates.has(neighborId) || eventExpandedIds.has(neighborId))
                     return;

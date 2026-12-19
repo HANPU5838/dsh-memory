@@ -90,6 +90,7 @@
     "eval:cognition": "node --experimental-strip-types tools/eval/cognition.mjs",
     "eval:llm": "node --experimental-strip-types tools/eval/llm-e2e.mjs",
     "eval:security": "node --experimental-strip-types tools/eval/security.mjs",
+    "eval:scale": "node --experimental-strip-types tools/eval/scale.mjs",
     "eval:tune": "node --experimental-strip-types tools/eval/retrieval-tune.mjs",
     "eval:summarize": "node --experimental-strip-types tools/eval/summarize-eval.mjs",
     "verify:all": "node tools/verify-all.mjs",

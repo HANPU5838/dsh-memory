@@ -1413,6 +1413,8 @@ export class LocalMemoryService implements MemoryServiceApi {
     private fusionStats: Record<FusionChannel, ChannelStats> = emptyStats();
     private lastSearchRanks = new Map<string, Partial<Record<FusionChannel, number>>>();
     private readonly associations: AssociationStore;
+    private structuredGraphSeen = false;
+    private structuredGraphChecked = false;
     private fusionStatsLoaded = false;
     private rerankBudget: DailyBudget;
     private rerankCache = new RerankCache();
@@ -4749,6 +4751,18 @@ export class LocalMemoryService implements MemoryServiceApi {
             }, { importance: input.source?.origin === 'auto' ? 0.4 : 0.8, source: { origin: 'explicit' } });
             record = saved.record;
             deduped = saved.deduped;
+            if (typeof (input as {
+                episodeId?: unknown;
+            }).episodeId === 'string' || typeof (input as {
+                eventAt?: unknown;
+            }).eventAt === 'number' || Array.isArray((input as {
+                causes?: unknown;
+            }).causes) || typeof (input as {
+                validFrom?: unknown;
+            }).validFrom === 'number' || typeof (input as {
+                validUntil?: unknown;
+            }).validUntil === 'number')
+                this.structuredGraphSeen = true;
             Object.defineProperty(record, 'deduped', { value: saved.deduped, enumerable: false, configurable: true });
             this.ledger.append('save', record.id, record.scope);
             if (initialized && ruleText !== '') {
@@ -5690,7 +5704,8 @@ export class LocalMemoryService implements MemoryServiceApi {
             }
         }
         const eventExpandedIds = new Set<string>();
-        if (candidates.size > 0 && graphSettings.enabled) {
+        if (candidates.size > 0 && graphSettings.enabled && (this.structuredGraphSeen || !this.structuredGraphChecked)) {
+            let sawStructured = false;
             const locatedById = new Map<string, {
                 record: MemoryRecord;
                 store: ScopeStore;
@@ -5706,6 +5721,8 @@ export class LocalMemoryService implements MemoryServiceApi {
                         episodeId?: unknown;
                         causes?: unknown;
                     };
+                    if ((typeof structured.episodeId === 'string' && structured.episodeId !== '') || Array.isArray(structured.causes))
+                        sawStructured = true;
                     if (typeof structured.episodeId === 'string' && structured.episodeId !== '') {
                         const list = byEpisode.get(structured.episodeId) ?? [];
                         list.push(record.id);
@@ -5734,6 +5751,8 @@ export class LocalMemoryService implements MemoryServiceApi {
                     }
                 }
             }
+            this.structuredGraphSeen = this.structuredGraphSeen || sawStructured;
+            this.structuredGraphChecked = true;
             const addNeighbor = (seedScore: number, neighborId: string): void => {
                 if (candidates.has(neighborId) || eventExpandedIds.has(neighborId))
                     return;

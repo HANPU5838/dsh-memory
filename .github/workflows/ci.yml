@@ -82,6 +82,10 @@ jobs:
       - name: 写入侧安全评估（eval:security）
         run: npm run eval:security
 
+      # 规模/性能基准冒烟（2k 记录；10k/100k 手动跑）。
+      - name: 规模性能评估（eval:scale）
+        run: npm run eval:scale -- --records 2000 --queries 20
+
       # 检索质量门禁：合成集、无嵌入服务，几秒内完成（评测器退出码恒 0，不阻塞 CI）。
       - name: 检索评测（合成集）
         run: node tools/eval/run.mjs --mode synthetic --no-public --quiet

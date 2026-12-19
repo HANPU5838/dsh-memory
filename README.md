@@ -484,6 +484,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 | `npm run eval:cognition` | 认知基准 v1：干扰/延迟/冲突/时间/候选/前瞻/语义改写/联想/惊奇/回放/元认知/事件图谱/类比/归纳；`--check` 回退才失败 | 除语义改写 recall@5 **0.3333** 外均 1/通过（基线 `tools/eval/cognition-baseline.json`） |
 | `npm run eval:llm` | 真实模型端到端：抽取（惊奇门控→候选）+ 自动调参（白名单补丁→生效）；需要 `DSH_EVAL_LLM_ENDPOINT` / `DSH_EVAL_LLM_MODEL` | 未配置端点自动 SKIP；OpenAI 兼容 mock 端点验证通过（抽取保存 1 条候选、调参 `recall.topK` 5→6） |
 | `npm run eval:security` | 写入侧安全评估：提示注入/PII/凭据检测 + `secret` 标签加密覆盖率；用例失败即 exit 1 | 注入 3/3、PII 4/4、干净文本零误报、凭据 2/2；加密 1/3 条、明文 PII 1 条、读回解密通过 |
+| `npm run eval:scale` | 规模/性能基准：合成 N 条记录测载入/冷热检索/内存，并做 SQLite 微基准对照（`--records`、`--queries`、`--no-ppr`、`--baseline`） | 2k：热查 p50 37ms（关 PPR 8ms）；10k：p50 80ms（关 PPR 25ms）；详见 [docs/scale.md](docs/scale.md) |
 
 这些脚本中本地确定性项已进 CI（`eval:cognition -- --check` 为回退门禁）；`eval:llm` 无端点自动 SKIP，`eval:real` 需真实库手动运行。
 更详细的方法与口径见 [docs/verification.md](docs/verification.md)。
