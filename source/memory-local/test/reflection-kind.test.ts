@@ -29,7 +29,8 @@ test('反思候选持久化结构化字段，默认 status=candidate', async () 
                 kindHint: 'procedure',
             }),
         });
-        const listed = svc.listSync({ scopes: ['global'], kind: 'reflection' });
+        assert.equal(svc.listSync({ scopes: ['global'], kind: 'reflection' }).length, 0, '反思候选默认进入待确认，不直接可见');
+        const listed = svc.listSync({ scopes: ['global'], kind: 'reflection', includeCandidates: true });
         assert.equal(listed.length, 1);
         const stored = listed[0] as typeof listed[0] & {
             reflection?: {

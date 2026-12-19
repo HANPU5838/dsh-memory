@@ -1920,6 +1920,7 @@ export class LocalMemoryService implements MemoryServiceApi {
         limit?: number;
         includeSuperseded?: boolean;
         includeExpired?: boolean;
+        includeCandidates?: boolean;
         agent?: unknown;
         sessionId?: string;
     } = {}): MemoryRecord[] {
@@ -1952,7 +1953,7 @@ export class LocalMemoryService implements MemoryServiceApi {
                     continue;
                 if (!input.includeExpired && rec.expiredAt !== undefined && rec.expiredAt < now)
                     continue;
-                if (!isRecordVisible(rec, { includeExpired: input.includeExpired === true, now }))
+                if (!isRecordVisible(rec, { includeExpired: input.includeExpired === true, includeCandidates: input.includeCandidates === true, now }))
                     continue;
                 if (input.kind !== undefined && rec.kind !== input.kind)
                     continue;
@@ -4600,6 +4601,10 @@ export class LocalMemoryService implements MemoryServiceApi {
         if (reflectionRaw !== undefined) {
             saveInput = { ...saveInput, reflection: parseReflectionField(reflectionRaw) };
         }
+        if ((saveInput.reflection as {
+            status?: unknown;
+        } | undefined)?.status === 'candidate')
+            saveInput = { ...saveInput, candidate: true };
         const profileRaw = (input as MemorySaveInput & {
             profile?: unknown;
         }).profile;
@@ -6815,6 +6820,7 @@ export class LocalMemoryService implements MemoryServiceApi {
         const internal = input as MemoryListInput & {
             includeExpired?: boolean;
             includeSuperseded?: boolean;
+            includeCandidates?: boolean;
             agent?: unknown;
             sessionId?: string;
         };
@@ -6852,6 +6858,7 @@ export class LocalMemoryService implements MemoryServiceApi {
         const includeTombstoned = (input as {
             includeTombstoned?: boolean;
         }).includeTombstoned === true;
+        const includeCandidates = internal.includeCandidates === true;
         let records: MemoryRecord[] = [];
         for (const store of stores) {
             for (const rec of store.records.values()) {
@@ -6859,7 +6866,7 @@ export class LocalMemoryService implements MemoryServiceApi {
                     continue;
                 if (internal.includeExpired !== true && rec.expiredAt !== undefined && rec.expiredAt < now)
                     continue;
-                if (!isRecordVisible(rec, { includeDormant, includeTombstoned, includeExpired: internal.includeExpired === true, now }))
+                if (!isRecordVisible(rec, { includeDormant, includeTombstoned, includeExpired: internal.includeExpired === true, includeCandidates, now }))
                     continue;
                 records.push(rec);
             }
