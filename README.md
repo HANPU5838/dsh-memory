@@ -34,8 +34,10 @@
 ## 30 秒安装
 
 ```bash
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
+dsh plugin --profile web add "@pu-han/recallnest@0.0.1"
 ```
+
+也可以从 GitHub 安装：`dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"`。
 
 装完重启一次 `dsh web` 即生效。**零配置可用**（没有向量后端时自动退化为纯词法检索，不联网）；
 要语义检索，在面板「服务 → 向量服务」点一次一键安装即可（Termux 走 `pkg install llama-cpp` + 自动下载 bge-m3）。
@@ -204,26 +206,28 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 
 ## 快速开始
 
-要求：**DSH + Node ≥ 22.13**。插件通过 GitHub 安装，不依赖 npm 发布。
+要求：**DSH + Node ≥ 22.13**。插件可从 npm 安装，也可直接用 GitHub tag 安装（不依赖 npm 发布）。
 
 ### 安装
 
 ```bash
+dsh plugin --profile web add "@pu-han/recallnest@0.0.1"
+# 或者走 GitHub tag：
 dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
 ```
 
-或者用面板的插件管理器：添加 bundle → `github:pu-han/recallnest`。
+或者用面板的插件管理器：添加 bundle → `@pu-han/recallnest@0.0.1`。
 
 ### 更新到最新版（只走本仓库）
 
-面板「服务」页底部有「检查更新」会对比本仓库最新的 Release Tag；也可以手动升级：
+面板「服务」页底部有「检查更新」会对比本仓库最新的 Release Tag，GitHub 不可达时回退 npm registry；也可以手动升级：
 
 ```bash
 dsh plugin --profile web remove @pu-han/recallnest
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
+dsh plugin --profile web add "@pu-han/recallnest@latest"
 ```
 
-面板插件管理器同理：先移除 `@pu-han/recallnest`，再安装上面的 GitHub 地址。升级不会动
+GitHub 渠道同理：先移除 `@pu-han/recallnest`，再安装 `github:pu-han/recallnest#v0.0.1`。升级不会动
 `~/.dsh-memory` 里的记忆数据。
 
 ### 零配置使用

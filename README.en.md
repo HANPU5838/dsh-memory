@@ -35,8 +35,10 @@ No pressure at all — not scanning is totally fine. A Star is just as good 🙂
 ## Install in 30 seconds
 
 ```bash
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
+dsh plugin --profile web add "@pu-han/recallnest@0.0.1"
 ```
+
+Or install from GitHub: `dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"`.
 
 Restart `dsh web` once. It works with **zero configuration**: without a vector backend it falls back to
 pure lexical retrieval and makes no network requests. For semantic retrieval, open the panel →
