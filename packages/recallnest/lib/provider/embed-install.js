@@ -1379,6 +1379,20 @@ export class VectorInstaller {
             throw new Error(`下载${what}失败：响应没有可读的数据流`);
         const reader = body.getReader();
         const stream = createWriteStream(part, { flags: append ? 'a' : 'w' });
+        try {
+            await new Promise      ((resolve, reject) => {
+                const failed = (error       )       => { stream.off('open', opened); reject(error); };
+                const opened = ()       => { stream.off('error', failed); resolve(); };
+                stream.once('open', opened);
+                stream.once('error', failed);
+            });
+            this.ensureActive(gen);
+        }
+        catch (error) {
+            stream.destroy();
+            clearPart(part);
+            throw error;
+        }
         this.sink = { gen, part, stream };
         writePartMeta(part, {
             url,
