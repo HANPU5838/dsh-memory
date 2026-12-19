@@ -1224,6 +1224,7 @@ export class VectorInstaller {
                     `若安装目录在不支持符号链接的文件系统（FAT/exFAT、部分 Android 共享存储）上，请把安装目录换到 ext4/f2fs 分区后重试`);
             }
             this.setPhase(gen, 'extracting', `已解压 ${written} 个文件（检查 ${linkCheck.checked} 条链接）`);
+            await this.smokeTest(gen, paths);
             if (fileSize(paths.model) > 0) {
                 this.setPhase(gen, 'downloading-model', '模型已存在，跳过下载', { receivedBytes: 0, totalBytes: null });
             }
@@ -1232,7 +1233,6 @@ export class VectorInstaller {
                 const got = await this.downloadModel(gen, paths.model, model);
                 this.report(gen, { message: `模型下载完成（已下载 ${formatBytes(got.bytes)}，来源：${got.source.label}）` });
             }
-            await this.smokeTest(gen, paths);
             const installed = detectInstalled(root, model.file);
             if (installed === null)
                 throw new Error('安装校验失败：llama-server 或模型文件缺失');
@@ -1530,6 +1530,14 @@ export class VectorInstaller {
             const tail = stderrTail(result.stderr);
             const how = result.status === null || result.status === undefined ? '无法执行' : `退出码 ${result.status}`;
             const via = result.via === undefined ? '' : `（${result.via}）`;
+            const stderrText = result.stderr ?? '';
+            const missingLib = /([\w.+-]*\.so(?:\.\d+)*)\s*:\s*cannot open shared object file/.exec(stderrText)?.[1]
+                ?? /error while loading shared libraries:\s*([\w.+-]*\.so(?:\.\d+)*)/.exec(stderrText)?.[1];
+            const libraryHint = missingLib === undefined
+                ? ''
+                : missingLib === 'libssl.so.3'
+                    ? `\n缺少系统库 ${missingLib}：Ubuntu/Debian 可安装 libssl3，Fedora 可安装 openssl3-libs 后重试。`
+                    : `\n缺少系统库 ${missingLib}，请按当前发行版安装对应软件包后重试。`;
             if (paths.system !== true) {
                 try {
                     rmSync(paths.exe, { force: true });
@@ -1537,7 +1545,7 @@ export class VectorInstaller {
                 catch (error) { noteError("source/memory-local/src/embed-install.ts", error); }
             }
             throw new Error(`安装后冒烟测试失败：${basename(paths.exe)} --version ${how}${via}` +
-                (tail === '' ? '' : `\nstderr 尾部：\n${tail}`) +
+                (tail === '' ? '' : `\nstderr 尾部：\n${tail}`) + libraryHint +
                 `\n运行时可能缺少依赖库、与当前系统不兼容，或解压不完整。已移除 ${basename(paths.exe)}，` +
                 `以免下次启动把坏安装当成「已就绪」；压缩包还在，重试会重新解压并再次冒烟`);
         }

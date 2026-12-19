@@ -1167,6 +1167,7 @@ test('模型所有源都失败：报出每个源自己的原因', async (t) => {
             root,
             fetchImpl,
             modelSources: ['https://a.invalid/m.gguf', 'https://b.invalid/m.gguf'],
+            probeVersion: fakeProbe(),
         });
         installer.start();
         await waitFor(() => installer.progress.phase === 'error', '进入 error');
@@ -1803,10 +1804,11 @@ test('安装后冒烟：失败 → error 带 stderr 尾部，并摘掉 exe 免�
         assert.match(installer.progress.message, /退出码 127/);
         assert.match(installer.progress.message, /stderr 尾部/);
         assert.match(installer.progress.message, /libllama-common\.so\.0/, 'stderr 尾部要原样带出来');
+        assert.match(installer.progress.message, /缺少系统库 libllama-common\.so\.0/, '按发行版给出缺库提示');
         assert.match(installer.progress.message, /已移除 llama-server/, '说明为什么会摘掉可执行文件');
         assert.equal(existsSync(paths.exe), false, 'exe 被摘掉：否则下次 start() 会直接报「已就绪」');
         assert.equal(detectInstalled(root), null, 'detectInstalled 不再认为装好了（重试会重新解压+冒烟）');
-        assert.equal(existsSync(paths.model), true, '模型没被牵连删除（几百 MB 别白下）');
+        assert.equal(existsSync(paths.model), false, '冒烟测试先于模型下载：失败时不会白下模型');
     }
     finally {
         rmSync(root, { recursive: true, force: true });
