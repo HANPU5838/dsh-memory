@@ -28,6 +28,19 @@ function walk(dir, out = []) {
 }
 
 const files = walk(join(root, 'source'))
+function walkTools(dir, out = []) {
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry)
+    const stat = statSync(path)
+    if (stat.isDirectory()) {
+      walkTools(path, out)
+      continue
+    }
+    if (path.endsWith('.ts') || path.endsWith('.js') || path.endsWith('.mjs')) out.push(path)
+  }
+  return out
+}
+files.push(...walkTools(join(root, 'tools')))
 const program = ts.createProgram(files, {
   target: ts.ScriptTarget.ES2022,
   module: ts.ModuleKind.NodeNext,
@@ -104,7 +117,9 @@ function visit(node) {
   ts.forEachChild(node, visit)
 }
 for (const sourceFile of program.getSourceFiles()) {
-  if (sourceFile.fileName.includes('/source/')) visit(sourceFile)
+  if (sourceFile.isDeclarationFile) continue
+  if (sourceFile.fileName.includes('/node_modules/')) continue
+  visit(sourceFile)
 }
 
 const dead = exportsList.filter((item) => {

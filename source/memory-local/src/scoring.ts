@@ -64,6 +64,13 @@ export function lexicalScore(queryTokens: string[], recordTokens: Set<string>, s
     }
     return total === 0 ? 0 : hit / total;
 }
+export function hasStrongHit(queryTokens: string[], recordTokens: Set<string>): boolean {
+    for (const t of queryTokens) {
+        if (t.length >= 2 && recordTokens.has(t))
+            return true;
+    }
+    return false;
+}
 export function recencyFactor(lastAccessedAt: number, now: number, halfLifeDays: number): number {
     const ageDays = Math.max(0, now - lastAccessedAt) / 86400000;
     return Math.pow(0.5, ageDays / Math.max(halfLifeDays, 0.001));
