@@ -4,7 +4,7 @@
 
 **RecallNest — local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
-[![version](https://img.shields.io/badge/version-v3.7.3-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v0.0.1-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
 [![ci](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/HANPU5838/recallnest?style=flat&color=DAA520)](https://github.com/HANPU5838/recallnest/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
@@ -15,7 +15,7 @@
 
 </div>
 
-**Current version: v3.7.3** · [Release](https://github.com/HANPU5838/recallnest/releases) · [Changelog](CHANGELOG.md)
+**Current version: v0.0.1** · [Release](https://github.com/HANPU5838/recallnest/releases) · [Changelog](CHANGELOG.md)
 
 > This project is authorized to be listed by [DSH Plugin](https://dsh-plugin.org/), and its plugin information may be displayed on that site.
 

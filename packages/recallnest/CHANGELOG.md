@@ -1,5 +1,9 @@
 # 更新日志
 
+## 0.0.1 — 版本重置 + 源码级全量重构起步（2026-12-19）
+
+- 版本号从 3.7.3 重置为 0.0.1；本次起按「全量重构 / 零死代码 / 最小注释」重新整理源码。
+
 ## 3.7.3 — 启动期嵌入 503 重试（2026-12-16）
 
 - `source/memory-local/src/embed.ts`：EmbedClient 遇到 HTTP 503 且响应含 `Loading model`（llama-server 启动加载期）时最多重试 60 次 × 0.5s，不再把加载中判为故障/下线；新增 `embed-warmup-retry.test.ts` 覆盖。

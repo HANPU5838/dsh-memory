@@ -4,7 +4,7 @@
 
 **RecallNest · 拾忆 —— 给 DeepSeek Harness 的本地长期记忆：16 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出版机**
 
-[![version](https://img.shields.io/badge/version-v3.7.3-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v0.0.1-4B9CD3.svg)](https://github.com/HANPU5838/recallnest/releases)
 [![ci](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/HANPU5838/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/HANPU5838/recallnest?style=flat&color=DAA520)](https://github.com/HANPU5838/recallnest/stargazers)
 [![issues](https://img.shields.io/github/issues/HANPU5838/recallnest)](https://github.com/HANPU5838/recallnest/issues)
@@ -17,7 +17,7 @@
 
 </div>
 
-**当前版本：v3.7.3（正式版）** · [Release](https://github.com/HANPU5838/recallnest/releases) · [更新日志](CHANGELOG.md)
+**当前版本：v0.0.1（正式版）** · [Release](https://github.com/HANPU5838/recallnest/releases) · [更新日志](CHANGELOG.md)
 
 > 本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
 
@@ -513,7 +513,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 
 本仓库用 **tag + GitHub Release** 发布（不向 npm 发布）：推送 `v*` tag 后
 `.github/workflows/release.yml` 自动从 [CHANGELOG.md](CHANGELOG.md) 提取对应版本段落创建 Release。
-当前最新：**v3.7.3**（正式版）—— 嵌入客户端对 llama-server 启动期 HTTP 503「Loading model」自动重试（60 次 × 0.5s）；此前新增 memory_repair / link / timeline / diff / pin 五个工具与三个新随包技能（共 4 个）、跨作用域去重、注入内容哈希去重、冷启动诊断、面板审计哈希链、静态加密、工作集、元记忆覆盖度、真实回放评估、ANN 增量与账本并发加固；v1.12.3 独立包名；v1.12.0 cross-encoder 本地重排；v1.0.0
+当前最新：**v0.0.1**（正式版）—— 嵌入客户端对 llama-server 启动期 HTTP 503「Loading model」自动重试（60 次 × 0.5s）；此前新增 memory_repair / link / timeline / diff / pin 五个工具与三个新随包技能（共 4 个）、跨作用域去重、注入内容哈希去重、冷启动诊断、面板审计哈希链、静态加密、工作集、元记忆覆盖度、真实回放评估、ANN 增量与账本并发加固；v1.12.3 独立包名；v1.12.0 cross-encoder 本地重排；v1.0.0
 v0.82.0 图增强（类型边权 + 社区限流）；v0.81.0 召回 TextRank 摘要；v0.80.0 词法 PRF；
 v0.79.0 记录卡长作用域 UI 修复。
 
