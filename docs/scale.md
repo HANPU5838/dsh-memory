@@ -1,9 +1,9 @@
-# 规模与性能评估（0.0.3 / 自研内核阶段）
+# 规模与性能评估（0.0.4 / 自研内核阶段）
 
 > 测量方式：`node --experimental-strip-types tools/eval/scale.mjs --records N --queries Q`。
 > 合成语料：`global` 作用域，固定模板内容（项目/主题/关键词标签），直接写 JSONL 后用真实 `LocalMemoryService` 载入与检索；向量关闭；默认开启词法 + PPR 图增强 + 激活场/联想/事件图谱，另用 `--no-ppr` / `--baseline` 做消融。每次测量含首次冷启动与热查延迟（p50/p95/p99），并做 SQLite（`node:sqlite`）写入/全表读/点查微基准对照。**本机 Termux/Android 有 CPU 负载波动，同配置多次运行 p50 可相差 2–4 倍；下表为优化后代表值。**
 
-## 实测结果（0.0.3，PPR 优化后）
+## 实测结果（0.0.4，PPR 优化后）
 
 | 规模 | 模式 | 载入 | 首查冷启动 | 热查 p50 / p95 / p99 | 堆增量 / RSS | JSONL 体积 |
 | --- | --- | ---: | ---: | --- | ---: | ---: |
@@ -59,7 +59,7 @@
 
 内置可复现合成长对话（14 个日常 session × 6 条 + 单/多 session 证据、时间窗、知识更新、拒答问题），当前基线：**R@1 1 / R@5 1 / MRR 1 / evidenceRecall@5 1 / 拒答 1**（`tools/eval/longmemeval-baseline.json`）。`--dataset <json>` 可接外部 LongMemEval/LoCoMo 风格数据（schema：`corpus:[{id?,content,tags?,episodeId?,eventAt?,validFrom?,validUntil?,supersedes?,kind?,importance?}]`，`questions:[{id?,category,query,answerIds[],asOf?}]`）；外部数据的 `answerIds`/`supersedes` 支持 corpus 原 id 映射。合成集偏向词法可命中，难度低于真实 LongMemEval/LoCoMo，需用真实数据进一步评估。
 
-## 持久化索引与查询向量缓存（0.0.3）
+## 持久化索引与查询向量缓存（0.0.4）
 
 - **词法快照 / 实体索引 / ANN**：已有持久化路径（gzip lex 快照、实体索引 JSON、HNSW-lite JSON）；`scale --warm-index` 测“首次构建并落盘 → 重新构造服务”的二次载入。
 - **查询向量持久化**（本轮新增）：`EmbedCache` 的 `queries` 之前只在内存；现在写入 `embed-cache.jsonl`，格式为 `q:<base64(query)>	<base64(vector)>`，加载时按前缀区分文档/查询，受 `maxQueryEntries`（默认 512）限制；文件头 identity/dims 不匹配时整份失效；文档缓存与查询缓存互不污染。
@@ -76,7 +76,7 @@
 
 | 方案 | 优点 | 成本 / 风险 | 建议 |
 | --- | --- | --- | --- |
-| 当前 JSONL + 内存索引（默认） | 可读、可 diff、可迁移；账本/审计链简单 | 全量载入与索引重建随 N 线性增长；10k 约 2–3.4s | 0.0.3 保持；增加图/实体索引缓存与按需加载 |
+| 当前 JSONL + 内存索引（默认） | 可读、可 diff、可迁移；账本/审计链简单 | 全量载入与索引重建随 N 线性增长；10k 约 2–3.4s | 0.0.4 保持；增加图/实体索引缓存与按需加载 |
 | JSONL + 持久化索引（实体/ANN/联想/事件图谱） | 保持可读导出；启动不必重建全部图 | 需要版本/一致性/校验；文件更多 | **近期优先**：持久化索引/快照降低冷启动 |
 | SQLite（WAL + FTS5 或 sqlite-vec）+ JSONL 导出 | 事务/并发、增量更新、点查快；可承载 1e5+ | 迁移/加密/账本兼容工作量；插件依赖原生模块 | 中期评估；保持 JSONL 作为导出与备份格式 |
 | 远程向量/检索服务 | 可扩展 | 隐私/网络依赖 | 可选，不默认 |
