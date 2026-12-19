@@ -1463,6 +1463,7 @@ export class LocalMemoryService implements MemoryServiceApi {
         dispose?(): void;
     } | null = null;
     private readonly ledger: MemoryLedger;
+    private injectStamp = '';
     constructor(config: MemoryLocalConfig = {}) {
         this.cfg = resolveConfig(config);
         const override = readProviderOverride(this.cfg.storeDir);
@@ -1473,6 +1474,7 @@ export class LocalMemoryService implements MemoryServiceApi {
         }).inject, (config as {
             hooks?: unknown;
         }).hooks);
+        this.injectStamp = this.settingsStampNow();
         this.names = new ScopeNames(join(this.cfg.storeDir, 'scopes.json'));
         this.meta = new ScopeMetaStore({ root: this.cfg.storeDir });
         this.visibility = new SessionVisibilityStore({ root: this.cfg.storeDir });
@@ -1554,7 +1556,30 @@ export class LocalMemoryService implements MemoryServiceApi {
     coreClear(slot: CoreSlot, agent?: unknown): CoreSlotState {
         return this.coreSet({ slot, content: '', ...(agent !== undefined ? { agent } : {}) });
     }
+    private settingsStampNow(): string {
+        try {
+            const stat = statSync(this.settingsPath);
+            return `${stat.mtimeMs}:${stat.size}`;
+        }
+        catch {
+            return '';
+        }
+    }
+    private maybeReloadInjectSettings(): void {
+        const stamp = this.settingsStampNow();
+        if (stamp === '' || stamp === this.injectStamp)
+            return;
+        this.injectStamp = stamp;
+        try {
+            const parsed = JSON.parse(this.readSettingsText()) as unknown;
+            this.inject = mergeInjectSettings(this.inject, parsed);
+        }
+        catch (error) {
+            console.warn(`[dsh-memory-local] 忽略损坏的注入设置 ${this.settingsPath}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
     injectSettings(): InjectSettings {
+        this.maybeReloadInjectSettings();
         return normalizeInjectSettings(this.inject, this.inject);
     }
     hookSettings(): HookSettings {
@@ -1811,11 +1836,12 @@ export class LocalMemoryService implements MemoryServiceApi {
         }
     }
     updateInjectSettings(patch: unknown): InjectSettings {
-        this.inject = mergeInjectSettings(this.inject, patch);
-        try {
-            mkdirSync(this.cfg.storeDir, { recursive: true });
-            writeFileSync(this.settingsPath, `${JSON.stringify(this.inject, null, 2)}\n`, 'utf8');
-        }
+            this.inject = mergeInjectSettings(this.inject, patch);
+            try {
+                mkdirSync(this.cfg.storeDir, { recursive: true });
+                writeFileSync(this.settingsPath, `${JSON.stringify(this.inject, null, 2)}\n`, 'utf8');
+                this.injectStamp = this.settingsStampNow();
+            }
         catch (error) {
             console.warn(`[dsh-memory-local] 无法写入注入设置 ${this.settingsPath}: ${error instanceof Error ? error.message : String(error)}`);
         }
@@ -6454,6 +6480,8 @@ export class LocalMemoryService implements MemoryServiceApi {
         target.updatedAt = Date.now();
         located.store.insert(target);
         this.store.scheduleFlush();
+        this.ledger.append('save', target.id, target.scope);
+        this.events.saved({ scope: target.scope, id: target.id, kind: target.kind, chars: target.content.length, deduped: false });
         return target;
     }
     rejectCandidate(id: string): { removed: number } {
@@ -6461,8 +6489,11 @@ export class LocalMemoryService implements MemoryServiceApi {
         if (located === undefined || (located.record as MemoryRecord & { candidate?: unknown }).candidate !== true)
             return { removed: 0 };
         const removed = located.store.remove(id) ? 1 : 0;
-        if (removed > 0)
+        if (removed > 0) {
+            this.ledger.append('forget', id, located.store.scope);
+            this.events.forgotten({ scope: located.store.scope, ids: [id] });
             this.store.scheduleFlush();
+        }
         return { removed };
     }
     prospectiveRecords(input: {

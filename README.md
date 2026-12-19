@@ -4,7 +4,7 @@
 
 **RecallNest · 拾忆 —— 给 DeepSeek Harness 的本地长期记忆：16 个工具 · 4 路召回 · 会衰减会巩固 · 数据不出版机**
 
-[![version](https://img.shields.io/badge/version-v0.0.1-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v0.0.2-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
 [![ci](https://github.com/pu-han/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/pu-han/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/pu-han/recallnest?style=flat&color=DAA520)](https://github.com/pu-han/recallnest/stargazers)
 [![issues](https://img.shields.io/github/issues/pu-han/recallnest)](https://github.com/pu-han/recallnest/issues)
@@ -17,7 +17,7 @@
 
 </div>
 
-**当前版本：v0.0.1（正式版）** · [Release](https://github.com/pu-han/recallnest/releases) · [更新日志](CHANGELOG.md)
+**当前版本：v0.0.2（正式版）** · [Release](https://github.com/pu-han/recallnest/releases) · [更新日志](CHANGELOG.md)
 
 > 本项目授权 [DSH Plugin](https://dsh-plugin.org/) 收录本仓库，并在该站展示插件信息。
 
@@ -34,7 +34,7 @@
 ## 30 秒安装
 
 ```bash
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
 ```
 
 装完重启一次 `dsh web` 即生效。**零配置可用**（没有向量后端时自动退化为纯词法检索，不联网）；
@@ -63,7 +63,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 记忆类型 | **10 种**：fact / decision / preference / procedure / note / rule / state / profile / reflection / todo（前瞻记忆，可带 dueAt） |
 | 作用域 | global / project / session / 自定义，按作用域授权与审批 |
 | 面板 | **7 页**：服务 / 记录 / 记忆图 / 关系分析 / 规则代码 / 设置 / 审计 |
-| 自动化验收 | **1551 例测试 0 失败**（1550 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 自动化验收 | **1552 例测试 0 失败**（1551 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | 默认零配置：不装向量后端就退化为纯词法，不发请求；**启用 LLM 自动抽取**或配置远程向量端点时才会调用对应模型服务（对话内容会发给该服务） |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 
@@ -210,7 +210,7 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 ### 安装
 
 ```bash
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
 ```
 
 或者用面板的插件管理器：添加 bundle → `github:pu-han/recallnest`。
@@ -221,7 +221,7 @@ dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
 
 ```bash
 dsh plugin --profile web remove @pu-han/recallnest
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
 ```
 
 面板插件管理器同理：先移除 `@pu-han/recallnest`，再安装上面的 GitHub 地址。升级不会动
@@ -516,7 +516,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 
 本仓库用 **tag + GitHub Release** 发布（不向 npm 发布）：推送 `v*` tag 后
 `.github/workflows/release.yml` 自动从 [CHANGELOG.md](CHANGELOG.md) 提取对应版本段落创建 Release。
-当前最新：**v0.0.1**（正式版）—— 嵌入客户端对 llama-server 启动期 HTTP 503「Loading model」自动重试（60 次 × 0.5s）；此前新增 memory_repair / link / timeline / diff / pin 五个工具与三个新随包技能（共 4 个）、跨作用域去重、注入内容哈希去重、冷启动诊断、面板审计哈希链、静态加密、工作集、元记忆覆盖度、真实回放评估、ANN 增量与账本并发加固；v1.12.3 独立包名；v1.12.0 cross-encoder 本地重排；v1.0.0
+当前最新：**v0.0.2**（正式版）—— 候选记忆批准/拒绝接入 ledger 与面板审计；settings.json 外部修改热加载；LLM 自动抽取接入审计（提取通道）并加每日上限；0.0.1 的依赖预检、前瞻记忆、候选队列、LLM 抽取、性能与门禁改进一并包含。详见 [CHANGELOG.md](CHANGELOG.md)。
 v0.82.0 图增强（类型边权 + 社区限流）；v0.81.0 召回 TextRank 摘要；v0.80.0 词法 PRF；
 v0.79.0 记录卡长作用域 UI 修复。
 

@@ -4,7 +4,7 @@
 
 **RecallNest — local long-term memory for DeepSeek Harness: 16 tools · 4 recall channels · decays, consolidates, self-audits · data never leaves your machine**
 
-[![version](https://img.shields.io/badge/version-v0.0.1-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
+[![version](https://img.shields.io/badge/version-v0.0.2-4B9CD3.svg)](https://github.com/pu-han/recallnest/releases)
 [![ci](https://github.com/pu-han/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/pu-han/recallnest/actions/workflows/ci.yml)
 [![stars](https://img.shields.io/github/stars/pu-han/recallnest?style=flat&color=DAA520)](https://github.com/pu-han/recallnest/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-3DA639.svg)](LICENSE)
@@ -15,7 +15,7 @@
 
 </div>
 
-**Current version: v0.0.1** · [Release](https://github.com/pu-han/recallnest/releases) · [Changelog](CHANGELOG.md)
+**Current version: v0.0.2** · [Release](https://github.com/pu-han/recallnest/releases) · [Changelog](CHANGELOG.md)
 
 > This project is authorized to be listed by [DSH Plugin](https://dsh-plugin.org/), and its plugin information may be displayed on that site.
 
@@ -35,7 +35,7 @@ No pressure at all — not scanning is totally fine. A Star is just as good 🙂
 ## Install in 30 seconds
 
 ```bash
-dsh plugin --profile web add "github:pu-han/recallnest#v0.0.1"
+dsh plugin --profile web add "github:pu-han/recallnest#v0.0.2"
 ```
 
 Restart `dsh web` once. It works with **zero configuration**: without a vector backend it falls back to
@@ -61,7 +61,7 @@ conflicts — it is not an append-only pile of text.
 | Memory kinds | **10**: fact / decision / preference / procedure / note / rule / state / profile / reflection / todo |
 | Scopes | global / project / session / custom, with per-scope grants and user approval |
 | Panel | **7 pages**: Service / Records / Memory graph / Relations / Rule code / Settings / Audit |
-| Verification | **1551 tests, 0 failures** (1550 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1552 tests, 0 failures** (1551 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 

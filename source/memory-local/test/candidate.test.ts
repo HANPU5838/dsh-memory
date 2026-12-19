@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LocalMemoryService } from '../src/index.ts';
@@ -32,6 +32,9 @@ test('候选记忆：默认不参与检索与列表，批准后可见，拒绝�
         const dup = await svc.save({ scope: 'global', kind: 'fact', content: '正式事实：每周一发布', candidate: true });
         assert.equal(dup.id, formal.id, '候选与已有正式记忆重复时复用原记录');
         assert.equal((await svc.list({ scope: 'global' })).some((r) => r.id === formal.id), true, '正式记忆不会被候选标志藏起来');
+        const ledger = readFileSync(join(dir, 'ledger.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { event: string; id: string });
+        assert.ok(ledger.some((entry) => entry.event === 'save' && entry.id === cand.id), '批准候选写入账本');
+        assert.ok(ledger.some((entry) => entry.event === 'forget' && entry.id === cand2.id), '拒绝候选写入账本');
         svc.flushSync();
         const reopened = open(dir);
         try {

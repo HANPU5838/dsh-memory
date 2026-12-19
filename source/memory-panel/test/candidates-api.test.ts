@@ -48,11 +48,13 @@ test('面板 /candidates：列出候选并批准/拒绝', async () => {
         await handleRequest(ctxWith(svc), ROUTE, post(`${ROUTE}/candidates/resolve`, { id: first.id, action: 'approve' }), approved as any);
         assert.equal(approved.out.status, 200);
         assert.equal((await svc.list({ scope: 'global' })).some((r) => r.id === first.id), true);
+        assert.ok(svc.panelAudit(20).some((entry) => entry.action === 'panel:candidate-approve'), '面板审计记录批准动作');
         const second = await svc.save({ scope: 'global', kind: 'fact', content: '面板候选二', candidate: true });
         const rejected = fakeRes();
         await handleRequest(ctxWith(svc), ROUTE, post(`${ROUTE}/candidates/resolve`, { id: second.id, action: 'reject' }), rejected as any);
         assert.equal(rejected.out.status, 200);
         assert.equal((await svc.list({ scope: 'global' })).some((r) => r.id === second.id), false);
+        assert.ok(svc.panelAudit(20).some((entry) => entry.action === 'panel:candidate-reject'), '面板审计记录拒绝动作');
         const again = fakeRes();
         await handleRequest(ctxWith(svc), ROUTE, get(`${ROUTE}/candidates`), again as any);
         assert.equal(again.out.body.value.candidates.length, 0);

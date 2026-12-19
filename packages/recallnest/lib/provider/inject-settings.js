@@ -64,6 +64,7 @@ export const DEFAULT_AUTO_RECALL_TAGS           = [
                                 
                      
                      
+                      
  
                                  
                            
@@ -82,7 +83,7 @@ export const DEFAULT_AUTO_RECALL_TAGS           = [
 export const DEFAULT_STATE_TTL_MS = 7 * 86400000;
 export const defaultInjectSettings                 = {
     graph: { enabled: true, weight: 0.8 },
-    extract: { enabled: false, model: '', scope: 'project', maxItems: 3, minChars: 300 },
+    extract: { enabled: false, model: '', scope: 'project', maxItems: 3, minChars: 300, maxPerDay: 20 },
     recall: { enabled: true, topK: 5, tokenBudget: 500 },
     digest: { enabled: true, topK: 8, tokenBudget: 800, hintBudget: 160, hintMaxItems: 6 },
     impression: { enabled: true, chars: 120, dynamic: true },
@@ -216,6 +217,7 @@ export function normalizeInjectSettings(raw         , base                 = def
             scope: extract.scope === 'global' || (extract.scope === undefined && base.extract.scope === 'global') ? 'global' : 'project',
             maxItems: clampInt(extract.maxItems, 1, 10, base.extract.maxItems),
             minChars: clampInt(extract.minChars, 100, 5000, base.extract.minChars),
+            maxPerDay: clampInt(extract.maxPerDay, 1, 200, base.extract.maxPerDay),
         },
     };
 }

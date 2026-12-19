@@ -4,6 +4,7 @@ import { buildExtractionPrompt, parseExtraction } from '../src/extract.ts';
 import { defaultInjectSettings, normalizeInjectSettings } from '../../memory-local/src/inject-settings.ts';
 test('LLM 自动抽取：默认关闭，并按边界归一化配置', () => {
     assert.equal(defaultInjectSettings.extract.enabled, false);
+    assert.equal(defaultInjectSettings.extract.maxPerDay, 20);
     assert.equal(normalizeInjectSettings({}).extract.enabled, false);
     assert.equal(normalizeInjectSettings({ extract: { enabled: true } }).extract.enabled, true);
     const normalized = normalizeInjectSettings({
@@ -13,6 +14,8 @@ test('LLM 自动抽取：默认关闭，并按边界归一化配置', () => {
     assert.equal(normalized.extract.scope, 'global');
     assert.equal(normalized.extract.maxItems, 10);
     assert.equal(normalized.extract.minChars, 100);
+    assert.equal(normalized.extract.maxPerDay, 20);
+    assert.equal(normalizeInjectSettings({ extract: { maxPerDay: 999 } }).extract.maxPerDay, 200);
 });
 test('LLM 自动抽取：解析 fenced JSON、过滤非法项并截断 maxItems', () => {
     const raw = '```json\n[{"content":"部署在周五","kind":"todo","dueAt":123,"tags":["发布","发布"," x "],"importance":2},{"content":"","kind":"fact"},{"content":"用 pnpm","kind":"weird","importance":"x"},{"content":"第三条","kind":"fact"}]\n```';

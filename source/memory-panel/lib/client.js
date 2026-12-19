@@ -2760,6 +2760,7 @@ window.__ModuleLoader__.load({
                     { k: 'scope', label: '写入作用域', type: 'text', hint: 'project = 当前工作区（没有工作区时落 global）；global = 全局。' },
                     { k: 'maxItems', label: '每次最多候选', type: 'num', min: 1, max: 10, step: 1, hint: '每轮最多产生几条候选记忆。' },
                     { k: 'minChars', label: '最小对话字数', type: 'num', min: 100, max: 5000, step: 50, hint: '一轮对话少于这个字数就不调用模型。' },
+                    { k: 'maxPerDay', label: '每日最多抽取', type: 'num', min: 1, max: 200, step: 1, hint: '当天最多调用几次提取模型（进程重启会重新计数）。' },
                 ],
             },
         ];
@@ -3604,7 +3605,7 @@ window.__ModuleLoader__.load({
         }
         const AUDIT_CHANNEL_META = {
             digest: '摘要', recall: '召回', rules: '规则', rules_delta: '规则增量',
-            policy: '策略', nudge: '提醒', signal: '信号', lifecycle: '生命周期',
+            policy: '策略', nudge: '提醒', signal: '信号', lifecycle: '生命周期', extract: '自动抽取',
         };
         const AUDIT_OUTCOME_META = {
             success: { label: '成功', tone: 'ok' },

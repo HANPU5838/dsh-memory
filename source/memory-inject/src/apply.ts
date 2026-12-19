@@ -719,6 +719,8 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
         text: string;
     }>>();
     const extractInFlight = new Set<string>();
+    let extractDayKey = '';
+    let extractDayCount = 0;
     const conversationTextOf = (event: unknown, assistant: boolean): string | undefined => {
         const data = (event as {
             data?: unknown;
@@ -750,8 +752,20 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
         if (!cfg.enabled || transcript === undefined || transcript.length === 0 || extractInFlight.has(sessionId))
             return;
         const body = buildExtractionPrompt(transcript);
-        if (body.length < cfg.minChars)
+        if (body.length < cfg.minChars) {
+            recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'skipped', reasonCode: 'short_transcript', sessionId });
             return;
+        }
+        const dayKey = new Date().toISOString().slice(0, 10);
+        if (extractDayKey !== dayKey) {
+            extractDayKey = dayKey;
+            extractDayCount = 0;
+        }
+        if (extractDayCount >= cfg.maxPerDay) {
+            recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'skipped', reasonCode: 'daily_limit', sessionId });
+            return;
+        }
+        extractDayCount += 1;
         extractInFlight.add(sessionId);
         void (async () => {
             try {
@@ -765,14 +779,18 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
                     }>;
                 } | undefined;
                 const memory = ctx.get('memory') as MemoryWithInject | undefined;
-                if (typeof llm?.stream !== 'function' || typeof memory?.save !== 'function')
+                if (typeof llm?.stream !== 'function' || typeof memory?.save !== 'function') {
+                    recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'skipped', reasonCode: 'llm_unavailable', sessionId });
                     return;
+                }
                 let provider = '';
                 let model = '';
                 if (cfg.model !== '' && cfg.model !== 'default') {
                     const cut = cfg.model.indexOf('/');
-                    if (cut <= 0 || cut >= cfg.model.length - 1)
+                    if (cut <= 0 || cut >= cfg.model.length - 1) {
+                        recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'skipped', reasonCode: 'bad_model', sessionId });
                         return;
+                    }
                     provider = cfg.model.slice(0, cut).trim();
                     model = cfg.model.slice(cut + 1).trim();
                 }
@@ -783,8 +801,10 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
                             model?: unknown;
                         };
                     } | undefined)?.currentSelection?.();
-                    if (typeof selection?.provider !== 'string' || typeof selection?.model !== 'string')
+                    if (typeof selection?.provider !== 'string' || typeof selection?.model !== 'string') {
+                        recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'skipped', reasonCode: 'no_model', sessionId });
                         return;
+                    }
                     provider = selection.provider;
                     model = selection.model;
                 }
@@ -803,20 +823,25 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
                     })) {
                         if (chunk?.type === 'text-delta' && typeof chunk.text === 'string')
                             raw += chunk.text;
-                        else if (chunk?.type === 'finish' && chunk.reason?.kind === 'error')
+                        else if (chunk?.type === 'finish' && chunk.reason?.kind === 'error') {
+                            recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'failed', reasonCode: 'extract_failed', sessionId });
                             return;
+                        }
                     }
                 }
                 finally {
                     clearTimeout(timer);
                 }
                 const items = parseExtraction(raw, cfg.maxItems);
-                if (items.length === 0)
+                if (items.length === 0) {
+                    recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'success', reasonCode: 'no_candidates', sessionId, candidates: 0 });
                     return;
+                }
                 const scope = cfg.scope === 'global' || workspace === undefined ? 'global' : `project:${workspace}`;
+                const savedIds: string[] = [];
                 for (const item of items) {
                     try {
-                        await memory.save({
+                        const saved = await memory.save({
                             scope,
                             kind: item.kind,
                             content: item.content,
@@ -826,11 +851,29 @@ export function apply(ctx: Context, config: MemoryInjectConfig = {}) {
                             candidate: true,
                             source: { origin: 'auto' },
                         });
+                        if (typeof saved?.id === 'string')
+                            savedIds.push(saved.id);
                     }
                     catch (error) { noteError("source/memory-inject/src/apply.ts:extract", error); }
                 }
+                recordAudit({
+                    kind: 'evaluation',
+                    channel: 'extract',
+                    stage: 'extract',
+                    outcome: savedIds.length > 0 ? 'success' : 'failed',
+                    reasonCode: savedIds.length > 0 ? 'candidates_saved' : 'save_failed',
+                    sessionId,
+                    candidates: items.length,
+                    selected: { contentIds: savedIds, hintIds: [], count: savedIds.length },
+                });
             }
-            catch (error) { noteError("source/memory-inject/src/apply.ts:extract", error); }
+            catch (error) {
+                noteError("source/memory-inject/src/apply.ts:extract", error);
+                try {
+                    recordAudit({ kind: 'evaluation', channel: 'extract', stage: 'extract', outcome: 'failed', reasonCode: 'extract_failed', sessionId });
+                }
+                catch { void error; }
+            }
             finally {
                 extractInFlight.delete(sessionId);
             }

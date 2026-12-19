@@ -1705,11 +1705,13 @@ async function handle(ctx, routePath, req, res) {
                 const approved = typeof memory.approveCandidate === 'function' ? memory.approveCandidate(id) : undefined;
                 if (approved === undefined)
                     throw new ApiError(404, 'CANDIDATE_NOT_FOUND', '候选记忆不存在或已处理');
+                try { memory.recordPanelAction?.('panel:candidate-approve', { id: approved.id, scope: approved.scope }); } catch (error) { notePanelError('panel', error); }
             }
             else {
                 const rejected = typeof memory.rejectCandidate === 'function' ? memory.rejectCandidate(id) : { removed: 0 };
                 if (rejected.removed === 0)
                     throw new ApiError(404, 'CANDIDATE_NOT_FOUND', '候选记忆不存在或已处理');
+                try { memory.recordPanelAction?.('panel:candidate-reject', { id }); } catch (error) { notePanelError('panel', error); }
             }
             writeJson(res, { ok: true, value: { ok: true } });
             return;
