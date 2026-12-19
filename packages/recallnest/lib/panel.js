@@ -67,6 +67,9 @@ function compareVersionText(left, right) {
     }
     return 0;
 }
+function versionsDiffer(left, right) {
+    return compareVersionText(left, right) !== 0;
+}
 async function checkForUpdate() {
     const current = panelSelfVersion();
     const now = Date.now();
@@ -87,7 +90,7 @@ async function checkForUpdate() {
         result.latest = tag.replace(/^v/, '');
         result.htmlUrl = typeof data.html_url === 'string' ? data.html_url : '';
         result.publishedAt = typeof data.published_at === 'string' ? data.published_at : '';
-        result.updateAvailable = current !== '' && compareVersionText(result.latest, current) > 0;
+        result.updateAvailable = current !== '' && versionsDiffer(result.latest, current);
     }
     catch (error) {
         result.error = error instanceof Error ? error.message : String(error);
