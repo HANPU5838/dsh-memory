@@ -112,3 +112,4 @@ if (failed.length > 0) {
   console.error(`失败项：${failed.map((check) => check.name).join(', ')}`)
   process.exit(1)
 }
+process.exit(0)
