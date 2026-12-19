@@ -1478,6 +1478,7 @@ export class LocalMemoryService                             {
             hookBaseCfg              ;
             metacognitionSamples                        = [];
             metacognitionLoaded = false;
+            calibrationCache                           = null;
             runtimeStateCache                                 = null;
     constructor(config                    = {}) {
         this.cfg = resolveConfig(config);
@@ -5910,12 +5911,32 @@ export class LocalMemoryService                             {
                 ? typeIntentBoost(explicitType, preferredTypes)
                 : 1;
             const temporal = includeExpired || !this.cfg.temporalWeighting ? 1 : temporalBoost(rec, now);
+            const calibrated = this.calibration();
+            const trustRaw = (rec                    
+                                
+             ).trust;
+            const sourceKey = typeof trustRaw === 'string' && trustRaw.trim() !== ''
+                ? trustRaw.trim()
+                : typeof rec.source?.origin === 'string' ? rec.source.origin : 'unknown';
+            const sourceStats = calibrated.sources[sourceKey];
+            const baseConfidence = typeof (rec                    
+                                     
+             ).confidence === 'number' && Number.isFinite((rec                    
+                                     
+             ).confidence)
+                ? Math.min(1, Math.max(0, Number((rec                    
+                                             
+                     ).confidence)))
+                : 1;
+            const confidence = sourceStats === undefined
+                ? baseConfidence
+                : Math.min(1, Math.max(0, baseConfidence * 0.5 + sourceStats.reliability * 0.5));
             return {
                 relevance: Math.min(1, Math.max(0, c.recallScore)),
                 importance: rec.importance ?? 0,
                 retention: breakdown.retention,
                 utility: breakdown.utility,
-                confidence: 1,
+                confidence,
                 association: associationAffinity.get(rec.id) ?? 0,
                 goal: 0,
                 temporal,
@@ -6790,6 +6811,7 @@ export class LocalMemoryService                             {
         if (this.metacognitionLoaded)
             return;
         this.metacognitionLoaded = true;
+        this.calibrationCache = null;
         const file = join(this.cfg.storeDir, 'metacognition.json');
         try {
             if (!existsSync(file))
@@ -6844,6 +6866,7 @@ export class LocalMemoryService                             {
         });
         if (this.metacognitionSamples.length > 2000)
             this.metacognitionSamples = this.metacognitionSamples.slice(-2000);
+        this.calibrationCache = null;
         try {
             mkdirSync(this.cfg.storeDir, { recursive: true });
             const file = join(this.cfg.storeDir, 'metacognition.json');
@@ -6853,9 +6876,14 @@ export class LocalMemoryService                             {
         }
         catch (error) { noteError('source/memory-local/src/index.ts:metacognition', error); }
     }
-    metacognitionReport()                    {
+            calibration()                    {
         this.ensureMetacognitionLoaded();
-        return calibrationReport(this.metacognitionSamples);
+        if (this.calibrationCache === null)
+            this.calibrationCache = calibrationReport(this.metacognitionSamples);
+        return this.calibrationCache;
+    }
+    metacognitionReport()                    {
+        return this.calibration();
     }
     readRuntimeState(key        )          {
         if (this.runtimeStateCache === null) {

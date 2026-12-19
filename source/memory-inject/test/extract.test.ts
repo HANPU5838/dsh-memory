@@ -281,3 +281,21 @@ test('LLM 自动抽取 → 事件图谱：自动 episode 写入后 eventTimeline
         rmSync(dir, { recursive: true, force: true });
     }
 });
+test('元认知反哺：全局校准准确率低时，惊奇门控的证据强度降低并更倾向拦截', async () => {
+    const run = (sourceReliability?: number) => runExtraction({
+        cfg: cfg({ scope: 'global' }),
+        transcript: [{ role: 'user', text: '记住：明天发布，发布前要跑全量测试，窗口改到周六。' }],
+        ...(sourceReliability !== undefined ? { sourceReliability } : {}),
+        defaultSelection: () => ({ provider: 'p', model: 'm' }),
+        probe: async () => ({ maxSimilarity: 0.5 }),
+        stream: () => (async function* () {
+            yield { type: 'text-delta', text: '[{"content":"发布前要跑全量测试","kind":"rule","confidence":0.8}]' };
+        })(),
+        save: async () => ({ id: 'x' }),
+    });
+    const baseline = await run();
+    assert.equal(baseline.status, 'saved', '未提供校准准确率时证据强度不缩放');
+    const lowReliability = await run(0.2);
+    assert.equal(lowReliability.status, 'skipped');
+    assert.equal(lowReliability.reasonCode, 'surprise_gated');
+});

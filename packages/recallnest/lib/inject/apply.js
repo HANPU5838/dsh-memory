@@ -810,11 +810,19 @@ export function apply(ctx         , config                     = {}) {
                 }
                 catch { /* 未持久化时用内存状态 */ }
                 const daily                       = persistedExtractDaily ?? { dayKey: extractDayKey, count: extractDayCount };
+                let sourceReliability                    ;
+                try {
+                    const calibration = memory.metacognitionReport?.();
+                    if (calibration !== undefined && calibration.samples > 0)
+                        sourceReliability = calibration.accuracy;
+                }
+                catch { /* 无校准时用默认证据强度 */ }
                 const outcome = await runExtraction({
                     cfg,
                     transcript,
                     ...(workspace !== undefined ? { workspace } : {}),
                     ...(coreGoalText !== undefined ? { goalText: coreGoalText } : {}),
+                    ...(sourceReliability !== undefined ? { sourceReliability } : {}),
                     ...(probe !== undefined ? { probe } : {}),
                     daily,
                     ...(typeof llm?.stream === 'function'

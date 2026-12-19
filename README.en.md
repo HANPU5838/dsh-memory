@@ -70,11 +70,11 @@ conflicts — it is not an append-only pile of text.
 | Activation field / plasticity | unified activation with lateral inhibition; Hebbian edges strengthen on co-activation/use, time-decay and persist across restarts |
 | Surprise gate | LLM extraction is gated by prediction error × goal relevance × evidence strength; candidates persist evidence / confidence / trust / encoding |
 | Replay consolidation | samples by utility × instability × conflict × recency; LLM merge/abstraction only produces candidates (derivedFrom, auditable rollback) |
-| Metacognition / state | candidate approvals feed Brier/ECE/source-reliability calibration; selfTune changes carry a health baseline and roll back on health drop; extract/selfTune/replay runtime state persists across restarts |
+| Metacognition / state | candidate approvals feed Brier/ECE/source-reliability calibration; selfTune changes carry a health baseline and roll back on health drop; extract/selfTune/replay runtime state persists across restarts; source reliability feeds the activation-field confidence factor and extraction surprise gate |
 | Event graph | Episode→Event→Fact (`episodeId`/`eventAt`/`causes`) + `validFrom`/`validUntil`; retrieval expands by shared episode/causal links and `memory_save` accepts these fields; LLM extraction auto-fills structured fields and shares a default episode per extraction batch |
 | Induction / analogy | repeated episodes are clustered by shared tags/kinds into patterns and LLM-inducted into rule/procedure candidates; retrieval expands across episodes by tag/kind similarity |
 | Security scan / encryption | write-side detection of prompt injection, credentials and PII (email / phone / ID card / Luhn bank card); `secret`-tagged content AES-256-GCM at rest with read-back decryption |
-| Verification | **1592 tests, 0 failures** (1591 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Verification | **1594 tests, 0 failures** (1593 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 

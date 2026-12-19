@@ -210,6 +210,25 @@ async function paraphraseScenario() {
 
 
 
+
+async function metaFeedbackScenario() {
+  return withService(async (svc) => {
+    for (let i = 0; i < 4; i += 1) {
+      const rejected = await svc.save({ scope: 'global', kind: 'fact', content: `被拒样本 ${i}`, candidate: true, confidence: 0.9, trust: 'inferred' })
+      svc.rejectCandidate(rejected.id)
+    }
+    const low = await svc.save({ scope: 'global', kind: 'fact', content: '元认知反哺 低可靠来源', confidence: 0.9, trust: 'inferred' })
+    const high = await svc.save({ scope: 'global', kind: 'fact', content: '元认知反哺 高可靠来源', confidence: 0.9, trust: 'user' })
+    const hits = await svc.search({ text: '元认知反哺 可靠来源', scopes: ['global'], topK: 5 })
+    const lowHit = hits.find((hit) => hit.record.id === low.id)
+    const highHit = hits.find((hit) => hit.record.id === high.id)
+    const correct = lowHit !== undefined && highHit !== undefined
+      && (lowHit.activation?.confidence ?? 1) < (highHit.activation?.confidence ?? 1)
+      && highHit.score > lowHit.score ? 1 : 0
+    return { correct, checks: 1 }
+  })
+}
+
 async function autoStructureScenario() {
   return withService(async (svc) => {
     const result = await runExtraction({
@@ -372,6 +391,7 @@ const report = {
     analogy: await analogyScenario(),
     induction: await inductionScenario(),
     autoStructure: await autoStructureScenario(),
+    metaFeedback: await metaFeedbackScenario(),
   },
 }
 report.metrics = {
@@ -391,6 +411,7 @@ report.metrics = {
   analogyAccuracy: Number((report.scenarios.analogy.correct / report.scenarios.analogy.checks).toFixed(4)),
   inductionAccuracy: Number((report.scenarios.induction.correct / report.scenarios.induction.checks).toFixed(4)),
   autoStructureAccuracy: Number((report.scenarios.autoStructure.correct / report.scenarios.autoStructure.checks).toFixed(4)),
+  metaFeedbackAccuracy: Number((report.scenarios.metaFeedback.correct / report.scenarios.metaFeedback.checks).toFixed(4)),
 }
 
 const lines = [
@@ -413,6 +434,7 @@ const lines = [
   `| 类比检索 | 同标签/类型 episode 跨情景补召回 | ${report.scenarios.analogy.correct}/${report.scenarios.analogy.checks} |`,
   `| 重复经历归纳 | 重复 episode 聚类 → 规则候选带 derivedFrom/induction 标签 | ${report.scenarios.induction.correct}/${report.scenarios.induction.checks} |`,
   `| 自动结构化抽取 | 抽取自动带 episodeId/eventAt → 事件图谱时间线可查 | ${report.scenarios.autoStructure.correct}/${report.scenarios.autoStructure.checks} |`,
+  `| 元认知反哺 | 低可靠来源的激活场 confidence 降权并影响排序 | ${report.scenarios.metaFeedback.correct}/${report.scenarios.metaFeedback.checks} |`,
   '',
 ]
 if (writePath !== undefined) {

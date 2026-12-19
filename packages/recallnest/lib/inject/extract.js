@@ -196,6 +196,7 @@ export function parseExtraction(raw        , maxItems        )                  
                    
                                                   
                       
+                               
                      
                         
                       
@@ -306,7 +307,7 @@ export async function runExtraction(deps                   )
             const decision = evaluateSurprise({
                 predictionError: predictionErrorFromSimilarity(maxSimilarity),
                 goalRelevance: goalRelevanceScore(item.content, deps.goalText),
-                evidenceStrength: Math.min(1, Math.max(0, (item.confidence ?? 0.5) + (item.evidence !== undefined ? 0.1 : 0))),
+                evidenceStrength: Math.min(1, Math.max(0, ((item.confidence ?? 0.5) + (item.evidence !== undefined ? 0.1 : 0)) * (0.5 + 0.5 * Math.min(1, Math.max(0, deps.sourceReliability ?? 1))))),
             });
             if (!decision.write) {
                 gated += 1;

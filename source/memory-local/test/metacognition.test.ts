@@ -68,3 +68,33 @@ test('元认知：候选批准/拒绝形成校准样本并跨重启保存；runt
         rmSync(dir, { recursive: true, force: true });
     }
 });
+test('元认知反哺：来源可靠性降低激活场 confidence 因子（低可靠来源被降权）', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-meta-feedback-'));
+    const svc = new LocalMemoryService({
+        storeDir: dir, scopes: { global: true },
+        retrieval: { vector: { enabled: false } }, cognitive: { arbiter: { enabled: false } },
+    });
+    try {
+        for (let i = 0; i < 4; i += 1) {
+            const rejected = await svc.save({ scope: 'global', kind: 'fact', content: `被拒样本 ${i}`, candidate: true, confidence: 0.9, trust: 'inferred' });
+            svc.rejectCandidate(rejected.id);
+        }
+        const report = svc.metacognitionReport();
+        assert.equal(report.sources.inferred?.samples, 4);
+        assert.equal(report.sources.inferred?.accuracy, 0);
+        const low = await svc.save({ scope: 'global', kind: 'fact', content: '反哺测试 低可靠来源', confidence: 0.9, trust: 'inferred' });
+        const high = await svc.save({ scope: 'global', kind: 'fact', content: '反哺测试 高可靠来源', confidence: 0.9, trust: 'user' });
+        const hits = await svc.search({ text: '反哺测试 可靠来源', scopes: ['global'], topK: 5 });
+        const lowHit = hits.find((hit) => hit.record.id === low.id);
+        const highHit = hits.find((hit) => hit.record.id === high.id);
+        assert.ok(lowHit !== undefined && highHit !== undefined);
+        assert.ok((lowHit.activation?.confidence ?? 1) < (highHit.activation?.confidence ?? 1), '低可靠来源的 confidence 应低于未受惩罚来源');
+        assert.ok(lowHit.activation!.confidence < 0.9);
+        assert.ok(highHit.activation!.confidence >= 0.9);
+        assert.ok(highHit.score > lowHit.score, '同等相关性/重要性下来源可靠性影响排序');
+    }
+    finally {
+        svc.flushSync();
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

@@ -72,11 +72,11 @@ Agent 用 16 个工具读写记忆；插件每一轮把相关记忆检索出来�
 | 激活场 / 联想可塑性 | 激活场统一打分与侧抑制；共激活/使用强化联想边，时间衰减，跨重启持久化 |
 | 惊奇门控 | LLM 抽取前按预测误差×目标相关性×证据强度门控；候选持久化 evidence / confidence / trust / encoding |
 | 回放巩固 | 按 utility×不稳定×冲突×新鲜度采样，LLM 合并/抽象只产出候选（带 derivedFrom，可审计回滚） |
-| 元认知 / 状态持久化 | 候选审批形成 Brier/ECE/来源可靠性校准；selfTune 变更带健康基线、健康分下降自动回滚；extract/selfTune/replay 运行状态跨重启保存 |
+| 元认知 / 状态持久化 | 候选审批形成 Brier/ECE/来源可靠性校准；selfTune 变更带健康基线、健康分下降自动回滚；extract/selfTune/replay 运行状态跨重启保存；来源可靠性反哺激活场 confidence 因子与抽取惊奇门控 |
 | 事件图谱 | Episode→Event→Fact（`episodeId`/`eventAt`/`causes`）+ `validFrom`/`validUntil`；检索按同情景/因果补召回，`memory_save` 支持这些字段；LLM 抽取自动产出结构化字段，未指定时同批共享自动 episode |
 | 归纳 / 类比检索 | 重复 episode 按共享标签/类型聚类为模式，LLM 归纳出规则/流程候选；检索按 episode 标签/类型相似度跨情景类比补召回 |
 | 安全扫描 / 加密 | 写入侧识别提示注入、凭据与 PII（邮箱 / 手机号 / 身份证 / 银行卡 Luhn）；`secret` 标签 AES-256-GCM 落盘、读取自动解密 |
-| 自动化验收 | **1592 例测试 0 失败**（1591 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
+| 自动化验收 | **1594 例测试 0 失败**（1593 通过 / 1 例按设计跳过）、面板 16 接口冒烟、真实库 e2e、`verify:all` 五层、doctor 12 项体检 |
 | 网络 | 默认零配置：不装向量后端就退化为纯词法，不发请求；**启用 LLM 自动抽取 / 自动调参**或配置远程向量端点时才会调用对应模型服务（抽取发对话内容，自动调参发设置摘要与统计） |
 | 数据 | JSONL + 本地向量缓存，可读、可 diff、可迁移，卸载插件也不丢 |
 
@@ -470,7 +470,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 四层：全量测试 → 单包构建 → 面板 API 冒烟（16 接口）→ 向量后端实测（没有后端时 SKIP 不算失败）。
 失败退出码非 0，可直接当 pre-push hook / CI 步骤。
 
-当前状态（0.0.3）：**1592 例 / 1591 pass / 1 skip / 0 fail**，`verify:all` 五段全过，
+当前状态（0.0.3）：**1594 例 / 1593 pass / 1 skip / 0 fail**，`verify:all` 五段全过，
 面板 API 16/16，向量后端实测通过。
 
 ### 检索质量评测（本地、确定性、进 CI）
@@ -481,7 +481,7 @@ npm run probe:flake -- 10   # 怀疑偶发失败时：同一套测试连跑 N �
 | `npm run eval:tune` | 参数扫描：图权重/种子数/门槛/语义层 boost/PRF，单因子扫描；含 18 条小库场景 + **设置开关对比** | 默认值区间内桥接/精确/巩固/PRF 均 100%，无关命中率 42.9%；小库图关 0%→开 100%；设置：图增强关闭桥接 100%→0%，动态预算最高行 156 字 vs 固定 130 |
 | `npm run eval:summarize` | 召回摘要：关键结论都在正文后半段，对比前缀截断 vs TextRank | 关键结论保留 **0% → 100%**，平均输出字数 80 → 67.5 |
 | `npm run eval:real` | 真实回放：用真实库记录正文当前缀查询，度量自命中 Recall@1/@5 与 MRR；`--write` 存基线、`--baseline` 比对退化 | 真机库 33 样本 Recall@5 **100%** / MRR 1.000（`tools/eval/real-baseline.json`） |
-| `npm run eval:cognition` | 认知基准 v1：干扰/延迟/冲突/时间/候选/前瞻/语义改写/联想/惊奇/回放/元认知/事件图谱/类比/归纳/自动结构化抽取；`--check` 回退才失败 | 除语义改写 recall@5 **0.3333** 外均 1/通过（基线 `tools/eval/cognition-baseline.json`） |
+| `npm run eval:cognition` | 认知基准 v1：干扰/延迟/冲突/时间/候选/前瞻/语义改写/联想/惊奇/回放/元认知/事件图谱/类比/归纳/自动结构化抽取/元认知反哺；`--check` 回退才失败 | 除语义改写 recall@5 **0.3333** 外均 1/通过（基线 `tools/eval/cognition-baseline.json`） |
 | `npm run eval:llm` | 真实模型端到端：抽取（惊奇门控→候选）+ 自动调参（白名单补丁→生效）；需要 `DSH_EVAL_LLM_ENDPOINT` / `DSH_EVAL_LLM_MODEL` | 未配置端点自动 SKIP；OpenAI 兼容 mock 端点验证通过（抽取保存 1 条候选、调参 `recall.topK` 5→6） |
 | `npm run eval:security` | 写入侧安全评估：提示注入/PII/凭据检测 + `secret` 标签加密覆盖率；用例失败即 exit 1 | 注入 3/3、PII 4/4、干净文本零误报、凭据 2/2；加密 1/3 条、明文 PII 1 条、读回解密通过 |
 | `npm run eval:scale` | 规模/性能基准：合成 N 条记录测载入/冷热检索/内存，并做 SQLite 微基准对照（`--records`、`--queries`、`--no-ppr`、`--baseline`） | 2k：热查 p50 5.7–20ms（PPR 优化后）；10k：p50 55ms；详见 [docs/scale.md](docs/scale.md) |

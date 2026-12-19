@@ -11,6 +11,7 @@
 - **回放巩固调度**：`cognitive/replay-scheduler.ts` 按 `utility × (1+0.65×不稳定) × (1+0.8×冲突) × 新鲜度 × 重要性` 采样；`memory-inject/replay.ts` 的 `runReplay` 让模型输出合并/抽象提案（只能引用给定 id），只写候选、带 `derivedFrom` 与 `replay` 标签；新增 `inject.replay.*`（默认关）与审计通道 `replay`
 - **元认知控制器**：`cognitive/metacognition.ts` 计算 Brier/ECE 与来源可靠性；候选批准/拒绝记录校准样本并持久化 `metacognition.json`；`runTune` 抽出可注入模型流；selfTune 保存健康基线，健康分下降等触发自动回滚，审计 `validated`/`rolled_back` 并写面板审计
 - **运行时状态持久化**：`runtime-state.json` 保存 `extractDaily`、`selfTune`（lastAt/pending）、`replay`/`induction` 的 lastAt，跨重启不重置
+- **元认知反哺**：校准报告缓存并失效重算；来源可靠性（trust/source 历史接受率）以 0.5 权重混入激活场 confidence 因子，影响排序；抽取惊奇门控的证据强度按全局校准准确率缩放（低准确率更倾向拦截）
 
 ### 记忆结构深化
 - **事件图谱**：`cognitive/event-graph.ts` 支持 Episode→Event→Fact、因果边与时间线查询；记录新增 `episodeId`/`eventAt`/`causes`（复用 `validFrom`/`validUntil`）；检索按同 episode 与因果双向补召回；`eventGraph`/`eventTimeline` 服务方法；`memory_save` 工具新增这些参数
@@ -32,7 +33,7 @@
 - `eval:cognition` 认知基准 v1（干扰/延迟/冲突/时间/候选/前瞻/语义改写/联想/惊奇/回放/元认知/事件图谱/类比/归纳）接入 CI 基线门禁
 - `eval:scale` 规模/性能基准（2k/10k 记录、JSONL vs SQLite 微基准）与 `docs/scale.md` 存储演进评估；CI 冒烟
 - PPR 图增强优化：图种子收敛到 top `seedCount`、标签/实体邻域帽 200→40；2k 热查 p50 37→5.7–20ms、10k 80→55ms（本机波动区间），质量基准不回退
-- 全量测试 1592 例 / 1591 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
+- 全量测试 1594 例 / 1593 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
 
 ### 默认关闭与说明
 - LLM 自动抽取、自动调参、回放巩固、重复经历归纳默认关闭；激活场/联想/事件图谱随检索默认开启（`graph.enabled` 可关）
