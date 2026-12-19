@@ -82,6 +82,7 @@
     "check:docs": "node tools/check-docs.mjs",
     "check:dead": "node tools/check-dead-exports.mjs",
     "check:boundaries": "node tools/check-boundaries.mjs",
+    "check:artifact": "node tools/check-artifact.mjs",
     "e2e:real": "node --experimental-strip-types tools/e2e-real.mjs",
     "release:check": "node tools/check-release.mjs",
     "probe:flake": "node --experimental-strip-types tools/flake-probe.mjs",

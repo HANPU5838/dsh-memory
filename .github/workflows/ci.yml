@@ -46,6 +46,9 @@ jobs:
       - name: 架构边界（check:boundaries）
         run: npm run check:boundaries
 
+      - name: 产物与源码同步（check:artifact）
+        run: npm run check:artifact
+
       - name: 性能门禁（bench:gate，灾难级回归才失败）
         run: npm run bench:gate
 

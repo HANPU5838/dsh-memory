@@ -75,10 +75,7 @@ export function buildAssociationGraph(records                        , options
             addEdge(from, to, Math.max(weight, 1.5));
     }
     const entityToRecords = new Map                  ();
-    const recordEntities = new Map                
-                    
-                       
-       ();
+    const recordWeights = new Map                             ();
     for (const record of sorted) {
         const entities = options.entitiesOf !== undefined
             ? options.entitiesOf(record)
@@ -86,18 +83,16 @@ export function buildAssociationGraph(records                        , options
                 ...(record.tags !== undefined ? { tags: [...record.tags] } : {}),
             });
         const picked = entities.slice(0, maxEntities);
-        const list         
-                        
-                           
-           = [];
+        const weights = new Map                ();
         for (const entity of picked) {
             const key = entityNodeKey(entity);
-            list.push({ key, weight: entity.weight });
+            if (!weights.has(key))
+                weights.set(key, entity.weight);
             const hits = entityToRecords.get(key) ?? [];
             hits.push(record.id);
             entityToRecords.set(key, hits);
         }
-        recordEntities.set(record.id, list);
+        recordWeights.set(record.id, weights);
     }
     for (const [key, ids] of entityToRecords)
         entityDf.set(key, new Set(ids).size);
@@ -109,14 +104,17 @@ export function buildAssociationGraph(records                        , options
             continue;
         const idf = Math.log(1 + totalRecords / df);
         const unique = [...new Set(ids)].sort();
+        if (unique.length < 2)
+            continue;
+        const perRecord = unique.map((id) => recordWeights.get(id)?.get(key) ?? 1);
+        const type = key.slice(0, Math.max(0, key.indexOf(':')));
+        const priority = ENTITY_EDGE_PRIORITY[type] ?? 1;
         for (let i = 0; i < unique.length; i++) {
+            const a = unique[i] ;
+            const wa = perRecord[i] ;
             for (let j = i + 1; j < unique.length; j++) {
-                const a = unique[i] ;
                 const b = unique[j] ;
-                const wa = recordEntities.get(a)?.find((e) => e.key === key)?.weight ?? 1;
-                const wb = recordEntities.get(b)?.find((e) => e.key === key)?.weight ?? 1;
-                const type = key.slice(0, Math.max(0, key.indexOf(':')));
-                const priority = ENTITY_EDGE_PRIORITY[type] ?? 1;
+                const wb = perRecord[j] ;
                 const weight = ENTITY_EDGE_SCALE * Math.sqrt(Math.max(0, wa) * Math.max(0, wb)) * idf * priority;
                 addEdge(a, b, weight);
             }
@@ -125,7 +123,7 @@ export function buildAssociationGraph(records                        , options
     for (const record of sorted) {
         if (typeof record.supersedes !== 'string' || record.supersedes === '')
             continue;
-        if (!recordEntities.has(record.supersedes))
+        if (!recordWeights.has(record.supersedes))
             continue;
         addEdge(record.id, record.supersedes, SUPERSEDES_EDGE_WEIGHT);
     }
