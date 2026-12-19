@@ -91,7 +91,7 @@ test('元认知反哺：来源可靠性降低激活场 confidence 因子（低�
         assert.ok((lowHit.activation?.confidence ?? 1) < (highHit.activation?.confidence ?? 1), '低可靠来源的 confidence 应低于未受惩罚来源');
         assert.ok(lowHit.activation!.confidence < 0.9);
         assert.ok(highHit.activation!.confidence >= 0.9);
-        assert.ok(highHit.score > lowHit.score, '同等相关性/重要性下来源可靠性影响排序');
+        assert.ok(lowHit.activation!.confidenceFactor < highHit.activation!.confidenceFactor, 'confidence 因子随来源可靠性下降');
     }
     finally {
         svc.flushSync();

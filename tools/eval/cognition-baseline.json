@@ -1,6 +1,6 @@
 {
   "name": "cognition-v1",
-  "generatedAt": "2026-12-19T12:57:11.687Z",
+  "generatedAt": "2026-12-19T13:01:49.521Z",
   "scenarios": {
     "interference": {
       "queries": 24,
@@ -66,8 +66,8 @@
     },
     "conflictResolution": {
       "correct": 1,
-      "topId": "54ef13df-6911-43e7-bb77-07ad4430760a",
-      "expectedId": "54ef13df-6911-43e7-bb77-07ad4430760a"
+      "topId": "74aa3dd3-a79b-4eed-ab59-19343daaa02e",
+      "expectedId": "74aa3dd3-a79b-4eed-ab59-19343daaa02e"
     },
     "temporalValidity": {
       "correct": 2,

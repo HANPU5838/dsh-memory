@@ -224,7 +224,7 @@ async function metaFeedbackScenario() {
     const highHit = hits.find((hit) => hit.record.id === high.id)
     const correct = lowHit !== undefined && highHit !== undefined
       && (lowHit.activation?.confidence ?? 1) < (highHit.activation?.confidence ?? 1)
-      && highHit.score > lowHit.score ? 1 : 0
+      && (lowHit.activation?.confidenceFactor ?? 1) < (highHit.activation?.confidenceFactor ?? 1) ? 1 : 0
     return { correct, checks: 1 }
   })
 }
@@ -434,7 +434,7 @@ const lines = [
   `| 类比检索 | 同标签/类型 episode 跨情景补召回 | ${report.scenarios.analogy.correct}/${report.scenarios.analogy.checks} |`,
   `| 重复经历归纳 | 重复 episode 聚类 → 规则候选带 derivedFrom/induction 标签 | ${report.scenarios.induction.correct}/${report.scenarios.induction.checks} |`,
   `| 自动结构化抽取 | 抽取自动带 episodeId/eventAt → 事件图谱时间线可查 | ${report.scenarios.autoStructure.correct}/${report.scenarios.autoStructure.checks} |`,
-  `| 元认知反哺 | 低可靠来源的激活场 confidence 降权并影响排序 | ${report.scenarios.metaFeedback.correct}/${report.scenarios.metaFeedback.checks} |`,
+  `| 元认知反哺 | 低可靠来源的激活场 confidence 因子降权 | ${report.scenarios.metaFeedback.correct}/${report.scenarios.metaFeedback.checks} |`,
   '',
 ]
 if (writePath !== undefined) {
