@@ -69,3 +69,44 @@ test('缺密钥时继续写入不会把密文覆盖成占位符', async () => {
         rmSync(dir, { recursive: true, force: true });
     }
 });
+test('PII 自动加密（默认开启）：无 tags 的含 PII 记录自动加 pii 标签并加密落盘、重启可解密', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-memory-pii-enc-'));
+    const svc = service(dir);
+    try {
+        const record = await svc.save({ scope: 'global', kind: 'fact', content: '联系人 alice@example.com 手机 13812345678' });
+        await svc.save({ scope: 'global', kind: 'note', content: '公开记录：今天跑了测试' });
+        svc.flushSync();
+        const raw = readFileSync(join(dir, 'global.jsonl'), 'utf8');
+        assert.ok(raw.includes('contentEnc'));
+        assert.equal(raw.includes('alice@example.com'), false, 'PII 明文不能出现在磁盘');
+        assert.equal(raw.includes('13812345678'), false, '手机号不能出现在磁盘');
+        assert.ok(raw.includes('今天跑了测试'), '无 PII 记录保持明文');
+        assert.ok(record.tags?.includes('pii'), '自动打上 pii 标签');
+        const reopened = service(dir);
+        const loaded = reopened.getByIds([record.id])[0]!;
+        assert.equal(loaded.content, '联系人 alice@example.com 手机 13812345678');
+        reopened.flushSync();
+    }
+    finally {
+        svc.flushSync();
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+test('encryptPii:false 时保留旧行为：无 secret/pii 标签的 PII 记录明文落盘', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-memory-pii-plain-'));
+    const svc = new LocalMemoryService({
+        storeDir: dir, scopes: { global: true }, retrieval: { vector: { enabled: false } },
+        security: { encryptSecrets: true, encryptPii: false },
+    } as never);
+    try {
+        const record = await svc.save({ scope: 'global', kind: 'fact', content: '联系人 bob@example.com' });
+        svc.flushSync();
+        const raw = readFileSync(join(dir, 'global.jsonl'), 'utf8');
+        assert.ok(raw.includes('bob@example.com'), '显式关闭后保持明文');
+        assert.equal(record.tags?.includes('pii'), false);
+    }
+    finally {
+        svc.flushSync();
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

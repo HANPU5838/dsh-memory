@@ -73,8 +73,8 @@ conflicts — it is not an append-only pile of text.
 | Metacognition / state | candidate approvals feed Brier/ECE/source-reliability calibration; selfTune changes carry a health baseline and roll back on health drop; extract/selfTune/replay runtime state persists across restarts; source reliability feeds the activation-field confidence factor and extraction surprise gate |
 | Event graph | Episode→Event→Fact (`episodeId`/`eventAt`/`causes`) + `validFrom`/`validUntil`; retrieval expands by shared episode/causal links and `memory_save` accepts these fields; LLM extraction auto-fills structured fields and shares a default episode per extraction batch |
 | Induction / analogy | repeated episodes are clustered by shared tags/kinds into patterns and LLM-inducted into rule/procedure candidates; retrieval expands across episodes by tag/kind similarity |
-| Security scan / encryption | write-side detection of prompt injection, credentials and PII (email / phone / ID card / Luhn bank card); `secret`-tagged content AES-256-GCM at rest with read-back decryption |
-| Verification | **1595 tests, 0 failures** (1594 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
+| Security scan / encryption | write-side detection of prompt injection, credentials and PII (email / phone / ID card / Luhn bank card); new writes containing PII are auto-tagged `pii` and AES-256-GCM encrypted by default (`security.encryptPii=false` opts out), with read-back decryption |
+| Verification | **1595 tests, 0 failures** (1596 passed / 1 skipped by design), 16-endpoint panel smoke test, real-store e2e, 5-layer `verify:all`, 12-item doctor |
 
 ## Why it is a "real" memory system
 

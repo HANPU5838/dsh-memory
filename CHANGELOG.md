@@ -37,7 +37,8 @@
 - PPR 图增强优化：图种子收敛到 top `seedCount`、标签/实体邻域帽 200→40；2k 热查 p50 37→5.7–20ms、10k 80→55ms（本机波动区间），质量基准不回退
 - 词法候选早裁（n>2000 只由强区分度词生成候选并集、高频词仍参与打分）+ 查询画像单次计算 + 联想邻接索引；10k 热查 p50 55→18.5ms、2k→7.5ms，质量基准不回退
 - 查询向量持久化到 `embed-cache.jsonl`（`q:` 前缀行，identity/dims 校验、LRU 上限 512）；`eval:scale --warm-index` 实测 10k 持久化索引二次载入 1830→524ms、首查 687→170ms
-- 全量测试 1595 例 / 1594 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
+- 隐私默认策略：新写入含 PII（邮箱/手机/身份证/银行卡）自动加 `pii` 标签并 AES-256-GCM 加密落盘，`security.encryptPii=false` 可回退旧行为；`eval:security` 覆盖两种模式
+- 全量测试 1597 例 / 1596 通过 / 1 按设计跳过 / 0 失败；`check:docs` 60/0、`check:dead`、`check:boundaries`、`check:artifact`、`tsc` 全过
 
 ### 默认关闭与说明
 - LLM 自动抽取、自动调参、回放巩固、重复经历归纳默认关闭；激活场/联想/事件图谱随检索默认开启（`graph.enabled` 可关）

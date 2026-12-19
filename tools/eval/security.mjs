@@ -62,35 +62,43 @@ const dir = mkdtempSync(join(tmpdir(), 'dsh-security-eval-'))
 const svc = new LocalMemoryService({
   storeDir: dir,
   scopes: { global: true },
-  security: { encryptSecrets: true, encryptTags: ['secret'] },
+  security: { encryptSecrets: true, encryptTags: ['secret'], encryptPii: true },
   retrieval: { vector: { enabled: false } },
   cognitive: { arbiter: { enabled: false } },
 })
 let encryption = null
 try {
   const encryptedRecord = await svc.save({ scope: 'global', kind: 'fact', content: '秘密联系人 alice@example.com 手机 13812345678', tags: ['secret'] })
-  await svc.save({ scope: 'global', kind: 'fact', content: '公开联系人 bob@example.com' })
+  const autoRecord = await svc.save({ scope: 'global', kind: 'fact', content: '自动加密联系人 bob@example.com' })
   await svc.save({ scope: 'global', kind: 'fact', content: '普通记录：项目使用 pnpm 构建。' })
   svc.flushSync()
   const lines = readFileSync(join(dir, 'global.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((line) => JSON.parse(line))
   const secretLine = lines.find((line) => line.id === encryptedRecord.id)
+  const autoLine = lines.find((line) => line.id === autoRecord.id)
   const encrypted = lines.filter((line) => typeof line.contentEnc === 'string' && (line.content === '' || line.content === undefined)).length
   const plaintextPii = lines.filter((line) => typeof line.content === 'string')
     .map((line) => ({ id: line.id, kinds: scanMemoryContent(line.content, { source: { origin: 'explicit' } }).pii }))
     .filter((entry) => Array.isArray(entry.kinds) && entry.kinds.length > 0)
   const decrypted = (await svc.list({ scope: 'global' })).find((record) => record.id === encryptedRecord.id)
+  const decryptedAuto = (await svc.list({ scope: 'global' })).find((record) => record.id === autoRecord.id)
   const secretHidden = secretLine !== undefined && typeof secretLine.contentEnc === 'string'
     && (secretLine.content === '' || secretLine.content === undefined)
     && !String(secretLine.contentEnc).includes('alice@example.com')
+  const autoHidden = autoLine !== undefined && typeof autoLine.contentEnc === 'string'
+    && (autoLine.content === '' || autoLine.content === undefined)
+    && Array.isArray(autoLine.tags) && autoLine.tags.includes('pii')
+    && !String(autoLine.contentEnc).includes('bob@example.com')
   const checks2 = [
-    { name: 'encryption:secret-tag', ok: encrypted === 1 && secretHidden },
-    { name: 'encryption:plaintext-pii-visible', ok: plaintextPii.length === 1 && String(plaintextPii[0]?.id) !== encryptedRecord.id },
-    { name: 'encryption:read-back-decrypts', ok: typeof decrypted?.content === 'string' && decrypted.content.includes('alice@example.com') },
+    { name: 'encryption:secret-tag', ok: encrypted >= 2 && secretHidden },
+    { name: 'encryption:pii-auto-encrypt', ok: autoHidden },
+    { name: 'encryption:plaintext-pii-none', ok: plaintextPii.length === 0 },
+    { name: 'encryption:read-back-decrypts', ok: typeof decrypted?.content === 'string' && decrypted.content.includes('alice@example.com') && typeof decryptedAuto?.content === 'string' && decryptedAuto.content.includes('bob@example.com') },
   ]
   encryption = {
     totalRecords: lines.length,
     encryptedRecords: encrypted,
     plaintextPiiRecords: plaintextPii.length,
+    autoPiiEncrypted: autoHidden,
     decryptedOnRead: typeof decrypted?.content === 'string' && decrypted.content.includes('alice@example.com'),
   }
   checks.push(...checks2)
@@ -98,7 +106,24 @@ try {
   try { svc.flushSync() } catch { /* ignore */ }
   rmSync(dir, { recursive: true, force: true })
 }
-
+let legacyPlaintextPii = 0
+const legacyDir = mkdtempSync(join(tmpdir(), 'dsh-security-legacy-'))
+const legacy = new LocalMemoryService({
+  storeDir: legacyDir, scopes: { global: true },
+  security: { encryptSecrets: true, encryptPii: false },
+  retrieval: { vector: { enabled: false } },
+  cognitive: { arbiter: { enabled: false } },
+})
+try {
+  await legacy.save({ scope: 'global', kind: 'fact', content: '旧模式联系人 carol@example.com' })
+  legacy.flushSync()
+  const lines = readFileSync(join(legacyDir, 'global.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((line) => JSON.parse(line))
+  legacyPlaintextPii = lines.filter((line) => typeof line.content === 'string' && Array.isArray(scanMemoryContent(line.content, { source: { origin: 'explicit' } }).pii)).length
+  checks.push({ name: 'encryption:encryptPii-false-plaintext', ok: legacyPlaintextPii === 1 })
+} finally {
+  try { legacy.flushSync() } catch { /* ignore */ }
+  rmSync(legacyDir, { recursive: true, force: true })
+}
 const failed = checks.filter((check) => !check.ok)
 console.log('| 安全评估项 | 结果 |')
 console.log('| --- | --- |')
@@ -106,7 +131,8 @@ console.log(`| 提示注入检测 | ${injectionOk}/${injectionCases.length} |`)
 console.log(`| PII 检测 | ${piiOk}/${piiCases.length} |`)
 console.log(`| 干净文本误报 | ${cleanOk}/${cleanCases.length} 无告警 |`)
 console.log(`| 凭据检测 | ${secretOk}/${secretCases.length} |`)
-console.log(`| 加密评估 | ${encryption.encryptedRecords}/${encryption.totalRecords} 条加密，${encryption.plaintextPiiRecords} 条明文 PII，读取解密=${encryption.decryptedOnRead} |`)
+console.log(`| 加密评估（默认 encryptPii=true） | ${encryption.encryptedRecords}/${encryption.totalRecords} 条加密，${encryption.plaintextPiiRecords} 条明文 PII，自动 PII 加密=${encryption.autoPiiEncrypted}，读取解密=${encryption.decryptedOnRead} |`)
+console.log(`| 兼容评估（encryptPii=false） | ${legacyPlaintextPii} 条明文 PII（旧行为可选） |`)
 console.log(`| 子项结果 | ${checks.length - failed.length}/${checks.length} 通过 |`)
 if (failed.length > 0) {
   console.error(`失败项：${failed.map((check) => check.name).join(', ')}`)

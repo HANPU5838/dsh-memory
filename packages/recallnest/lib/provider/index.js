@@ -297,6 +297,7 @@ function isInside(parent        , child        )          {
                                  
                          
                                
+                             
       
                                             
  
@@ -385,6 +386,7 @@ function isInside(parent        , child        )          {
                                 
                         
                               
+                            
       
               
                       
@@ -806,7 +808,11 @@ export function resolveConfig(config                    = {})                 {
         security: {
             encryptSecrets: config.security?.encryptSecrets ?? true,
             keyFile: config.security?.keyFile ?? '',
-            encryptTags: config.security?.encryptTags ?? ['secret'],
+            encryptPii: config.security?.encryptPii ?? true,
+            encryptTags: [...new Set([
+                ...(config.security?.encryptTags ?? ['secret']),
+                ...((config.security?.encryptPii ?? true) ? ['pii'] : []),
+            ])],
         },
         secrets: {
             enabled: config.secrets?.enabled ?? true,
@@ -4606,6 +4612,12 @@ export class LocalMemoryService                             {
         const pendingInit = metaBefore?.status === 'pending';
         const effectiveDescription = description !== '' ? description : (metaBefore?.description ?? '');
         const agentWrite = saveAgent !== undefined;
+        const piiKinds = this.cfg.security.encryptPii
+            ? (scanMemoryContent(content, { source: { origin: agentWrite ? 'agent' : 'user' } }).pii ?? [])
+            : [];
+        const tagsWithPii = piiKinds.length > 0
+            ? [...new Set([...(safeTags ?? (Array.isArray(input.tags) ? input.tags.map(String) : [])), 'pii'])]
+            : safeTags;
         if ((newCustom || pendingInit) && agentWrite && effectiveDescription === '') {
             throw memoryError('SCOPE_DESCRIPTION_REQUIRED', `新建自定义作用域 ${scope} 必须提供 scopeDescription（一句话说明这个作用域用来做什么）。`);
         }
@@ -4631,7 +4643,7 @@ export class LocalMemoryService                             {
             scope,
             kind: String(input.kind ?? 'note'),
             content,
-            tags: safeTags ?? (Array.isArray(input.tags) ? input.tags.map(String) : []),
+            tags: tagsWithPii ?? (Array.isArray(input.tags) ? input.tags.map(String) : []),
             importance: typeof input.importance === 'number' ? input.importance : 0.8,
         };
         if (hookSettings.enabled) {
@@ -4745,7 +4757,7 @@ export class LocalMemoryService                             {
                 ...saveInput,
                 scope,
                 content,
-                ...(safeTags !== undefined ? { tags: safeTags } : {}),
+                ...(tagsWithPii !== undefined ? { tags: tagsWithPii } : {}),
                 ...initialStrength(content, String(input.kind ?? 'fact')),
                 ...explicitStrengthFields(saveInput),
                 ...(initialized || carryInitial ? { initial: true } : {}),
