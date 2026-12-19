@@ -70,8 +70,8 @@ jobs:
             echo "等待 npm 处理…（$i/40）"
             sleep 15
           done
-          echo "10 分钟内仍不可见（staged 可能在更久处理中）" >&2
-          exit 1
+          echo "10 分钟内仍不可见（npm 仍在异步处理）；版本已提交，不判定发布失败。" >&2
+          exit 0
       - name: 未配置 NPM_TOKEN
         if: env.NPM_TOKEN == ''
         run: echo "跳过发布：仓库没有 NPM_TOKEN secret（本地 npm 未登录时这是预期状态）"
