@@ -5261,7 +5261,13 @@ export class LocalMemoryService                             {
         if (this.cfg.graphExpansion.enabled && graphSettings.enabled) {
             graphWeight = graphSettings.weight * graphWeightFactor(queryProfile(query.text));
             // 图扩展只看「命中候选 + 显式关联邻居 + 标签邻居」，避免每次查询都全量建图。
-            const graphSeeds = new Set        (candidates.keys());
+            const graphSeedLimit = Math.max(1, this.cfg.graphExpansion.seedCount);
+            const graphSeeds = new Set        (
+                [...candidates.values()]
+                    .sort((a, b) => b.recallScore - a.recallScore || a.record.id.localeCompare(b.record.id))
+                    .slice(0, graphSeedLimit)
+                    .map((c) => c.record.id),
+            );
             const linkNeighbors = new Map                     ();
             for (const [from, to] of this.links.edges()) {
                 if (graphSeeds.has(from)) {
@@ -5279,7 +5285,7 @@ export class LocalMemoryService                             {
             for (const neighbors of linkNeighbors.values())
                 for (const id of neighbors)
                     pickedIds.add(id);
-            const neighborCap = Math.max(200, this.cfg.graphExpansion.limit * 20);
+            const neighborCap = Math.max(16, Math.min(40, this.cfg.graphExpansion.limit * 5));
             const seedTags = new Set        ();
             for (const id of graphSeeds) {
                 const rec = this.findById(id);
