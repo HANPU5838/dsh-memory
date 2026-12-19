@@ -1,8 +1,7 @@
-import { noteError } from '../../memory-local/src/errors.ts';
+import { noteError, scopeDisplayName, sessionShortId, type ScopeKey } from '../../memory-local/src/kernel.ts';
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { memoryTools, type ContextDedupView, type MemoryToolService, type MemoryToolsOptions, type ToolSpec, } from './index.ts';
 import { renderBlockResult, renderGetResult, renderHooksResult, renderListResult, renderScopesResult, renderSearchResult } from './render.ts';
-import { scopeDisplayName, sessionShortId, type ScopeKey } from '../../memory-local/src/scope.ts';
 export const name = 'dsh-tool-memory';
 export const inject = ['tools', 'memory'];
 export interface ToolMemoryConfig {

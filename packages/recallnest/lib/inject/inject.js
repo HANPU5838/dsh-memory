@@ -1,9 +1,7 @@
-import { noteError } from '../provider/errors.js';
+import { estimateTokens, normalizeScopeInput, noteError } from '../provider/kernel.js';
                                                           
                                             
 import { escapeTemplateBraces } from './braces.js';
-import { estimateTokens } from '../provider/rerank.js';
-import { normalizeScopeInput } from '../provider/scope.js';
 import { textHasTag } from './signals.js';
 import { recordKindPrefix } from './digest.js';
 import { digestForRecall } from './summarize.js';

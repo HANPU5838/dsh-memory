@@ -1,4 +1,4 @@
-import { noteError } from '../../memory-local/src/errors.ts';
+import { canonicalWorkspacePath, normalizeInjectSettings, noteError, type InjectSettings } from '../../memory-local/src/kernel.ts';
 import type { Context } from '@deepseek-ai/cordis';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 import type { MemoryRecord } from 'dsh-memory';
@@ -30,8 +30,6 @@ class CappedMap<K, V> extends Map<K, V> {
 import { createSessionStateStore } from './session-state-store.ts';
 import { InjectAuditStore, auditBudget, hashAuditText, sanitizeAuditTags, sanitizeAuditText, type AuditChannel, type AuditDraft, type AuditSink, } from './audit.ts';
 import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure, type BehaviorSignal, } from './signals.ts';
-import { normalizeInjectSettings, type InjectSettings } from '../../memory-local/src/inject-settings.ts';
-import { canonicalWorkspacePath } from '../../memory-local/src/scope.ts';
 export interface MemoryInjectConfig {
     enabled?: boolean;
     tokenBudget?: number;

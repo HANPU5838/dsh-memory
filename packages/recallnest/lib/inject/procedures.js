@@ -1,7 +1,6 @@
 import { escapeTemplateBraces } from './braces.js';
                                                
-import { estimateTokens } from '../provider/rerank.js';
-                                                                                    
+import { estimateTokens,                         } from '../provider/kernel.js';
 import { supersededIds } from './digest.js';
 import { textHasTag } from './signals.js';
 export const PROCEDURES_HEADER = '以下是当前工作区 / 任务相关的流程索引（按需用 memory_get <id> 取全文）：';

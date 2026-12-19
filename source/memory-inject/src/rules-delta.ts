@@ -1,7 +1,7 @@
 import type { MemoryRecord } from 'dsh-memory';
 import { latestSystemText, renderRulesDelta, ruleLine, seenRuleLines, type HistoryMessageView, } from './rules.ts';
 import { sessionIdOf } from './inject.ts';
-import type { RulesSettings } from '../../memory-local/src/inject-settings.ts';
+import type { RulesSettings } from '../../memory-local/src/kernel.ts';
 export interface DerivedHistorySource {
     deriveMessages?(): unknown;
 }

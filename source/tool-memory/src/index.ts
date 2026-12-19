@@ -1,8 +1,6 @@
-import { noteError } from '../../memory-local/src/errors.ts';
+import { canonicalWorkspacePath, defaultScopeDescription, estimateCoverage, isAbsoluteWorkspacePath, normalizeScopeInput, noteError, resolveScopeRef } from '../../memory-local/src/kernel.ts';
 import type { MemoryScope } from 'dsh-memory';
 import { resolve } from 'node:path';
-import { canonicalWorkspacePath, defaultScopeDescription, isAbsoluteWorkspacePath, normalizeScopeInput, resolveScopeRef } from '../../memory-local/src/scope.ts';
-import { estimateCoverage } from '../../memory-local/src/retrieval/metamemory.ts';
 export interface ToolSpec<A, O> {
     name: string;
     description: string;

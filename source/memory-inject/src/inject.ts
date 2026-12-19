@@ -1,9 +1,7 @@
-import { noteError } from '../../memory-local/src/errors.ts';
+import { estimateTokens, normalizeScopeInput, noteError } from '../../memory-local/src/kernel.ts';
 import type { MemoryHit, MemoryRecord } from 'dsh-memory';
 export type { MemoryHit } from 'dsh-memory';
 import { escapeTemplateBraces } from './braces.ts';
-import { estimateTokens } from '../../memory-local/src/rerank.ts';
-import { normalizeScopeInput } from '../../memory-local/src/scope.ts';
 import { textHasTag } from './signals.ts';
 import { recordKindPrefix } from './digest.ts';
 import { digestForRecall } from './summarize.ts';

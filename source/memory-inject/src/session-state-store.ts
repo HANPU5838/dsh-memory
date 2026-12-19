@@ -1,4 +1,4 @@
-import { noteError } from '../../memory-local/src/errors.ts';
+import { noteError } from '../../memory-local/src/kernel.ts';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';

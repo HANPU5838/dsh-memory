@@ -1,4 +1,4 @@
-import { noteError } from '../provider/errors.js';
+import { noteError } from '../provider/kernel.js';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';

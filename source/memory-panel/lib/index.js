@@ -9,7 +9,7 @@ function notePanelError(op, error) {
         if (panelErrorTotal === 1) console.warn(`[dsh-memory-panel] 已忽略的错误 ${op}: ${message}`);
     } catch { void error; }
 }
-import { normalizeScopeInput, resolveCurrentScopes, scopeDisplayName, sessionShortId } from '../../memory-local/src/scope.ts';
+import { normalizeScopeInput, resolveCurrentScopes, scopeDisplayName, sessionShortId } from '../../memory-local/src/kernel.ts';
 import { createRequire } from 'node:module';
 function writeJson(res, body, status = 200) {
     try {

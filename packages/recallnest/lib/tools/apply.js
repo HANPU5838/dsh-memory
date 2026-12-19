@@ -1,8 +1,7 @@
-import { noteError } from '../provider/errors.js';
+import { noteError, scopeDisplayName, sessionShortId,               } from '../provider/kernel.js';
 import { defineTool } from '@deepseek-ai/dsh-tools';
 import { memoryTools,                                                                                        } from './index.js';
 import { renderBlockResult, renderGetResult, renderHooksResult, renderListResult, renderScopesResult, renderSearchResult } from './render.js';
-import { scopeDisplayName, sessionShortId,               } from '../provider/scope.js';
 export const name = 'dsh-tool-memory';
 export const inject = ['tools', 'memory'];
                                    

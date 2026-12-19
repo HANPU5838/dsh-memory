@@ -1,8 +1,7 @@
 import type { MemoryRecord } from 'dsh-memory';
 import { escapeTemplateBraces } from './braces.ts';
-import { estimateTokens } from '../../memory-local/src/rerank.ts';
+import { estimateTokens, type DigestSettings } from '../../memory-local/src/kernel.ts';
 import { digestForRecall } from './summarize.ts';
-import type { DigestSettings } from '../../memory-local/src/inject-settings.ts';
 const HEADER = '以下是本项目 / 全局已有的记忆摘要（按重要度挑出的前几条；' +
     '需要原文用 memory_get，定位用 memory_search；无关条目用 memory_block 屏蔽，过时/写错的才用 memory_forget 删除）：';
 const HINT_HEADER = '相关记忆索引（正文未注入）：';

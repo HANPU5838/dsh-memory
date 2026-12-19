@@ -1,4 +1,4 @@
-import { redactSecrets } from '../provider/secrets.js';
+import { redactSecrets } from '../provider/kernel.js';
                                                                                                                                                        
                                                                                                                                                                                                                                                                                         
 export const AUDIT_SCHEMA_VERSION = 2;

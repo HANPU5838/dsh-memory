@@ -1,7 +1,6 @@
 import { escapeTemplateBraces } from './braces.ts';
 import type { MemoryRecord } from 'dsh-memory';
-import { estimateTokens } from '../../memory-local/src/rerank.ts';
-import type { ProceduresSettings } from '../../memory-local/src/inject-settings.ts';
+import { estimateTokens, type ProceduresSettings } from '../../memory-local/src/kernel.ts';
 import { supersededIds } from './digest.ts';
 import { textHasTag } from './signals.ts';
 export const PROCEDURES_HEADER = '以下是当前工作区 / 任务相关的流程索引（按需用 memory_get <id> 取全文）：';

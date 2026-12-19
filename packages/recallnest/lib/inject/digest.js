@@ -1,8 +1,7 @@
                                                
 import { escapeTemplateBraces } from './braces.js';
-import { estimateTokens } from '../provider/rerank.js';
+import { estimateTokens,                     } from '../provider/kernel.js';
 import { digestForRecall } from './summarize.js';
-                                                                                
 const HEADER = '以下是本项目 / 全局已有的记忆摘要（按重要度挑出的前几条；' +
     '需要原文用 memory_get，定位用 memory_search；无关条目用 memory_block 屏蔽，过时/写错的才用 memory_forget 删除）：';
 const HINT_HEADER = '相关记忆索引（正文未注入）：';

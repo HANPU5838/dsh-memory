@@ -1,8 +1,6 @@
-import { noteError } from '../provider/errors.js';
+import { canonicalWorkspacePath, defaultScopeDescription, estimateCoverage, isAbsoluteWorkspacePath, normalizeScopeInput, noteError, resolveScopeRef } from '../provider/kernel.js';
                                               
 import { resolve } from 'node:path';
-import { canonicalWorkspacePath, defaultScopeDescription, isAbsoluteWorkspacePath, normalizeScopeInput, resolveScopeRef } from '../provider/scope.js';
-import { estimateCoverage } from '../provider/retrieval/metamemory.js';
                                  
                  
                         

@@ -1,5 +1,5 @@
                                                                                                                                                                              
-import { scopeDisplayName } from '../provider/scope.js';
+import { scopeDisplayName } from '../provider/kernel.js';
                                                    
                             
                   

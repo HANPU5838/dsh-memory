@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { noteError } from '../../memory-local/src/errors.ts';
+import { noteError } from '../../memory-local/src/kernel.ts';
 export type InjectEntryStatus = 'hint_injected' | 'summary_injected' | 'content_injected';
 export interface InjectEntrySnapshot {
     id: string;

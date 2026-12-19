@@ -1,4 +1,4 @@
-import { redactSecrets } from '../../memory-local/src/secrets.ts';
+import { redactSecrets } from '../../memory-local/src/kernel.ts';
 import type { AuditBudget, AuditDraft, AuditEntryV2, AuditListQuery, AuditPage, AuditQueryField, AuditStoreStats, AuditSink, } from './audit-types.ts';
 export type { AuditBudget, AuditChannel, AuditDeliveryStatus, AuditDraft, AuditEntryV2, AuditFilterStats, AuditKind, AuditListQuery, AuditOmitReason, AuditOmission, AuditOutcome, AuditPage, AuditQueryField, AuditStoreStats, AuditSink, AuditSuppressedBy, } from './audit-types.ts';
 export const AUDIT_SCHEMA_VERSION = 2;

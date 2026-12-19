@@ -1,5 +1,5 @@
 import type { BlockResult, GetResult, GetField, HookRecordView, HooksResult, ListResult, MemoryBlockView, ScopesToolResult, SearchResult, WithheldReason } from './index.ts';
-import { scopeDisplayName } from '../../memory-local/src/scope.ts';
+import { scopeDisplayName } from '../../memory-local/src/kernel.ts';
 export type ScopeLabel = (scope: string) => string;
 export type WithheldInfo = {
     count: number;

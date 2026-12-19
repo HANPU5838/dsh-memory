@@ -1,4 +1,4 @@
-import { noteError } from '../provider/errors.js';
+import { canonicalWorkspacePath, normalizeInjectSettings, noteError,                     } from '../provider/kernel.js';
                                                    
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
                                                
@@ -30,8 +30,6 @@ class CappedMap       extends Map       {
 import { createSessionStateStore } from './session-state-store.js';
 import { InjectAuditStore, auditBudget, hashAuditText, sanitizeAuditTags, sanitizeAuditText,                                                     } from './audit.js';
 import { BehaviorSignalStore, assistantVisibleText, commandText, detectPhase, failureSignal, goalText, highRiskSignal, memoryGetRequestsContent, memoryGetResultIds, memorySaveResultIds, textTagSignal, todoText, toolCallDescription, toolResultFailure,                      } from './signals.js';
-import { normalizeInjectSettings,                     } from '../provider/inject-settings.js';
-import { canonicalWorkspacePath } from '../provider/scope.js';
                                      
                       
                          

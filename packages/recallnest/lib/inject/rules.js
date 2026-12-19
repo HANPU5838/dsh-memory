@@ -1,7 +1,6 @@
                                                
 import { escapeTemplateBraces } from './braces.js';
-import { estimateTokens } from '../provider/rerank.js';
-                                                                               
+import { estimateTokens,                    } from '../provider/kernel.js';
 import { supersededIds } from './digest.js';
 export const RULES_HEADER = '以下是必须遵守的硬性规则（来自 kind=rule 的记忆，只注入摘要；每条开头的短 ID 可用于取全文，' +
     '需要原文或细节时用 memory_get 按 ID 获取。除非用户明确要求破例，否则按它做）：';
