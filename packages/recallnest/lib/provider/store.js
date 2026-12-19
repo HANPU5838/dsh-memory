@@ -1130,6 +1130,11 @@ export class MemoryStore {
         }, delayMs);
         this.flushTimer.unref?.();
     }
+    compactScope(scope             )       {
+        const s = this.scope(scope);
+        s.noteAppend(512);
+        this.flush();
+    }
     flush()       {
         for (const s of this.scopes.values()) {
             if (!s.dirty)

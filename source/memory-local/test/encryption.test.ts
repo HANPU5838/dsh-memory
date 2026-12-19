@@ -110,3 +110,44 @@ test('encryptPii:false 时保留旧行为：无 secret/pii 标签的 PII 记录�
         rmSync(dir, { recursive: true, force: true });
     }
 });
+test('存量 PII 迁移：dry-run 不改动，正式迁移补 pii 标签并加密落盘、重启可解密', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-memory-pii-migrate-'));
+    const legacy = new LocalMemoryService({
+        storeDir: dir, scopes: { global: true }, retrieval: { vector: { enabled: false } },
+        security: { encryptSecrets: true, encryptPii: false },
+    } as never);
+    try {
+        const record = await legacy.save({ scope: 'global', kind: 'fact', content: '联系人 dave@example.com' });
+        legacy.flushSync();
+        const before = readFileSync(join(dir, 'global.jsonl'), 'utf8');
+        assert.ok(before.includes('dave@example.com'), '迁移前是明文');
+        const migrated = new LocalMemoryService({
+            storeDir: dir, scopes: { global: true }, retrieval: { vector: { enabled: false } },
+            security: { encryptSecrets: true, encryptPii: true },
+        } as never);
+        const dry = migrated.migratePiiEncryption({ dryRun: true });
+        assert.ok(dry.scanned >= 1 && dry.matched >= 1 && dry.wouldTag === 1 && dry.tagged === 0);
+        migrated.flushSync();
+        const result = migrated.migratePiiEncryption();
+        assert.equal(result.tagged, 1);
+        assert.deepEqual(result.ids, [record.id]);
+        migrated.flushSync();
+        const after = readFileSync(join(dir, 'global.jsonl'), 'utf8');
+        assert.equal(after.includes('dave@example.com'), false, '迁移后明文消失');
+        assert.ok(after.includes('contentEnc'));
+        const reopened = new LocalMemoryService({
+            storeDir: dir, scopes: { global: true }, retrieval: { vector: { enabled: false } },
+            security: { encryptSecrets: true, encryptPii: true },
+        } as never);
+        const loaded = reopened.getByIds([record.id])[0]!;
+        assert.equal(loaded.content, '联系人 dave@example.com');
+        assert.ok(loaded.tags?.includes('pii'));
+        const again = reopened.migratePiiEncryption();
+        assert.equal(again.wouldTag, 0, '已迁移记录不再重复补标签');
+        reopened.flushSync();
+    }
+    finally {
+        legacy.flushSync();
+        rmSync(dir, { recursive: true, force: true });
+    }
+});

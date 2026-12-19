@@ -93,6 +93,7 @@
     "eval:scale": "node --experimental-strip-types tools/eval/scale.mjs",
     "eval:latency": "node --experimental-strip-types tools/eval/latency.mjs",
     "eval:longmem": "node --experimental-strip-types tools/eval/longmemeval.mjs",
+    "migrate:pii": "node --experimental-strip-types tools/migrate-pii.mjs",
     "eval:tune": "node --experimental-strip-types tools/eval/retrieval-tune.mjs",
     "eval:summarize": "node --experimental-strip-types tools/eval/summarize-eval.mjs",
     "verify:all": "node tools/verify-all.mjs",

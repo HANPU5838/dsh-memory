@@ -6998,6 +6998,57 @@ export class LocalMemoryService                             {
         out.sort((a, b) => (a                                     ).dueAt  - (b                                     ).dueAt );
         return out;
     }
+    migratePiiEncryption(options   
+                         
+      = {})   
+                        
+                        
+                         
+                       
+                      
+                                        
+      {
+        if (!this.cfg.security.encryptSecrets)
+            return { scanned: 0, matched: 0, wouldTag: 0, tagged: 0, ids: [], skipped: 'encryption_disabled' };
+        this.discoverScopes();
+        const dryRun = options.dryRun === true;
+        if (!dryRun && !this.cfg.security.encryptTags.includes('pii'))
+            this.cfg.security.encryptTags.push('pii');
+        let scanned = 0;
+        let matched = 0;
+        const ids           = [];
+        const touchedScopes = new Set             ();
+        for (const scopeStore of this.store.allScopes()) {
+            for (const record of [...scopeStore.records.values()]) {
+                scanned += 1;
+                const text = typeof record.content === 'string' ? record.content : '';
+                if (text === '' || text === '[已加密，缺少密钥]')
+                    continue;
+                const pii = scanMemoryContent(text, { source: { origin: 'explicit' } }).pii;
+                if (pii === undefined || pii.length === 0)
+                    continue;
+                matched += 1;
+                const tags = Array.isArray(record.tags) ? record.tags.map(String) : [];
+                if (tags.includes('pii'))
+                    continue;
+                ids.push(record.id);
+                if (!dryRun) {
+                    scopeStore.insert({ ...record, tags: [...tags, 'pii'] });
+                    touchedScopes.add(record.scope);
+                }
+            }
+        }
+        if (!dryRun) {
+            for (const scope of touchedScopes)
+                this.store.compactScope(scope);
+        }
+        return {
+            scanned, matched,
+            wouldTag: ids.length,
+            tagged: dryRun ? 0 : ids.length,
+            ids: ids.slice(0, 50),
+        };
+    }
     healthReport()               {
         this.discoverScopes();
         const records                 = [];
