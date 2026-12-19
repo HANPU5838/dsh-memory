@@ -1,6 +1,6 @@
 {
   "name": "dsh-memory-local",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "type": "module",
   "description": "Local JSONL + BGE-M3 provider for the DSH memory service",
   "main": "src/apply.ts",

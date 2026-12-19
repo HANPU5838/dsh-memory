@@ -1,6 +1,6 @@
 {
   "name": "@hanpu5838/recallnest-panel",
-  "version": "0.2.0",
+  "version": "0.0.1",
   "description": "DSH web plugin: memory panel — browse, search, edit and inspect local memory records from the settings page.",
   "icon": "./icon.svg",
   "type": "module",

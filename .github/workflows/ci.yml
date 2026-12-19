@@ -37,6 +37,9 @@ jobs:
       - name: 文档一致性（check:docs）
         run: npm run check:docs
 
+      - name: 零引用导出（check:dead）
+        run: npm run check:dead
+
       - name: 性能门禁（bench:gate，灾难级回归才失败）
         run: npm run bench:gate
 

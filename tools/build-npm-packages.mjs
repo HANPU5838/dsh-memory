@@ -35,7 +35,7 @@ function arg(name, fallback) {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback
 }
 const SCOPE = (arg('scope', '') || '').replace(/^@?/, '@')
-const VERSION = arg('version', '0.1.0')
+const VERSION = arg('version', JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version)
 const OUT = resolve(ROOT, arg('out', 'dist-npm'))
 /** Optional repo URL; emitted as `repository` so npm links the package to it. */
 const REPO_URL = arg('repo', '')

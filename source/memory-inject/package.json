@@ -1,6 +1,6 @@
 {
   "name": "dsh-memory-inject",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "type": "module",
   "description": "Injects relevant memories before each agent step (dsh-memory consumer)",
   "main": "src/apply.ts",
